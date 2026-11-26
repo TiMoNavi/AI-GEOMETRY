@@ -6,6 +6,7 @@ from typing import Callable, Union
 
 from .operations import generate_stack, select_ids, select_top, translate
 from .render import DEFAULT_IMAGE_SIZE, MAX_IMAGE_SIZE, MIN_IMAGE_SIZE, VIEW_NAMES
+from .generators.chair import CHAIR_INPUT_SCHEMA
 
 
 def _generate(world, selection, **args):
@@ -81,6 +82,48 @@ TOOL_REGISTRY = {
     "state_read": Tool("Read the world, selection and complete call at one historical step. "
                        "Omit step to read the saved editing position of the requested branch.",
                        "_read_state", "read", {"branch": _branch, "step": _integer}),
+    "query_cube_clearance": Tool("Measure the signed distance from a world-space point to the surface "
+                                 "of one exact v1 cube. Bind branch and step to the same state_read snapshot.",
+                                 "_prepare_query_cube_clearance", "read",
+                                 {"branch": _branch, "step": _integer,
+                                  "entity_id": {"type": "string", "minLength": 1},
+                                  "point_m": {"type": "array", "items": {"type": "number"},
+                                              "minItems": 3, "maxItems": 3},
+                                  "query_options": {"type": "object", "additionalProperties": False,
+                                                    "properties": {
+                                      "epsilon_m": {"type": "number", "exclusiveMinimum": 0,
+                                                    "default": 0.001},
+                                      "max_cells": {"type": "integer", "minimum": 1, "maximum": 1000000,
+                                                    "default": 2000},
+                                      "source_policy": {"type": "string",
+                                                        "enum": ["exact_v1_cube", "voxel_only"],
+                                                        "default": "exact_v1_cube"},
+                                  }},},
+                                 ("entity_id", "point_m")),
+    "query_scene_distance": Tool("Measure the nonnegative distance from a world-space point to the union "
+                                 "of exact v1 scene cubes using a precision-bounded spatial search.",
+                                 "_prepare_query_scene_distance", "read",
+                                 {"branch": _branch, "step": _integer,
+                                  "point_m": {"type": "array", "items": {"type": "number"},
+                                              "minItems": 3, "maxItems": 3},
+                                  "query_options": {"type": "object", "additionalProperties": False,
+                                                    "properties": {
+                                      "epsilon_m": {"type": "number", "exclusiveMinimum": 0,
+                                                    "default": 0.001},
+                                      "max_cells": {"type": "integer", "minimum": 1, "maximum": 1000000,
+                                                    "default": 2000},
+                                      "source_policy": {"type": "string",
+                                                        "enum": ["exact_v1_cube", "voxel_only"],
+                                                        "default": "exact_v1_cube"},
+                                  }},},
+                                 ("point_m",)),
+    "generate_chair_asset": Tool("Create and store a deterministic six-part voxel-aligned chair asset candidate. "
+                                 "This writes an asset manifest without adding a v1 world entity.",
+                                 "_generate_chair_asset", "asset_write",
+                                 deepcopy(CHAIR_INPUT_SCHEMA["properties"])),
+    "read_geometry_asset": Tool("Read one stored immutable geometry asset manifest by content reference.",
+                                "_read_geometry_asset", "read",
+                                {"asset_ref": {"type": "string", "minLength": 1}}, ("asset_ref",)),
     "history_undo": Tool("Undo one geometry or selection change on the active branch.", "_undo", "session_write", {}),
     "history_redo": Tool("Restore the next recorded geometry or selection change.", "_redo", "session_write", {}),
     "history_switch": Tool("Switch to another branch at its saved editing position.", "_switch",

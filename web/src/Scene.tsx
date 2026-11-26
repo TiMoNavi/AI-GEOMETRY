@@ -3,6 +3,11 @@ import { Focus, ZoomIn, ZoomOut } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Cube, Vec3 } from "./replay";
+import { maxProxyLevel, proxyEntityId } from "./lod";
+import { buildDisplayTree, visibleProxies } from "./visibleLod";
+
+const lodThresholds = [12, 160, 16, 4];
+const lodLabels = ["自动", "粗", "标准", "细"];
 
 interface SceneProps {
   cubes: Cube[];
@@ -13,7 +18,7 @@ interface SceneProps {
 }
 
 interface SceneView {
-  update: (cubes: Cube[], cellSize: number, inspected: string | null, ghosts?: Vec3[]) => void;
+  update: (cubes: Cube[], cellSize: number, inspected: string | null, ghosts?: Vec3[], quality?: number) => void;
   zoom: (factor: number) => void;
   reset: () => void;
 }
@@ -23,6 +28,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
   const viewRef = useRef<SceneView | null>(null);
   const inspectRef = useRef(onInspect);
   const [unavailable, setUnavailable] = useState(false);
+  const [quality, setQuality] = useState(0);
 
   useEffect(() => { inspectRef.current = onInspect; }, [onInspect]);
 
@@ -52,8 +58,8 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
     camera.up.set(0, 0, 1);
     const controls = new OrbitControls(camera, canvas);
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
-    controls.minZoom = 0.4;
-    controls.maxZoom = 6;
+    controls.minZoom = 0.05;
+    controls.maxZoom = 16;
     controls.screenSpacePanning = true;
 
     const fill = new THREE.HemisphereLight(0xffffff, 0xd8e4e7, 1.9);
@@ -93,9 +99,23 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
       color: 0x629487, dashSize: 0.10, gapSize: 0.09, transparent: true, opacity: 0.6, depthWrite: false,
     });
     const objects = new Map<string, THREE.Mesh<THREE.BoxGeometry, THREE.MeshLambertMaterial>>();
+    const entityCorners = new Map<string, Vec3>();
     const outlines = new THREE.Group();
     scene.add(outlines);
     let cell = 0.25;
+    let currentCubes: Cube[] = [];
+    let tree = buildDisplayTree(currentCubes, cell);
+    const frustum = new THREE.Frustum();
+    const projectionView = new THREE.Matrix4();
+    const bounds = new THREE.Box3();
+    const intersects = (corner: Vec3, size: number) => {
+      bounds.min.fromArray(corner);
+      bounds.max.copy(bounds.min).addScalar(size);
+      return frustum.intersectsBox(bounds);
+    };
+    let currentInspected: string | null = null;
+    let currentGhosts: Vec3[] = [];
+    let qualityThreshold = lodThresholds[0];
     let drawHandle = 0;
     const draw = () => {
       if (drawHandle) return;
@@ -104,13 +124,59 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
         renderer.render(scene, camera);
       });
     };
+    const updateDisplay = () => {
+      const { height } = surface.getBoundingClientRect();
+      if (height <= 0) return;
+      const cellPixels = cell * camera.zoom / (camera.top - camera.bottom) * height;
+      const level = maxProxyLevel(cellPixels, qualityThreshold);
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      const proxies = visibleProxies(tree, level, intersects);
+      canvas.dataset.displayProxyCount = String(proxies.length);
+      canvas.dataset.displayLevel = String(level);
+      canvas.dataset.screenCellPixels = String(cellPixels);
+      const visible = new Set(proxies.map(proxy => proxy.key));
+      for (const [key, mesh] of objects) {
+        if (visible.has(key)) continue;
+        scene.remove(mesh);
+        objects.delete(key);
+      }
+      for (const proxy of proxies) {
+        let mesh = objects.get(proxy.key);
+        if (!mesh) {
+          mesh = new THREE.Mesh(geometry, neutral);
+          mesh.name = proxy.key;
+          mesh.castShadow = mesh.receiveShadow = true;
+          mesh.add(new THREE.LineSegments(edges, edge));
+          scene.add(mesh);
+          objects.set(proxy.key, mesh);
+        }
+        mesh.userData.entityIds = proxy.ids;
+        mesh.position.fromArray(proxy.corner).addScalar(proxy.size / 2);
+        mesh.scale.setScalar(proxy.size);
+        mesh.material = proxy.selected ? selected : neutral;
+        const outline = mesh.children[0] as THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>;
+        outline.material = proxy.ids.includes(currentInspected ?? "") ? inspectedEdge :
+          proxy.selected ? selectedEdge : edge;
+      }
+      while (outlines.children.length > currentGhosts.length) {
+        outlines.remove(outlines.children[outlines.children.length - 1]);
+      }
+      currentGhosts.forEach((corner, index) => {
+        const ghost = outlines.children[index] ?? new THREE.LineSegments(edges, ghostMaterial).computeLineDistances();
+        if (!ghost.parent) outlines.add(ghost);
+        ghost.position.fromArray(corner).addScalar(cell / 2);
+        ghost.scale.setScalar(cell);
+      });
+      draw();
+    };
     const reset = () => {
       controls.target.set(1.5 * cell, 1.5 * cell, 2.25 * cell);
       camera.position.set(7.8 * cell, -8.8 * cell, 7.9 * cell).add(controls.target);
       camera.zoom = 1;
       camera.updateProjectionMatrix();
       controls.update();
-      draw();
+      updateDisplay();
     };
     const resize = () => {
       const { width, height } = surface.getBoundingClientRect();
@@ -124,15 +190,16 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
       camera.updateProjectionMatrix();
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
       renderer.setSize(width, height);
+      updateDisplay();
       draw();
     };
     const zoom = (factor: number) => {
       camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, controls.minZoom, controls.maxZoom);
       camera.updateProjectionMatrix();
       controls.update();
-      draw();
+      updateDisplay();
     };
-    controls.addEventListener("change", draw);
+    controls.addEventListener("change", updateDisplay);
     reset();
     resize();
     const observer = new ResizeObserver(resize);
@@ -148,7 +215,11 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
       scene.updateMatrixWorld(true);
       ray.setFromCamera(pointer, camera);
       const [hit] = ray.intersectObjects(Array.from(objects.values()), false);
-      return hit ? hit.object.name : null;
+      if (!hit) return null;
+      const ids = hit.object.userData.entityIds as string[];
+      const normal = hit.face?.normal.clone() ?? new THREE.Vector3(0, 0, 1);
+      normal.applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
+      return proxyEntityId(ids, entityCorners, hit.point.toArray() as Vec3, normal.toArray() as Vec3, cell);
     }
     let tap: { id: number; x: number; y: number } | null = null;
     const down = (event: PointerEvent) => {
@@ -174,52 +245,29 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
 
     viewRef.current = {
       reset, zoom,
-      update(items, size, inspectedId, ghostCorners = []) {
+      update(items, size, inspectedId, ghostCorners = [], detail = 0) {
+        if (items !== currentCubes || size !== cell) {
+          tree = buildDisplayTree(items, size);
+          entityCorners.clear();
+          items.forEach(cube => entityCorners.set(cube.id, cube.corner));
+          currentCubes = items;
+        }
         if (size !== cell) {
           cell = size;
           grid.scale.setScalar(cell / 0.25);
           resize();
           reset();
         }
-        const visible = new Set(items.map(cube => cube.id));
-        for (const [id, mesh] of objects) {
-          if (!visible.has(id)) {
-            scene.remove(mesh);
-            objects.delete(id);
-          }
-        }
-        for (const cube of items) {
-          let mesh = objects.get(cube.id);
-          if (!mesh) {
-            mesh = new THREE.Mesh(geometry, neutral);
-            mesh.name = cube.id;
-            mesh.castShadow = mesh.receiveShadow = true;
-            mesh.add(new THREE.LineSegments(edges, edge));
-            scene.add(mesh);
-            objects.set(cube.id, mesh);
-          }
-          mesh.position.fromArray(cube.corner).addScalar(size / 2);
-          mesh.scale.setScalar(size);
-          mesh.material = cube.selected ? selected : neutral;
-          const outline = mesh.children[0] as THREE.LineSegments<THREE.EdgesGeometry, THREE.LineBasicMaterial>;
-          outline.material = cube.id === inspectedId ? inspectedEdge : cube.selected ? selectedEdge : edge;
-        }
-        while (outlines.children.length > ghostCorners.length) {
-          outlines.remove(outlines.children[outlines.children.length - 1]);
-        }
-        ghostCorners.forEach((corner, index) => {
-          const ghost = outlines.children[index] ?? new THREE.LineSegments(edges, ghostMaterial).computeLineDistances();
-          if (!ghost.parent) outlines.add(ghost);
-          ghost.position.fromArray(corner).addScalar(size / 2);
-          ghost.scale.setScalar(size);
-        });
-        draw();
+        currentInspected = inspectedId;
+        currentGhosts = ghostCorners;
+        qualityThreshold = lodThresholds[detail] ?? lodThresholds[0];
+        updateDisplay();
       },
     };
     return () => {
       viewRef.current = null;
       observer.disconnect();
-      controls.removeEventListener("change", draw);
+      controls.removeEventListener("change", updateDisplay);
       controls.dispose();
       canvas.removeEventListener("pointerdown", down);
       canvas.removeEventListener("pointermove", move);
@@ -237,12 +285,16 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
   }, []);
 
   useEffect(() => {
-    viewRef.current?.update(cubes, cellSize, inspected, ghosts);
-  }, [cubes, cellSize, inspected, ghosts]);
+    viewRef.current?.update(cubes, cellSize, inspected, ghosts, quality);
+  }, [cubes, cellSize, inspected, ghosts, quality]);
 
   return <div className="viewport-scene">
     <div className="scene-surface" ref={surfaceRef} style={{ position: "absolute", inset: 0 }} />
     {unavailable && <p className="scene-error" role="status">三维视图需要浏览器支持 WebGL 2。</p>}
+    <label className="lod-control"><span>显示细节</span>
+      <input aria-label="渲染细节" type="range" min="0" max="3" step="1" value={quality}
+        onChange={event => setQuality(Number(event.target.value))}/>
+      <output>{lodLabels[quality]}</output></label>
     <div className="scene-tools" role="toolbar" aria-label="场景视角">
       <button type="button" title="放大" aria-label="放大" disabled={unavailable}
         onClick={() => viewRef.current?.zoom(1.25)}><ZoomIn size={17} /></button>

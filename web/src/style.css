@@ -55,6 +55,18 @@ h2 { font-size: 14px; font-weight: 650 }
 .offsets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 6px 0 8px }
 .offsets label { display: flex; align-items: center; gap: 3px; color: var(--muted) }
 .offsets input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 4px 2px }
+.precision-controls { margin: 12px 16px; padding-top: 13px; border-top: 1px solid var(--line); font-size: 12px }
+.precision-controls h3 { display: flex; align-items: center; gap: 7px; margin-bottom: 6px }
+.precision-note { color: var(--muted); font-size: 11px; line-height: 1.45; margin-bottom: 8px }
+.precision-controls form { display: grid; gap: 8px }
+.precision-field { display: grid; gap: 4px; color: var(--muted) }
+.precision-field input,.precision-field select { width: 100%; min-width: 0; padding: 5px 6px; border: 1px solid var(--line); border-radius: 4px; color: inherit; background: white }
+.precision-controls fieldset { margin: 0; padding: 0; border: 0; min-width: 0 }
+.precision-controls legend { padding: 0; color: var(--muted) }
+.precision-controls button { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px }
+.precision-controls button:not(:disabled):hover { background: #f0f5f2 }
+.precision-result { margin-top: 8px; padding: 8px; background: #f3f7f4; border-radius: 5px; display: grid; gap: 4px; overflow-wrap: anywhere }
+.precision-result small { color: var(--muted); line-height: 1.45 }
 .history-list { list-style: none; padding: 10px 9px 4px }
 .history-row { width: 100%; display: flex; align-items: center; gap: 10px; border: 1px solid transparent; border-radius: 7px; padding: 12px 8px; text-align: left; margin-bottom: 4px }
 .history-row:hover,.tool-list button:hover,.scene-tools button:hover,.player-nav button:not(:disabled):hover { background: #f0f5f2 }
@@ -89,6 +101,9 @@ dt { color: var(--muted) } dd { font-variant-numeric: tabular-nums }
 .legend span + span i { background: #68cba9; border-color: #419675 }
 .view { flex: 1; position: relative; min-height: 200px; overflow: hidden; background: radial-gradient(ellipse at 40% 30%,#fbfcfa 0%,#edf3ef 76%,#e8efea 100%) }
 .viewport-scene { position: absolute; inset: 0 }
+.lod-control { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 7px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fffffff0; box-shadow: 0 2px 6px #18362b12; font-size: 11px; white-space: nowrap }
+.lod-control input[type=range] { width: 78px; height: 4px; margin: 0; accent-color: var(--green) }
+.lod-control output { width: 28px; text-align: right; color: var(--green) }
 .scene-tools { position: absolute; bottom: 14px; right: 14px; display: grid; border-radius: 8px; border: 1px solid var(--line); background: #fffffff5; box-shadow: 0 2px 6px #18362b12; overflow: hidden }
 .scene-tools button,.player-nav button,.mobile-nav button,.picked button,.close { display: inline-grid; place-items: center; width: 32px; height: 32px; padding: 0 }
 .scene-tools button + button { border-top: 1px solid var(--line) }

@@ -36,8 +36,12 @@ def pick_upper_cube(page, moved):
 
 
 def verify_view(page, url, narrow, shots):
-    requests, errors = [], []
-    page.on("request", lambda request: requests.append(request.url))
+    requests, errors, api_requests = [], [], []
+    def observe_request(request):
+        requests.append(request.url)
+        if request.url.endswith("/api/tools/call"):
+            api_requests.append(request.post_data_json)
+    page.on("request", observe_request)
     page.on("pageerror", lambda error: errors.append(str(error)))
     # Observe the production Three.js camera through its developer-tools event hook.
     page.add_init_script("""
@@ -46,6 +50,7 @@ def verify_view(page, url, narrow, shots):
             if (detail.isScene) detail.onBeforeRender = (_, scene, camera) => {
                 window.cameraState = [camera.zoom, ...camera.matrixWorld.elements,
                                       ...camera.projectionMatrix.elements];
+                window.projectWorld = xyz => camera.position.clone().fromArray(xyz).project(camera).toArray();
             };
         });
     """)
@@ -116,6 +121,16 @@ def verify_view(page, url, narrow, shots):
         page.evaluate("new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))")
         return canvas.screenshot()
 
+    def scene_pixels():
+        overlays = page.locator(".lod-control, .picked, .scene-tools")
+        visibility = overlays.evaluate_all("items => items.map(item => item.style.visibility)")
+        overlays.evaluate_all("items => items.forEach(item => item.style.visibility = 'hidden')")
+        try:
+            return canvas.screenshot()
+        finally:
+            overlays.evaluate_all("(items, old) => items.forEach((item, i) => item.style.visibility = old[i])",
+                                  visibility)
+
     initial = rendered()
     initial_camera = page.evaluate("window.cameraState")
     assert initial_camera
@@ -161,6 +176,70 @@ def verify_view(page, url, narrow, shots):
     verify_z(0)
     assert history.count() == 3
     assert not errors, errors
+
+    # Coarse display merges only complete, uniformly selected voxel blocks.
+    # Changing the view level must not create a geometry or session edit.
+    async_state = """async () => {
+      const response = await fetch('/api/tools/call', {method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({tool:'history_read',args:{limit:0}})});
+      return (await response.json()).state;
+    }"""
+    before_lod = page.evaluate(async_state)
+    writes_before_lod = len([call for call in api_requests
+                             if call["tool"] not in ("history_read", "state_read", "capture_view")])
+    detail_slider = page.locator(".lod-control input")
+    detail_slider.fill("1")
+    for _ in range(5):
+        page.locator(".scene-tools button").nth(1).click()
+    distant_coarse = scene_pixels()
+    coarse_lod = canvas.evaluate("(canvas) => ({count: canvas.dataset.displayProxyCount, level: canvas.dataset.displayLevel, pixels: canvas.dataset.screenCellPixels})")
+    detail_slider.fill("3")
+    rendered()
+    distant_fine = scene_pixels()
+    fine_lod = canvas.evaluate("(canvas) => ({count: canvas.dataset.displayProxyCount, level: canvas.dataset.displayLevel, pixels: canvas.dataset.screenCellPixels})")
+    assert int(coarse_lod["count"]) < int(fine_lod["count"]), (coarse_lod, fine_lod)
+    assert distant_coarse != distant_fine, (coarse_lod, fine_lod, "display detail changed proxy count but not visible pixels")
+
+    # A click on the merged display proxy must still resolve to an original entity ID.
+    detail_slider.fill("1")
+    rendered()
+    box = canvas.bounding_box()
+    x, y, _ = page.evaluate("window.projectWorld([0.125, 0, 0.125])")
+    canvas.click(position={"x": (x + 1) * box["width"] / 2, "y": (1 - y) * box["height"] / 2})
+    expect(page.locator(".picked strong")).to_have_text("cube-0-0-0")
+    entity_id = page.locator(".picked strong").inner_text()
+    generated_ids = {change["after"]["id"] for change in archive["steps"][0]["changes"]}
+    assert entity_id in generated_ids, entity_id
+
+    # At close zoom each original cell is large enough that quality tiers converge.
+    page.locator(".scene-tools button").nth(2).click()
+    for _ in range(8):
+        page.locator(".scene-tools button").nth(0).click()
+    detail_slider.fill("1")
+    page.wait_for_timeout(180)
+    rendered()
+    normal_coarse = scene_pixels()
+    detail_slider.fill("3")
+    page.wait_for_timeout(180)
+    rendered()
+    normal_fine = scene_pixels()
+    if normal_coarse != normal_fine:
+        zoom, projection_y = page.evaluate("() => [window.cameraState[0], window.cameraState[22]]")
+        cell_pixels = (archive["initial_world"]["cell_size_m"] * projection_y *
+                       page.locator("canvas").evaluate("(canvas) => canvas.clientHeight") / 2)
+        raise AssertionError(f"close view kept coarse display proxies or GPU pixels drifted at "
+                             f"zoom {zoom}, cell CSS px {cell_pixels}")
+
+    after_lod = page.evaluate(async_state)
+    for field in ("session_id", "branch", "head", "tip", "revision", "world_version", "selection"):
+        assert after_lod[field] == before_lod[field], (field, before_lod[field], after_lod[field])
+    writes_after_lod = len([call for call in api_requests
+                            if call["tool"] not in ("history_read", "state_read", "capture_view")])
+    assert writes_after_lod == writes_before_lod, "rendering detail called a writing tool"
+    print(f"{width}: {float(coarse_lod['pixels']):.1f}px roots, {coarse_lod['count']} coarse and "
+          f"{fine_lod['count']} fine visible proxies, close zoom restores voxel detail, "
+          f"and canvas picking resolves {entity_id} without changing shared state.")
     assert all(r.startswith("data:image/png;base64,") or urlsplit(r).netloc == urlsplit(url).netloc
                for r in requests), [r[:80] for r in requests]
     print(f"{width}: {cube_id} at z=0.5/0.75/1.0 m; orbit, selection, scrub, pause, "

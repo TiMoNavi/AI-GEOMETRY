@@ -95,6 +95,73 @@ export async function captureViews(sessionId: string, branch: string, step: numb
   return result;
 }
 
+export interface CubeClearanceResult {
+  branch: string;
+  step: number;
+  world_version: number;
+  entity_id: string;
+  metric: string;
+  interval_m: [number, number];
+  verdict: "inside" | "surface" | "outside";
+  visited_nodes: number;
+  met_tolerance: boolean;
+  stop_reason: string;
+  evidence: { point_m: number[]; bounds_m: number[][]; source: string };
+}
+
+export interface SceneDistanceResult {
+  branch: string;
+  step: number;
+  world_version: number;
+  metric: "point_to_solid_union_distance";
+  interval_m: [number, number] | null;
+  interval_width_m: number | null;
+  verdict: "inside_or_surface" | "outside" | "undetermined" | "empty";
+  visited_nodes: number;
+  met_tolerance: boolean;
+  stop_reason: string;
+  query_options: { epsilon_m: number; max_cells: number; source_policy: string };
+  evidence: {
+    point_m: number[];
+    witness_entity_id: string | null;
+    witness_point_m: number[] | null;
+    source: string;
+    preprocessing_entities: number;
+    preprocessing_nodes: number;
+  };
+}
+
+export async function queryCubeClearance(
+  sessionId: string,
+  branch: string,
+  step: number,
+  entityId: string,
+  pointMeters: number[],
+  epsilonMeters: number,
+  maxCells: number,
+) {
+  const { result } = await callTool<CubeClearanceResult>("query_cube_clearance", {
+    branch, step, entity_id: entityId, point_m: pointMeters,
+    query_options: { epsilon_m: epsilonMeters, max_cells: maxCells, source_policy: "exact_v1_cube" },
+  }, { session_id: sessionId, branch, tool_version: 1 });
+  return result;
+}
+
+export async function querySceneDistance(
+  sessionId: string,
+  branch: string,
+  step: number,
+  pointMeters: number[],
+  epsilonMeters: number,
+  maxCells: number,
+) {
+  const { result } = await callTool<SceneDistanceResult>("query_scene_distance", {
+    branch, step, point_m: pointMeters,
+    query_options: { epsilon_m: epsilonMeters, max_cells: maxCells, source_policy: "exact_v1_cube" },
+  }, { session_id: sessionId, branch, tool_version: 1 });
+  return result;
+}
+
 function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }

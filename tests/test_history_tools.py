@@ -25,8 +25,10 @@ class HistoryTools(unittest.TestCase):
     def test_read_pages_details_and_definitions_without_moving_head(self):
         tools = {tool["name"]: tool for tool in tool_definitions()}
         self.assertEqual({name for name, tool in tools.items() if tool["annotations"]["readOnlyHint"]},
-                         {"history_read", "capture_view", "state_read"})
-        self.assertEqual(len(tools), 10)
+                         {"history_read", "capture_view", "state_read", "query_cube_clearance",
+                          "query_scene_distance",
+                          "read_geometry_asset"})
+        self.assertEqual(len(tools), 14)
         newest = self.session.invoke("history_read", {"limit": 2})
         self.assertEqual([s["step"] for s in newest["result"]["steps"]], [2, 3])
         self.assertEqual(newest["state"]["revision"], 0)
@@ -287,6 +289,86 @@ class HistoryTools(unittest.TestCase):
             again = self.session.invoke("state_read", {})["result"]
             self.assertEqual((len(again["world"]["entities"]), len(again["entry"]["changes"]),
                               len(again["selection"])), (27, 9, 9))
+
+    def test_precision_query_uses_the_same_historical_step_and_does_not_change_the_session(self):
+        before = self.session.invoke("history_read", {"limit": 0})["state"]
+        args = {"branch": "main", "step": 1, "entity_id": "cube-0-0-0",
+                "point_m": [.125, .125, .125],
+                "query_options": {"epsilon_m": .0001, "max_cells": 4,
+                                  "source_policy": "exact_v1_cube"}}
+        result = self.session.invoke("query_cube_clearance", args, branch="main",
+                                     session_id=before["session_id"])
+        self.assertEqual(result["status"], "ok")
+        self.assertEqual((result["result"]["branch"], result["result"]["step"],
+                          result["result"]["world_version"], result["result"]["verdict"]),
+                         ("main", 1, 1, "inside"))
+        self.assertEqual(result["result"]["interval_m"], [-.125, -.125])
+        self.assertEqual(result["result"]["query_options"]["max_cells"], 4)
+        self.assertEqual(result["result"]["visited_nodes"], 1)
+        self.assertEqual(self.session.invoke("history_read", {"limit": 0})["state"], before)
+        refused = self.session.invoke("query_cube_clearance", {
+            **args, "query_options": {"source_policy": "voxel_only"}},
+            branch="main", session_id=before["session_id"])
+        self.assertEqual((refused["status"], refused["error_code"]), ("failed", "invalid_arguments"))
+        self.assertEqual(self.session.record["steps"], self.archive["steps"])
+
+    def test_scene_distance_reads_a_historical_step_with_per_call_search_budget(self):
+        before = self.session.invoke("history_read", {"limit": 0})["state"]
+        result = self.session.invoke("query_scene_distance", {
+            "branch": "main", "step": 3, "point_m": [.125, .125, .875],
+            "query_options": {"epsilon_m": .00001, "max_cells": 2048},
+        }, branch="main", session_id=before["session_id"])
+        self.assertEqual(result["status"], "ok", result)
+        measurement = result["result"]
+        self.assertEqual((measurement["branch"], measurement["step"], measurement["world_version"],
+                          measurement["metric"], measurement["source_policy"]),
+                         ("main", 3, 2, "point_to_solid_union_distance", "exact_v1_cube"))
+        self.assertEqual(measurement["interval_m"], [.125, .125])
+        self.assertEqual(measurement["query_options"]["max_cells"], 2048)
+        self.assertEqual(self.session.invoke("history_read", {"limit": 0})["state"], before)
+
+    def test_parametric_generator_writes_immutable_asset_without_world_geometry_changes(self):
+        state = self.session.invoke("history_read", {"limit": 0})["state"]
+        envelope = {"session_id": state["session_id"], "branch": "main",
+                    "expected_revision": state["revision"], "call_id": "chair-1"}
+        generated = self.session.invoke("generate_chair_asset", {}, **envelope)
+        self.assertEqual(generated["status"], "ok")
+        asset_ref = generated["result"]["asset_ref"]
+        self.assertEqual(generated["result"]["voxel_grid"]["voxel_count"], 1216)
+        self.assertEqual(self.session.head, 3)
+        self.assertEqual(self.session.world["version"], 2)
+        self.assertEqual(generated["state"]["revision"], state["revision"] + 1)
+        reread = self.session.invoke("read_geometry_asset", {"asset_ref": asset_ref})
+        self.assertEqual(reread["result"]["voxel_grid"]["voxel_count"], 1216)
+        self.assertEqual([part["part_id"] for part in reread["result"]["parts"]],
+                         ["seat", "back", "leg_front_left", "leg_front_right",
+                          "leg_back_left", "leg_back_right"])
+        retry = self.session.invoke("generate_chair_asset", {}, **envelope)
+        self.assertEqual(retry, generated)
+        again = self.session.invoke("generate_chair_asset", {}, expected_revision=generated["state"]["revision"])
+        self.assertEqual(again["result"], generated["result"])
+        self.assertEqual(again["state"]["revision"], generated["state"]["revision"])
+
+    def test_generated_asset_survives_session_reopen_without_reopening_its_seed(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "assets.sqlite3"
+            session = Session.from_record(self.archive, db_path=path)
+            try:
+                state = session.invoke("history_read", {})["state"]
+                generated = session.invoke("generate_chair_asset", {}, session_id=state["session_id"],
+                                           branch="main", expected_revision=0, call_id="chair")
+                manifest = session.invoke("read_geometry_asset", {
+                    "asset_ref": generated["result"]["asset_ref"]})["result"]
+            finally:
+                session.close()
+            missing_seed = lambda: (_ for _ in ()).throw(FileNotFoundError("seed removed"))
+            reopened = Session.from_record(missing_seed, db_path=path)
+            try:
+                restored = reopened.invoke("read_geometry_asset", {"asset_ref": manifest["asset_ref"]})
+                self.assertEqual(restored["result"], manifest)
+                self.assertEqual(reopened.invoke("history_read", {})["state"]["head"], 3)
+            finally:
+                reopened.close()
 
     def test_database_reopens_failed_off_tip_receipt_without_duplicating_the_attempt(self):
         with TemporaryDirectory() as directory:

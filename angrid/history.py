@@ -7,6 +7,8 @@ from threading import RLock
 from uuid import uuid4
 
 from .operations import WorldVersionConflict
+from .queries import query_cube_clearance
+from .scene_distance import query_scene_distance
 from .render import DEFAULT_IMAGE_SIZE, MAX_IMAGE_SIZE, MIN_IMAGE_SIZE, VIEW_NAMES, render_views
 from .store import BranchStore
 from .tools import DEFAULT_VIEWS, TOOL_REGISTRY, tool_definitions
@@ -213,6 +215,9 @@ class Session:
         if deferred_read is not None:
             try:
                 response["result"] = deferred_read()
+            except WorldError as exc:
+                response.update(status="failed", error=str(exc),
+                                error_code=getattr(exc, "code", "invalid_arguments"))
             except (ValueError, ArithmeticError) as exc:
                 response.update(status="failed", error=str(exc), error_code="render_failed")
         return response
@@ -360,6 +365,42 @@ class Session:
         entry = self._store.get_step(branch, step) if step else None
         return {"branch": branch, "step": step, "world_version": world["version"], "world": world,
                 "selection": selection, "entry": entry}
+
+    def _prepare_query_cube_clearance(self, *, entity_id, point_m, query_options=None,
+                                      branch=_OMITTED, step=_OMITTED):
+        branch, step, world, _ = self._snapshot(branch, step)
+
+        def query():
+            result = query_cube_clearance(world, entity_id, point_m, query_options)
+            return {"branch": branch, "step": step, **result}
+
+        return query
+
+    def _prepare_query_scene_distance(self, *, point_m, query_options=None,
+                                      branch=_OMITTED, step=_OMITTED):
+        branch, step, world, _ = self._snapshot(branch, step)
+
+        def query():
+            result = query_scene_distance(world, point_m, query_options)
+            return {"branch": branch, "step": step, **result}
+
+        return query
+
+    def _generate_chair_asset(self, **args):
+        from .generators.chair import generate_chair_asset
+
+        asset = generate_chair_asset(args)
+        inserted = self._store.put_asset(asset["asset_ref"], asset)
+        if inserted:
+            self.revision += 1
+        return {"asset_ref": asset["asset_ref"], "generator": asset["generator"],
+                "object": deepcopy(asset["object"]), "parameters": deepcopy(asset["parameters"]),
+                "voxel_grid": deepcopy(asset["voxel_grid"]),
+                "parts": [{"part_id": part["part_id"], "bounds_m": deepcopy(part["geometry"]["bounds_m"]),
+                           "voxel_count": part["geometry"]["voxel_count"]} for part in asset["parts"]]}
+
+    def _read_geometry_asset(self, asset_ref):
+        return self._store.get_asset(asset_ref)
 
     def _prepare_capture(self, *, branch=_OMITTED, step=_OMITTED, views=_OMITTED,
                          width=DEFAULT_IMAGE_SIZE, height=DEFAULT_IMAGE_SIZE):

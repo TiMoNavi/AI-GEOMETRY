@@ -1,0 +1,34 @@
+AnGrid dynamic display and per-query precision acceptance
+Date: 2026-11-26
+
+Commands
+  python -B -m unittest discover -q
+  npm test (working directory: web)
+  npm run build (working directory: web)
+  python web/tests/precision_acceptance.py --url http://127.0.0.1:4176/ --chrome "C:\Program Files\Google\Chrome\Application\chrome.exe"
+  python web/tests/acceptance.py --url http://127.0.0.1:4176/ --chrome "C:\Program Files\Google\Chrome\Application\chrome.exe" --edit-test-session
+
+Results
+  Python: 56 tests passed.
+  Browser unit tests: 8 passed.
+  TypeScript check and Vite production build passed.
+  Desktop and 390-pixel viewport acceptance passed. At the overview camera, the
+  root cell projected to 22.4 CSS px on desktop and 17.0 CSS px on narrow view.
+  Coarse and fine quality displayed 20 and 27 proxies. At close zoom the two
+  screenshots matched. Clicking a merged proxy resolved to a stable cube ID.
+  Changing display detail caused no writing tool call and did not change the
+  branch, history cursor, world version, or selection.
+  Single-cube query at historical step 2 returned -125 mm with both 1 mm/1 node
+  and 0.1 mm/17 node options. A whole-scene query at step 3 measured the 125 mm
+  gap above the lower stack. A one-node budget returned a wider conservative
+  interval containing 125 mm. A 2048-node budget reached [125, 125] mm.
+  The same scene query returned the same interval after switching the display
+  from coarse to fine. Query tolerance and LOD did not change session state.
+  Full history acceptance passed at desktop and narrow widths, including
+  undo/redo, branch operations, lost-response retry handling, and a 44-step
+  history paged in groups of at most 20.
+
+Scope
+  World geometry remains exact axis-aligned v1 cubes. The scene query rebuilds
+  its AABB hierarchy per request and reports preprocessing separately. It does
+  not yet refine sampled or voxel-only surfaces.

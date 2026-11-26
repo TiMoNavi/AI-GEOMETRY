@@ -94,6 +94,61 @@ foreach ($img in $views.result.images) {
 
 `state_read.result` 包含 `branch`、`step`、`world_version`、`world`、`selection` 和该步完整记录 `entry`。网页点历史行使用这个工具，点场景顶部“多视图”可以查看该步终态的四个标准投影。MCP 返回原生 PNG 图像内容与相机元数据，支持图像工具结果的 AI 客户端可直接看到图片。可选视角为正、后、左、右、俯、仰、等距，每边支持 64–1024 像素，默认 512。请求标准视图时无须打开浏览器。[存储结构与恢复过程](docs/安格世界模型核心设计.md#历史状态如何落盘和读取)
 
+对同一步进行精度查询时，把该步、实体、测点与容差一起传入。计算容差不读取网页画质档，也不会改世界。
+
+```powershell
+$measurement = Invoke-AnGridTool @{
+    tool = 'query_cube_clearance'
+    branch = 'main'
+    session_id = $past.state.session_id
+    args = @{
+        branch = 'main'; step = 2; entity_id = 'cube-0-0-0'
+        point_m = @(0.125, 0.125, 0.125)
+        query_options = @{ epsilon_m = 0.0001; max_cells = 32; source_policy = 'exact_v1_cube' }
+    }
+}
+$measurement.result.interval_m
+```
+
+当前世界保存的是解析准确的轴对齐等边方块。测点位于该块中心时返回 [-0.125, -0.125] m，节点数为 1。将容差收紧不会改变几何或显示。通用体素曲面的递归细化需待对应的边界数据接入。当前视图的自动/粗/标准/细档只合并完整的密集方块组作为显示代理，缩放时回到原有实体粒度。洞、空隙和混合选区不会被填上。[显示粒度验收](docs/方块粒度与自适应细化专题调查.md)
+
+要查询点到整个场景实体并集的距离，调用 `query_scene_distance`，无需提供实体 ID。它返回非负距离区间、搜索节点数和见证实体。预算在本次查询中生效；低预算时区间可能较宽，但仍覆盖真值。
+
+```powershell
+$sceneDistance = Invoke-AnGridTool @{
+    tool = 'query_scene_distance'
+    branch = 'main'
+    session_id = $past.state.session_id
+    args = @{
+        branch = 'main'; step = 2
+        point_m = @(0.125, 0.125, 0.875)
+        query_options = @{ epsilon_m = 0.00001; max_cells = 64; source_policy = 'exact_v1_cube' }
+    }
+}
+$sceneDistance.result.interval_m
+```
+
+场景求解会为指定世界重建 AABB 层次，并检查每个方块是否包含测点；这些预处理另行报告，不计入 `max_cells`。当前还没有按几何版本缓存层次，大场景的预处理成本需单独评估。渲染显示树的视锥裁剪只遍历视野相交区域，视图档和缩放均不会改变场景查询结果。
+
+参数化椅子生成器可由相同工具入口调用。它将独立资产存入 SQLite，并提供稳定部件 ID、米制构造盒和紧凑占用编码。资产引用可以取回清单，但暂时不会创建 v1 世界实体。
+
+```powershell
+$state = Invoke-AnGridTool @{ tool = 'history_read'; args = @{ limit = 0 } }
+$chair = Invoke-AnGridTool @{
+    tool = 'generate_chair_asset'
+    session_id = $state.state.session_id
+    branch = $state.state.branch
+    expected_revision = $state.state.revision
+    tool_version = 1
+    call_id = [guid]::NewGuid().ToString()
+    args = @{ voxel_size_m = 0.025 }
+}
+$asset = Invoke-AnGridTool @{ tool = 'read_geometry_asset'; args = @{ asset_ref = $chair.result.asset_ref } }
+$asset.result.parts.part_id
+```
+
+默认椅子在 25 mm 精度下有 1,216 个占用格。把 `voxel_size_m` 改为 0.0125 m 得到同一物理结构的 9,728 个占用格。资产工具写 SQLite，世界中没有椅子实体，世界版本和几何步骤不变。[参数化生成器与占用数据](angrid/generators/README.md)
+
 ## 跑一次开孔实验
 
 从本目录执行以下命令。需要 Python 3.9 或更高版本，仅使用标准库。

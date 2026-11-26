@@ -90,6 +90,25 @@ class MCPAcceptance(unittest.TestCase):
                     pictures.append(picture)
                 self.assertNotEqual(pictures[0], pictures[1])
                 self.assertEqual(call_http(url, "history_read", {"include_record": True}), before)
+                query_args = {"branch": "main", "step": before["state"]["head"], "entity_id": "cube-0-0-0",
+                              "point_m": [.125, .125, .125],
+                              "query_options": {"epsilon_m": 1e-5, "max_cells": 3,
+                                                "source_policy": "exact_v1_cube"}}
+                measured = await client.call_tool("query_cube_clearance", {
+                    **query_args, "request_branch": "main", "session_id": before["state"]["session_id"]})
+                self.assertFalse(measured.isError)
+                self.assertEqual(measured.structuredContent["result"]["interval_m"], [-.125, -.125])
+                self.assertEqual(measured.structuredContent["result"]["query_options"]["max_cells"], 3)
+                self.assertEqual(call_http(url, "history_read", {"include_record": True}), before)
+                scene_measure = await client.call_tool("query_scene_distance", {
+                    "branch": "main", "step": before["state"]["head"], "point_m": [.125, .125, .125],
+                    "query_options": {"epsilon_m": 1e-5, "max_cells": 1},
+                    "request_branch": "main", "session_id": before["state"]["session_id"],
+                })
+                self.assertFalse(scene_measure.isError)
+                self.assertEqual(scene_measure.structuredContent["result"]["interval_m"], [0, 0])
+                self.assertEqual(scene_measure.structuredContent["result"]["source_policy"], "exact_v1_cube")
+                self.assertEqual(call_http(url, "history_read", {"include_record": True}), before)
                 return pictures
 
             moved = await capture()

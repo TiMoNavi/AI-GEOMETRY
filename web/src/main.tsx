@@ -5,6 +5,7 @@ import { ArrowUpFromLine, Axis3d, Box, Boxes, Check, ChevronLeft, ChevronRight,
   MousePointer2, Pause, Play, Redo2, RotateCcw, Scan, Undo2, UserRound, X } from "lucide-react";
 import Scene from "./Scene";
 import ViewCapture from "./ViewCapture";
+import QueryPrecision from "./QueryPrecision";
 import { previewStep, type Frame } from "./replay";
 import { pageSize, useHistoryView, useSession, type Summary, type ToolAction, type Snapshot } from "./session";
 import "./style.css";
@@ -190,6 +191,9 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
             {mode === "sequence" ? "暂停连续播放" : "从此步连续播放"}</button>
           {pinned ? <button className="sequence" onClick={followHead}>返回执行位置进行编辑</button>
             : <GeometryControls frame={current} busy={busy || !ready} act={act}/>}
+          {ready && mode === "stopped" && progress === 1 && <QueryPrecision sessionId={state.session_id}
+            branch={view.branch} step={step}
+            cellSize={view.cellSize} frame={current}/>}
           <div className="world-meta"><h3><Cuboid size={15}/>世界参数</h3><dl>
             <div><dt>世界版本</dt><dd>v{current.version}</dd></div>
             <div><dt>格宽</dt><dd>{view.cellSize} m</dd></div>

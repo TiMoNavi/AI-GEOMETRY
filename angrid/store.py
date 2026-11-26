@@ -32,6 +32,7 @@ CREATE TABLE checkpoints (
 CREATE TABLE attempts (branch TEXT NOT NULL REFERENCES branches(name), body TEXT NOT NULL);
 CREATE INDEX branch_attempts ON attempts(branch);
 CREATE TABLE receipts (id TEXT PRIMARY KEY, request TEXT NOT NULL, response TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL);
 """
 
 
@@ -64,6 +65,8 @@ class BranchStore:
                     self.db.execute("PRAGMA user_version=1")
                 elif (application, version) != (APPLICATION_ID, 1):
                     raise WorldError("unsupported AnGrid database format")
+                else:
+                    self.db.execute("CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
         except BaseException as exc:
             self.db.close()
             if isinstance(exc, sqlite3.DatabaseError):
@@ -183,6 +186,16 @@ class BranchStore:
 
     def put_receipt(self, call_id, key, response):
         self.db.execute("INSERT INTO receipts VALUES (?,?,?)", (call_id, key, _dump(response)))
+
+    def put_asset(self, asset_ref, manifest):
+        cursor = self.db.execute("INSERT OR IGNORE INTO assets VALUES (?,?)", (asset_ref, _dump(manifest)))
+        return cursor.rowcount == 1
+
+    def get_asset(self, asset_ref):
+        row = self.db.execute("SELECT manifest FROM assets WHERE id=?", (asset_ref,)).fetchone()
+        if row is None:
+            raise WorldError(f"unknown asset_ref: {asset_ref}")
+        return json.loads(row[0])
 
     def import_record(self, record):
         from .history import _apply_step
