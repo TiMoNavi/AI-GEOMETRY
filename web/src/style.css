@@ -9,9 +9,9 @@
 }
 * { box-sizing: border-box }
 body { margin: 0 }
-button, input { font: inherit }
+button, input, select { font: inherit }
 button { cursor: pointer; color: inherit; background: transparent; border: 0 }
-button:focus-visible, input:focus-visible, summary:focus-visible { outline: 2px solid var(--green); outline-offset: 3px }
+button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid var(--green); outline-offset: 3px }
 button:disabled { opacity: .35; cursor: default }
 h1,h2,h3,p,ul,ol,dl,dd,blockquote { margin: 0 }
 .topbar { height: 62px; background: #fff; border-bottom: 1px solid var(--line); padding: 0 2.5vw; display: flex; align-items: center; gap: 18px }
@@ -26,10 +26,13 @@ h1,h2,h3,p,ul,ol,dl,dd,blockquote { margin: 0 }
 .local-status,.branch,.file,.headline-stats span,.viewport-head h2,.legend span,footer span,.player-header strong,.call-content h3,.world-meta h3 { gap: 7px }
 .local-status i { width: 7px; height: 7px; background: #369d78; border-radius: 100% }
 .branch { gap: 5px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 6px; color: #60736b; font-family: Consolas, monospace }
+.branch select { min-width: 0; max-width: 150px; color: inherit; border: 0; background: transparent; cursor: pointer }
 main { margin: auto; max-width: 1870px; padding: 27px 2.5vw 12px }
 .headline { justify-content: space-between; margin-bottom: 20px }
 h1 { font-size: 30px; line-height: 1.35 }
 .file { color: var(--muted); font: 12px Consolas, monospace; margin-top: 6px }
+.return-head { color: var(--green); padding: 0; font: inherit; text-decoration: underline; text-underline-offset: 2px }
+.session-error { margin-bottom: 12px; padding: 8px 12px; border: 1px solid #e6c8a5; background: #fff7e9; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere }
 .headline-stats { gap: 16px; font-size: 12px; color: var(--muted) }
 .headline-stats span + span { border-left: 1px solid var(--line); padding-left: 16px }
 .headline-stats b { font: 600 14px Consolas, monospace; color: #30413c }
@@ -40,7 +43,19 @@ h1 { font-size: 30px; line-height: 1.35 }
 .panel-heading,.viewport-head { flex-shrink: 0; min-height: 53px; border-bottom: 1px solid var(--line); padding: 0 18px; gap: 9px }
 h2 { font-size: 14px; font-weight: 650 }
 .count { font: 12px Consolas, monospace; background: #eef2ef; border-radius: 4px; padding: 2px 6px; color: #54675e }
-.history-list { list-style: none; padding: 16px 9px 4px }
+.history-actions { display: flex; margin: 12px 16px 0; gap: 6px }
+.history-actions button { display: flex; justify-content: center; align-items: center; gap: 6px; flex: 1; border: 1px solid var(--line); border-radius: 5px; padding: 6px 4px; font-size: 12px }
+.history-actions button:not(:disabled):hover { background: #f0f5f2 }
+.geometry-controls { margin: 12px 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 12px }
+.geometry-controls h3 { display: flex; align-items: center; gap: 7px; margin-bottom: 9px }
+.geometry-controls button { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px }
+.geometry-controls button:not(:disabled):hover { background: #f0f5f2 }
+.geometry-controls fieldset { margin: 12px 0 0; padding: 0; border: 0; min-width: 0 }
+.geometry-controls legend { color: var(--muted); padding: 0 }
+.offsets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 6px 0 8px }
+.offsets label { display: flex; align-items: center; gap: 3px; color: var(--muted) }
+.offsets input { width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 4px; padding: 4px 2px }
+.history-list { list-style: none; padding: 10px 9px 4px }
 .history-row { width: 100%; display: flex; align-items: center; gap: 10px; border: 1px solid transparent; border-radius: 7px; padding: 12px 8px; text-align: left; margin-bottom: 4px }
 .history-row:hover,.tool-list button:hover,.scene-tools button:hover,.player-nav button:not(:disabled):hover { background: #f0f5f2 }
 .history-row[aria-current],.tool-list button[aria-current] { background: #eaf6ef; border-color: #c3decd; color: #126246 }
@@ -49,6 +64,7 @@ h2 { font-size: 14px; font-weight: 650 }
 .row-body { display: grid; gap: 5px }
 .row-body strong,.player-header strong { font-size: 13px }
 .row-body small,.player-nav small,.step-count { font-size: 11px; color: var(--muted) }
+.row-body .head-marker { color: var(--green) }
 .history-row > svg { margin-left: auto; opacity: .7 }
 .sequence { justify-content: center; border: 1px solid var(--line); border-radius: 6px; padding: 8px; gap: 8px; margin: 8px 16px 22px; font-size: 12px; background: #f8faf9 }
 .world-meta { margin: auto 16px 0; border-top: 1px solid var(--line); padding-top: 16px }
@@ -112,7 +128,9 @@ footer { display: flex; justify-content: space-between; color: var(--muted); fon
 }
 @media (max-width: 460px) {
   h1 { font-size: 25px }
-  .branch, footer span + span { display: none }
+  footer span + span { display: none }
+  .branch select { max-width: 78px }
+  .top-end { gap: 8px }
   .headline-stats { flex-direction: column; gap: 3px; align-items: flex-start }
   .headline-stats span + span { border: 0; padding: 0 }
   .legend { gap: 6px }

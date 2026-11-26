@@ -1,0 +1,93 @@
+"""Expose the running AnGrid workbench's tool catalog to an MCP stdio client."""
+
+import argparse
+import asyncio
+import json
+
+
+# Keep the envelope branch distinct from the target branch of history_switch.
+ENVELOPE_FIELDS = {"request_branch": "branch", "tool_version": "tool_version",
+                   "call_id": "call_id", "session_id": "session_id",
+                   "expected_revision": "expected_revision", "source_message": "source_message"}
+
+
+async def serve(url):
+    import httpx
+    import mcp.types as types
+    from mcp.server import Server
+    from mcp.server.stdio import stdio_server
+
+    server = Server("AnGrid", instructions=(
+        "Read history_read before editing. Include state.session_id as session_id on writes to bind the edit "
+        "to this running workbench. Use state.revision as expected_revision "
+        "and state.world_version as base_version for geometry edits. "
+        "Provide a unique call_id for each edit and reuse it with identical arguments if retrying. "
+        "On a revision conflict read again before choosing an action."
+    ))
+    async with httpx.AsyncClient(base_url=url.rstrip("/") + "/", trust_env=False) as client:
+        @server.list_tools()
+        async def list_tools():
+            response = await client.get("api/tools")
+            response.raise_for_status()
+            definitions = response.json()["tools"]
+            catalog = []
+            for definition in definitions:
+                schema = definition["inputSchema"]
+                schema["properties"].update(
+                    request_branch={"type": "string", "minLength": 1,
+                                    "description": "Branch to query on reads, or required active branch on writes"},
+                    tool_version={"type": "integer", "minimum": 1, "default": definition["tool_version"]},
+                    call_id={"type": "string", "minLength": 1,
+                             "description": "Caller ID. Reuse for an identical write retry in this session."},
+                    session_id={"type": "string", "minLength": 1,
+                                "description": "state.session_id from the workbench being edited"},
+                )
+                if not definition["annotations"]["readOnlyHint"]:
+                    schema["properties"].update(
+                        expected_revision={"type": "integer", "minimum": 0,
+                                           "description": "state.revision from the last tool response"},
+                        source_message={"type": "string", "description": "Originating user instruction"},
+                    )
+                    schema.setdefault("required", []).append("expected_revision")
+                catalog.append(types.Tool(
+                    name=definition["name"], description=definition["description"], inputSchema=schema,
+                    annotations=definition["annotations"],
+                    _meta={"angrid": {"tool_version": definition["tool_version"], "effect": definition["effect"]}},
+                ))
+            return catalog
+
+        @server.call_tool(validate_input=False)
+        async def call_tool(name, arguments):
+            args = dict(arguments)
+            request = {"tool": name, "args": args}
+            for field, envelope_key in ENVELOPE_FIELDS.items():
+                if field in args:
+                    request[envelope_key] = args.pop(field)
+            response = await client.post("api/tools/call", json=request)
+            if response.is_error and "application/json" not in response.headers.get("content-type", ""):
+                response.raise_for_status()
+            payload = response.json()
+            return types.CallToolResult(
+                content=[types.TextContent(type="text", text=json.dumps(payload, ensure_ascii=False))],
+                structuredContent=payload,
+                isError=response.is_error or payload.get("status") != "ok",
+            )
+
+        async with stdio_server() as (reader, writer):
+            await server.run(reader, writer, server.create_initialization_options())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default="http://127.0.0.1:5173",
+                        help="URL of the running workbench or standalone AnGrid tool server")
+    try:
+        asyncio.run(serve(parser.parse_args().url))
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"mcp", "httpx"}:
+            raise
+        parser.exit(1, 'Install the MCP adapter dependency with: python -m pip install "mcp>=1.30,<2"\n')
+
+
+if __name__ == "__main__":
+    main()

@@ -5,10 +5,14 @@ from copy import deepcopy
 from .world import WorldError, cell_corner_m, finite_number, validate_world
 
 
+class WorldVersionConflict(WorldError):
+    """The requested starting world version differs from the current version."""
+
+
 def _check_base(world, base_version):
     validate_world(world)
     if type(base_version) is not int or world["version"] != base_version:
-        raise WorldError("base_version does not match the current version")
+        raise WorldVersionConflict("base_version does not match the current version")
 
 
 def _commit(world, entities):

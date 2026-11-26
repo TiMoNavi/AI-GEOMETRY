@@ -25,7 +25,7 @@
 
 ## 打开网页工作台
 
-使用 Node.js 24。从项目根目录执行以下命令，打开终端显示的本机地址。
+使用 Node.js 24 和 Python 3.9 或更高版本。从项目根目录执行以下命令，打开终端显示的本机地址。
 
 ```powershell
 cd web
@@ -33,9 +33,48 @@ npm ci
 npm run dev
 ```
 
-页面打开时呈现三步记录的终态。点击“选中顶层”可查看移动前的 9 个选中实体。点击“移动顶层”，将进度拖到 50%，顶层方块的底面高度为 0.75 m。点选方块可以读取实体 ID 和三维坐标。
+页面打开时呈现三步记录的终态。在历史列表点击第二步可回看移动前的 9 个选中实体。回放第三步并将进度拖到 50%，顶层方块的底面高度为 0.75 m。
 
-工作台直接使用本地存档，首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
+想试一次分支编辑，可以先点“撤销”回到第 2 步，在“几何编辑”中把 X 位移设为 `0.25` 米，点击“移动选区”。新分支的 9 块沿世界 X 轴右移。切回 `main` 并点“重做”，可以看到原方案沿 Z 轴上移 0.5 米。撤销至初始空场景后，面板还可以生成 3×3×3 方块堆、选中顶层，再按 XYZ 三轴输入位移。
+
+开发和生产预览都会从本地存档启动一个 Python 工具服务。浏览器和连接到同一地址的 AI 共享会话，刷新网页会恢复当前执行位置。会话保存在服务进程内，重启服务会从输入存档末步开始。首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
+
+## 让 AI 调用工作台工具
+
+在支持 MCP 的客户端添加一个 stdio 服务，工作目录设为本项目根目录，命令和参数如下。将地址替换成当前工作台显示的地址。MCP 适配器使用 Python 3.10 或更高版本，首次使用时在该解释器中安装 `python -m pip install "mcp>=1.30,<2"`。
+
+```sh
+python -m angrid.mcp --url http://127.0.0.1:5173
+```
+
+连接后可以让 AI “查看上一次移动影响了哪些方块”，或“撤销刚才的上移，把同一批方块向右移一格”。MCP 和 HTTP 都从同一份[工具注册表](angrid/tools.py)发现生成、选择、平移、读历史、撤销、重做和切换分支的工具。
+
+程序直接接入时，通过 `GET /api/tools` 读取每个工具的参数模式、版本和副作用，通过 `POST /api/tools/call` 调用。下面的 PowerShell 示例在刚启动的演示会话中提交两次相同的撤销请求。两次返回相同的调用 ID、步骤 2 和修订号 1。
+
+```powershell
+$api = 'http://127.0.0.1:5173/api/tools/call'
+function Invoke-AnGridTool($call) {
+    Invoke-RestMethod -Uri $api -Method Post -ContentType 'application/json' -Body ($call | ConvertTo-Json -Depth 12)
+}
+$read = Invoke-AnGridTool @{ tool = 'history_read'; args = @{ limit = 0 } }
+$undo = @{
+    tool = 'history_undo'
+    tool_version = 1
+    args = @{}
+    session_id = $read.state.session_id
+    branch = $read.state.branch
+    expected_revision = $read.state.revision
+    call_id = [guid]::NewGuid().ToString()
+}
+1..2 | ForEach-Object {
+    $reply = Invoke-AnGridTool $undo
+    [pscustomobject]@{ call_id = $reply.call_id; head = $reply.state.head; revision = $reply.state.revision }
+}
+```
+
+一次编辑分配一个 `call_id`。丢失响应时原样重发，服务从同一运行会话返回首次执行的结果。复用 ID 并更改内容会返回 `call_id_conflict`。其他客户端可能已经继续编辑，所以查看最新位置要另调 `history_read`。服务重启会创建新的 `session_id`，网页会刷新状态，引用旧会话的写请求会收到 `session_conflict`。
+
+写操作传 `state.revision` 作为 `expected_revision`，生成和平移还需在 `args.base_version` 传入 `state.world_version`。MCP 客户端用 `request_branch` 指定执行分支，用工具参数 `branch` 指定 `history_switch` 的切换目标。仅运行工具服务时，可在项目根目录执行 `python -m angrid serve --port 8765`，也可用 `--record` 指定其他单分支存档。[工具协议及错误语义](docs/几何工具调用与原子操作专题调查.md#统一调用接口)
 
 ## 跑一次开孔实验
 

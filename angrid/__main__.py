@@ -1,11 +1,10 @@
-"""Command-line entry points for the M1 world and replay."""
+"""Command-line entry points for the AnGrid world, replay and local tool service."""
 
 import argparse
 import sys
 
-from .history import replay, run_demo
-from .operations import generate_stack
-from .world import load_world, read_json, save_world, write_json
+from .history import Session, replay, run_demo
+from .world import WorldError, load_world, read_json, save_world, write_json
 
 
 def main():
@@ -21,12 +20,24 @@ def main():
     play.add_argument("record")
     play.add_argument("--step", type=int, help="0 = initial, default = last step")
     play.add_argument("--output", help="write restored world and selection as JSON")
+    service = commands.add_parser("serve", help="serve one local workbench tool session")
+    service.add_argument("--record", help="initial record (default: bundled three-step demo)")
+    service.add_argument("--port", type=int, default=8765, help="loopback port (0 = auto)")
+    service.add_argument("--watch-stdin", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
 
     try:
+        if args.command == "serve":
+            from .server import serve
+            serve(args.record, args.port, args.watch_stdin)
+            return 0
         if args.command == "generate":
-            initial = load_world(args.initial)
-            world = generate_stack(initial, initial["version"])
+            session = Session(load_world(args.initial))
+            response = session.invoke("generate_stack", {"base_version": session.world["version"]},
+                                      expected_revision=session.revision)
+            if response["status"] == "failed":
+                raise WorldError(response["error"])
+            world = session.world
             save_world(args.output, world)
         elif args.command == "demo":
             world = load_world(args.initial)

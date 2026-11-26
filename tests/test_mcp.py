@@ -1,0 +1,151 @@
+"""Check that an actual MCP client shares the HTTP workbench's editing position."""
+
+import asyncio
+from contextlib import asynccontextmanager
+from importlib.util import find_spec
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+from threading import Thread
+import unittest
+from urllib.request import Request, urlopen
+
+from angrid.history import replay
+from angrid.server import create_server
+from angrid.world import read_json
+
+
+ROOT = Path(__file__).resolve().parents[1]
+EXAMPLES = ROOT / "examples" / "m1"
+
+
+@asynccontextmanager
+async def mcp_client(url):
+    from mcp import ClientSession, StdioServerParameters
+    from mcp.client.stdio import stdio_client
+
+    params = StdioServerParameters(command=sys.executable, args=["-m", "angrid.mcp", "--url", url], cwd=ROOT)
+    async with stdio_client(params) as streams, ClientSession(*streams) as client:
+        await client.initialize()
+        yield client
+
+
+def call_http(url, tool, args, **envelope):
+    request = Request(f"{url}/api/tools/call", headers={"Content-Type": "application/json"},
+                      data=json.dumps({"tool": tool, "args": args, **envelope}).encode())
+    with urlopen(request, timeout=5) as response:
+        return json.load(response)
+
+
+@unittest.skipUnless(find_spec("mcp"), "install the optional MCP SDK to exercise stdio")
+class MCPAcceptance(unittest.TestCase):
+    def start_server(self, record=None):
+        server = create_server(record)
+        thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
+        thread.start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(server.shutdown)
+        return f"http://127.0.0.1:{server.server_port}"
+
+    def test_stdio_and_http_share_one_session(self):
+        asyncio.run(self.exercise(self.start_server()))
+
+    async def exercise(self, url):
+        async with mcp_client(url) as client:
+            catalog = {tool.name: tool for tool in (await client.list_tools()).tools}
+            with urlopen(f"{url}/api/tools") as response:
+                definitions = {tool["name"]: tool for tool in json.load(response)["tools"]}
+            self.assertEqual(set(catalog), set(definitions))
+            protocol_fields = {"call_id", "request_branch", "tool_version", "session_id"}
+            for name, tool in catalog.items():
+                metadata = {key: definitions[name][key] for key in ("tool_version", "effect")}
+                self.assertEqual(tool.meta["angrid"], metadata)
+                self.assertTrue(protocol_fields <= tool.inputSchema["properties"].keys())
+            self.assertIn("branch", catalog["history_switch"].inputSchema["required"])
+            self.assertIn("expected_revision", catalog["history_undo"].inputSchema["required"])
+            read = await client.call_tool("history_read", {"step": 3, "branch": "main", "request_branch": "main"})
+            self.assertFalse(read.isError)
+            observed = read.structuredContent["state"]
+            absent = await client.call_tool("history_read", {"branch": "absent", "request_branch": "main"})
+            self.assertTrue(absent.isError)
+            self.assertEqual(absent.structuredContent["error_code"], "branch_conflict")
+            self.assertEqual(absent.structuredContent["state"], observed)
+            options = {"tool_version": 1, "call_id": "undo-1", "expected_revision": observed["revision"],
+                       "session_id": observed["session_id"]}
+            disconnected = await client.call_tool("history_undo", {**options, "session_id": "old-session"})
+            self.assertTrue(disconnected.isError)
+            self.assertEqual(disconnected.structuredContent["error_code"], "session_conflict")
+            self.assertEqual(disconnected.structuredContent["state"], observed)
+            undo = await client.call_tool("history_undo", {**options, "request_branch": "main"})
+            self.assertFalse(undo.isError)
+            self.assertEqual(undo.structuredContent["call_id"], "undo-1")
+            self.assertEqual(undo.structuredContent["state"]["head"], 2)
+            state = call_http(url, "history_read", {})["state"]
+            self.assertEqual(state, undo.structuredContent["state"])
+            conflict = await client.call_tool("history_redo", {"expected_revision": observed["revision"]})
+            self.assertTrue(conflict.isError)
+            self.assertEqual(conflict.structuredContent["state"], state)
+            redo_options = {"call_id": "redo-1", "expected_revision": state["revision"]}
+            redo = call_http(url, "history_redo", {}, branch="main", **redo_options)
+            self.assertEqual(redo["state"]["head"], 3)
+            self.assertEqual(call_http(url, "history_undo", {}, branch="main", **options), undo.structuredContent)
+            retried = await client.call_tool("history_redo", {"request_branch": "main", **redo_options})
+            self.assertFalse(retried.isError)
+            self.assertEqual(retried.structuredContent, redo)
+            changed = await client.call_tool("history_undo", {"request_branch": "main", **options,
+                                                             "expected_revision": redo["state"]["revision"]})
+            self.assertTrue(changed.isError)
+            self.assertEqual(changed.structuredContent["error_code"], "call_id_conflict")
+            self.assertEqual(call_http(url, "history_read", {})["state"], redo["state"])
+
+    def test_cli_archive_matches_geometry_calls_through_stdio_and_http(self):
+        with TemporaryDirectory() as temp:
+            archive_path = Path(temp) / "cli.json"
+            subprocess.run([sys.executable, "-m", "angrid", "demo", EXAMPLES / "empty.json", archive_path],
+                           cwd=ROOT, capture_output=True, check=True)
+            expected = read_json(archive_path)
+        self.assertEqual(expected, read_json(EXAMPLES / "three_steps.json"))
+        empty = {**expected, "steps": []}
+        asyncio.run(self.compare_geometry(self.start_server(empty), self.start_server(empty), expected))
+
+    async def compare_geometry(self, mcp_url, http_url, expected):
+        async with mcp_client(mcp_url) as client:
+            for step in expected["steps"]:
+                name, args = step["tool"], step["args"]
+                options = {"expected_revision": step["step"] - 1, "call_id": f"demo-{step['step']}",
+                           "tool_version": 1, "source_message": step["source_message"]}
+                reply = await client.call_tool(name, {**args, **options, "request_branch": "main"})
+                self.assertFalse(reply.isError)
+                http = call_http(http_url, name, args, branch="main", **options)
+                self.assertEqual(http["status"], "ok")
+                reference = {**step, "call_id": options["call_id"], "tool_version": 1}
+                for result in (reply.structuredContent, http):
+                    self.assertEqual(result["result"]["step"], reference)
+                    self.assertEqual(result["state"]["selection"], step["selection_after"])
+                    self.assertEqual(result["state"]["world_version"], step["version_after"])
+
+            last_move = expected["steps"][-1]
+            args = {**last_move["args"], "ids": [last_move["hit_ids"][0], "absent"],
+                    "base_version": last_move["version_after"]}
+            options = {"expected_revision": 3, "call_id": "invalid-target", "tool_version": 1,
+                       "source_message": "移动一个有效方块和一个失效方块"}
+            rejected = await client.call_tool("translate", {**args, **options, "request_branch": "main"})
+            self.assertTrue(rejected.isError)
+            http = call_http(http_url, "translate", args, branch="main", **options)
+            response = rejected.structuredContent
+            self.assertEqual(http["status"], "failed")
+            self.assertEqual(http["error_code"], response["error_code"])
+            self.assertEqual(response["error_code"], "invalid_arguments")
+            self.assertIn("absent", response["error"])
+            self.assertEqual(http["error"], response["error"])
+            self.assertEqual(http["result"], response["result"])
+            self.assertEqual(response["result"]["step"]["source_message"], options["source_message"])
+            self.assertEqual(http["state"]["world_version"], response["state"]["world_version"])
+            self.assertEqual(response["state"]["world_version"], last_move["version_after"])
+            for url in (mcp_url, http_url):
+                archive = call_http(url, "history_read", {"include_record": True})["result"]["record"]
+                self.assertEqual(len(archive["steps"]), 4)
+                self.assertEqual(replay(archive), replay(expected))

@@ -5,6 +5,7 @@ import json
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
+from uuid import UUID
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -152,10 +153,179 @@ def verify_view(page, url, narrow, shots):
           f"sequence and interruption passed. {len(requests)} local requests.")
 
 
+def click_with_lost_response(page, control, tool, before, expected_position):
+    """Let the backend finish the first call, then drop its response before Chrome sees it."""
+    attempts = []
+
+    def lose_first_response(route):
+        if route.request.post_data_json["tool"] == tool:
+            attempts.append(route.request.post_data_buffer)
+            if len(attempts) == 1:
+                executed = route.fetch()
+                assert executed.ok and executed.json()["status"] == "ok"
+                route.abort("connectionreset")
+                return
+        route.continue_()
+
+    endpoint = "**/api/tools/call"
+    page.route(endpoint, lose_first_response)
+    try:
+        control.click()
+        expect(page.locator(".step-count")).to_have_text(expected_position)
+    finally:
+        page.unroute(endpoint, lose_first_response)
+    assert len(attempts) == 2 and attempts[0] == attempts[1], attempts
+    request = json.loads(attempts[0])
+    assert UUID(request["call_id"]).version == 4 and request["tool_version"] == 1
+    assert request["session_id"] == before["session_id"]
+    assert request["branch"] == before["branch"] and request["expected_revision"] == before["revision"]
+    expect(page.get_by_role("alert")).to_have_count(0)
+    return request
+
+
+def verify_session_replacement(page, before):
+    # Model a service restart with identical branch, revision and archive.
+    # Writes still reach the real service, which checks the session bound to the gesture.
+    endpoint = "**/api/tools/call"
+    position = page.locator(".step-count")
+    viewed_id = "replaced-session-for-test"
+    writes = []
+
+    def replaced_session(route):
+        payload = route.request.post_data_json
+        if payload["tool"] == "history_read":
+            assert "call_id" not in payload
+            reply = route.fetch().json()
+            assert reply["state"]["revision"] == before["revision"]
+            reply["state"]["session_id"] = viewed_id
+            route.fulfill(json=reply)
+        else:
+            writes.append(payload["session_id"])
+            route.continue_()
+
+    page.locator(".history-row").first.click()
+    expect(position).to_have_text("步骤 1 / 3")
+    page.route(endpoint, replaced_session)
+    try:
+        expect(position).to_have_text("步骤 3 / 3")
+        button(page, "撤销").click()
+        expect(page.get_by_role("alert")).to_contain_text("工作会话已更换")
+        assert writes == [viewed_id]
+        page.locator(".history-row").first.click()
+        expect(position).to_have_text("步骤 1 / 3")
+    finally:
+        page.unroute(endpoint, replaced_session)
+    expect(position).to_have_text("步骤 3 / 3")
+
+
+def verify_shared_history(page, url):
+    """Exercise a fresh disposable demo session using both the UI and an HTTP tool client."""
+    def invoke(tool, args=None, state=None):
+        payload = {"tool": tool, "args": args or {}}
+        if state is not None:
+            payload["expected_revision"] = state["revision"]
+        response = page.request.post(f"{url.rstrip('/')}/api/tools/call", data=payload)
+        assert response.ok, response.text()
+        reply = response.json()
+        assert reply["status"] == "ok", reply
+        return reply
+
+    page.goto(url)
+    position = page.locator(".step-count")
+    selected = page.locator(".headline-stats b").nth(1)
+    undo = button(page, "撤销")
+    redo = button(page, "重做")
+    expect(position).to_have_text("步骤 3 / 3")
+    expect(redo).to_be_disabled()
+    before = invoke("history_read")["state"]
+    verify_session_replacement(page, before)
+    assert invoke("history_read")["state"] == before
+    undo_request = click_with_lost_response(page, undo, "history_undo", before, "步骤 2 / 3")
+    state = invoke("history_read")["state"]
+    assert state["revision"] == before["revision"] + 1 and state["head"] == before["head"] - 1
+    assert state["head"] == 2 and len(state["selection"]) == 9
+    # Browse a separate step while another client redoes the move.
+    page.locator(".history-row").first.click()
+    invoke("history_redo", state=state)
+    expect(page.locator(".file")).to_contain_text("执行位置 · 第 3 步")
+    expect(position).to_have_text("步骤 1 / 3")
+    expect(selected).to_have_text("0")
+    button(page, "返回当前步骤").click()
+    expect(position).to_have_text("步骤 3 / 3")
+    for step in (2, 1, 0):
+        undo.click()
+        expect(position).to_have_text(f"步骤 {step} / 3")
+    expect(undo).to_be_disabled()
+    expect(page.locator(".headline-stats b").first).to_have_text("0")
+    button(page, "生成 3×3×3 方块堆").click()
+    expect(position).to_have_text("步骤 1 / 1")
+    expect(page.locator(".headline-stats b").first).to_have_text("27")
+    button(page, "选中顶层").click()
+    expect(position).to_have_text("步骤 2 / 2")
+    expect(selected).to_have_text("9")
+    selector = page.get_by_role("combobox", name="切换分支")
+    selector.select_option(before["branch"])
+    expect(position).to_have_text("步骤 0 / 3")
+    for step in (1, 2):
+        redo.click()
+        expect(position).to_have_text(f"步骤 {step} / 3")
+    base = invoke("history_read")["state"]
+    page.get_by_role("spinbutton", name="X 位移（米）").fill("0.25")
+    move_request = click_with_lost_response(page, button(page, "移动选区"), "translate", base, "步骤 3 / 3")
+    assert move_request["call_id"] != undo_request["call_id"] and move_request["source_message"]
+    right = invoke("history_read")["state"]
+    assert right["head"] == right["tip"] == 3 and right["revision"] == base["revision"] + 1
+    assert right["world_version"] == base["world_version"] + 1
+    assert len(right["branches"]) == len(base["branches"]) + 1
+    fork = right["branch"]
+    assert fork != base["branch"]
+    expect(selector).to_have_value(fork)
+    expect(position).to_have_text("步骤 3 / 3")
+    selector.select_option(base["branch"])
+    expect(position).to_have_text("步骤 2 / 3")
+    redo.click()
+    expect(position).to_have_text("步骤 3 / 3")
+    for branch, delta in ((fork, [.25, 0, 0]), (base["branch"], [0, 0, .5])):
+        move = invoke("history_read", {"branch": branch, "step": 3})["result"]["step"]
+        assert move["args"]["delta"] == delta and move["hit_ids"] == base["selection"]
+        for change in move["changes"]:
+            prev, after = change["before"]["translation_m"], change["after"]["translation_m"]
+            assert after == [x + dx for x, dx in zip(prev, delta)]
+
+    # A rejected edit is recorded at the tip and also advances the revision.
+    # Exercise this protocol edge case by sending an obsolete selection to the live service.
+    rejected = []
+
+    def send_missing_target(route):
+        payload = route.request.post_data_json
+        if payload["tool"] == "translate":
+            payload["args"]["ids"] = ["missing-cube"]
+            rejected.append(payload["call_id"])
+            route.continue_(post_data=json.dumps(payload))
+        else:
+            route.continue_()
+
+    endpoint = "**/api/tools/call"
+    page.route(endpoint, send_missing_target)
+    try:
+        page.get_by_role("spinbutton", name="X 位移（米）").fill("0.25")
+        button(page, "移动选区").click()
+        expect(page.get_by_role("alert")).to_contain_text("unknown entity IDs")
+        expect(position).to_have_text("步骤 4 / 4")
+        assert len(rejected) == 1
+    finally:
+        page.unroute(endpoint, send_missing_target)
+    print("Same-revision session replacement cleared old preview and rejected the stale write. "
+          "Lost-response undo and translate each advanced once. UI and HTTP shared generation, selection, "
+          "undo, redo, independent preview and both branch results. Rejected edits did not retry.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:4175/")
     parser.add_argument("--chrome", help="Optional Chromium executable (otherwise Playwright Chromium)")
+    parser.add_argument("--edit-test-session", action="store_true",
+                        help="Exercise undo, redo and branching on a freshly started demo service")
     args = parser.parse_args()
     shots = Path(tempfile.mkdtemp(prefix="angrid-m2-"))
     print(f"Screenshots: {shots}", flush=True)
@@ -167,6 +337,12 @@ def main():
                 page = browser.new_page(viewport={"width": width, "height": height})
                 try:
                     verify_view(page, args.url, width == 390, shots)
+                finally:
+                    page.close()
+            if args.edit_test_session:
+                page = browser.new_page(viewport={"width": 1440, "height": 900})
+                try:
+                    verify_shared_history(page, args.url)
                 finally:
                     page.close()
         finally:

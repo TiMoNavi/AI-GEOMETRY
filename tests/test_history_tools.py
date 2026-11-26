@@ -1,0 +1,200 @@
+from concurrent.futures import ThreadPoolExecutor
+from copy import deepcopy
+from pathlib import Path
+from threading import Barrier
+import unittest
+from unittest.mock import patch
+
+from angrid.history import Session, replay, tool_definitions
+from angrid.world import read_json
+
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "m1"
+
+
+class HistoryTools(unittest.TestCase):
+    def setUp(self):
+        self.archive = read_json(EXAMPLES / "three_steps.json")
+        self.session = Session.from_record(self.archive)
+
+    def write(self, name, **args):
+        return self.session.invoke(name, args, expected_revision=self.session.revision)
+
+    def test_read_pages_details_and_definitions_without_moving_head(self):
+        tools = {tool["name"]: tool for tool in tool_definitions()}
+        self.assertEqual({name for name, tool in tools.items() if tool["annotations"]["readOnlyHint"]},
+                         {"history_read"})
+        self.assertEqual(len(tools), 8)
+        newest = self.session.invoke("history_read", {"limit": 2})
+        self.assertEqual([s["step"] for s in newest["result"]["steps"]], [2, 3])
+        self.assertEqual(newest["state"]["revision"], 0)
+        self.assertEqual(newest["state"]["undo_step"]["tool"], "translate")
+        self.assertIsNone(newest["state"]["redo_step"])
+        self.assertNotIn("changes", newest["result"]["steps"][1])
+        older = self.session.invoke("history_read", {"before_step": newest["result"]["next_before_step"]})
+        self.assertEqual([s["step"] for s in older["result"]["steps"]], [1])
+        self.assertIsNone(older["result"]["next_before_step"])
+        detail = self.session.invoke("history_read", {"limit": 0, "step": 2, "include_record": True})
+        self.assertEqual(detail["result"]["steps"], [])
+        self.assertEqual(detail["result"]["step"], self.archive["steps"][1])
+        detail["result"]["record"]["steps"].clear()
+        self.assertEqual(self.session.record, self.archive)
+        for invalid in ({"step": 4}, {"branch": "unknown"}, {"limit": True}, {"limit": 101}):
+            reply = self.session.invoke("history_read", invalid)
+            self.assertEqual((reply["status"], reply["state"]["revision"]), ("failed", 0))
+        self.assertEqual(self.session.call("history_read", {"limit": 0}, "")["state"], newest["state"])
+
+    def test_undo_and_redo_restore_selection_and_geometry_without_running_tools(self):
+        with patch.object(Session, "_execute", side_effect=AssertionError("reran a geometry tool")):
+            for name, head in [("history_undo", 2), ("history_undo", 1), ("history_undo", 0),
+                               ("history_redo", 1), ("history_redo", 2), ("history_redo", 3)]:
+                result = self.write(name)
+                self.assertEqual((result["status"], result["state"]["head"]), ("ok", head))
+                self.assertEqual((self.session.world, self.session.selection), replay(self.archive, head))
+                self.assertEqual(result["state"]["can_undo"], head > 0)
+                self.assertEqual(result["state"]["can_redo"], head < 3)
+            self.assertEqual(self.write("history_redo")["status"], "failed")
+            self.assertEqual(self.session.revision, 6)
+            self.assertEqual(self.session.record, self.archive)
+
+    def test_off_tip_attempts_keep_future_and_successful_edit_forks(self):
+        self.write("history_undo")
+        self.assertEqual(self.write("select_ids", ids=["absent"])["status"], "failed")
+        self.assertEqual(self.write("select_top")["status"], "ok")
+        unchanged = self.write("translate", base_version=1, ids=self.session.selection,
+                               unit="m", delta=[0, 0, 0])
+        self.assertEqual(unchanged["state"]["branches"], ["main"])
+        self.assertTrue(unchanged["state"]["can_redo"])
+        self.assertEqual((self.session.head, self.session.world["version"]), (2, 1))
+        self.assertEqual(self.session.record["steps"], self.archive["steps"])
+        self.assertEqual([s["status"] for s in self.session.record["attempts"]], ["failed", "ok", "ok"])
+        fork = self.write("translate", base_version=1, ids=self.session.selection, unit="m", delta=[.25, 0, 0])
+        name = fork["state"]["branch"]
+        self.assertNotEqual(name, "main")
+        self.assertEqual(self.session.record["parent_branch"], "main")
+        self.assertEqual(self.session.record["fork_step"], 2)
+        self.assertEqual(self.session.record["steps"][:2], self.archive["steps"][:2])
+        fork_end = deepcopy(self.session.world)
+        self.assertEqual((fork_end, self.session.selection), replay(self.session.record))
+        self.assertNotEqual(fork_end, replay(self.archive)[0])
+        old = self.session.invoke("history_read", {"branch": "main", "step": 3})
+        self.assertEqual(old["result"]["step"], self.archive["steps"][2])
+        self.assertEqual(old["state"]["branch"], name)
+        self.assertEqual(self.write("history_switch", branch="main")["state"]["head"], 2)
+        self.write("history_redo")
+        self.assertEqual((self.session.world, self.session.selection), replay(self.archive))
+        self.write("history_switch", branch=name)
+        self.assertEqual(self.session.world, fork_end)
+
+    def test_failed_and_unchanged_entries_remain_inspectable_and_are_skipped(self):
+        self.assertEqual(self.write("generate_stack", base_version=2)["status"], "failed")
+        self.write("select_top")
+        self.write("translate", base_version=2, ids=self.session.selection, unit="m", delta=[0, 0, 0])
+        end = (deepcopy(self.session.world), self.session.selection.copy())
+        self.assertEqual(self.session.head, 6)
+        self.assertEqual(self.session.invoke("history_read", {})["state"]["undo_step"]["step"], 3)
+        undone = self.write("history_undo")["state"]
+        self.assertEqual((undone["head"], undone["redo_step"]["step"]), (2, 3))
+        self.assertEqual(self.write("history_redo")["state"]["head"], 6)
+        self.assertEqual((self.session.world, self.session.selection), end)
+        self.assertEqual(self.session.invoke("history_read", {"step": 4})["result"]["step"]["status"], "failed")
+
+    def test_revision_is_required_and_serializes_concurrent_writes(self):
+        for name, args in [("select_top", {}), ("history_undo", {}), ("history_switch", {"branch": "main"})]:
+            self.assertEqual(self.session.invoke(name, args)["status"], "failed")
+        gate = Barrier(2)
+
+        def undo():
+            gate.wait()
+            return self.session.invoke("history_undo", {}, expected_revision=0)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            calls = [pool.submit(undo) for _ in range(2)]
+            self.assertEqual(sorted(call.result()["status"] for call in calls), ["failed", "ok"])
+        self.write("history_redo")
+        stale = self.session.invoke("select_ids", {"ids": []}, expected_revision=0)
+        self.assertEqual(stale["status"], "failed")
+        self.assertEqual((stale["state"]["head"], stale["state"]["revision"]), (3, 2))
+        self.assertEqual(self.session.record["steps"], self.archive["steps"])
+
+    def test_concurrent_identical_edits_fork_once_and_return_the_original_receipt(self):
+        self.write("history_undo")
+        args = {"ids": self.session.selection.copy(), "delta": [.25, 0, 0], "base_version": 1, "unit": "m"}
+        envelope = {"call_id": "move-1", "tool_version": 1, "branch": "main", "expected_revision": 1}
+        gate = Barrier(2)
+
+        def move():
+            gate.wait()
+            return self.session.invoke("translate", args, **envelope)
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(move) for _ in range(2)]
+            first, second = (future.result() for future in futures)
+        self.assertEqual(first, second)
+        self.assertEqual(first["status"], "ok")
+        self.assertEqual((self.session.revision, self.session.head, self.session.world["version"]), (2, 3, 2))
+        step = self.session.record["steps"][-1]
+        self.assertEqual((step["call_id"], step["tool_version"], len(step["changes"])), ("move-1", 1, 9))
+        restored = Session.from_record(self.session.record)
+        self.assertEqual((restored.world, restored.selection), (self.session.world, self.session.selection))
+
+        self.write("history_switch", branch="main")
+        self.write("history_redo")
+        first["result"]["step"]["changes"].clear()
+        first["state"]["selection"].clear()
+        retry = self.session.invoke("translate", dict(reversed(list(args.items()))), **envelope)
+        self.assertEqual(retry, second)
+        self.assertNotEqual(retry["state"]["branch"], self.session.branch)
+        self.assertEqual((self.session.revision, self.session.record), (4, self.archive))
+
+    def test_call_id_conflicts_and_failed_edits_are_retried_without_new_history(self):
+        envelope = {"call_id": "edit-1", "tool_version": 1, "branch": "main", "expected_revision": 0}
+        args = {"ids": ["missing"]}
+        failed = self.session.invoke("select_ids", args, **envelope)
+        self.assertEqual((failed["error_code"], failed["state"]["revision"]), ("invalid_arguments", 1))
+        self.assertEqual(self.session.invoke("select_ids", args, **envelope), failed)
+        for tool, new_args, options in (
+                ("select_ids", {"ids": []}, {}),
+                ("history_read", {}, {}),
+                ("select_ids", args, {"branch": "other"}),
+                ("select_ids", args, {"expected_revision": 1}),
+                ("select_ids", args, {"tool_version": 2})):
+            with self.subTest(tool=tool, args=new_args, options=options):
+                conflict = self.session.invoke(tool, new_args, **{**envelope, **options})
+                self.assertEqual(conflict["error_code"], "call_id_conflict")
+        self.assertEqual((self.session.revision, self.session.head, self.session.world["version"]), (1, 4, 2))
+
+    def test_keyed_history_reads_observe_latest_state_and_can_be_repeated(self):
+        def read():
+            return self.session.invoke("history_read", {"limit": 0}, call_id="read-1")
+
+        first = read()
+        self.write("history_undo")
+        latest = read()
+        self.assertEqual((first["call_id"], latest["call_id"]), ("read-1", "read-1"))
+        self.assertEqual((first["state"]["head"], latest["state"]["head"], self.session.revision), (3, 2, 1))
+
+    def test_reopen_rejects_previous_session_even_at_same_branch_and_revision(self):
+        old_id = self.session.invoke("history_read", {})["state"]["session_id"]
+        reopened = Session.from_record(self.archive)
+        envelope = {"call_id": "undo-1", "branch": "main", "expected_revision": 0}
+        stale = reopened.invoke("history_undo", {}, session_id=old_id, **envelope)
+        self.assertEqual(stale["error_code"], "session_conflict")
+        self.assertEqual((reopened.head, reopened.revision), (3, 0))
+        current_id = stale["state"]["session_id"]
+        self.assertNotEqual(current_id, old_id)
+        fresh = reopened.invoke("history_undo", {}, session_id=current_id, **envelope)
+        self.assertEqual((fresh["status"], reopened.head, reopened.revision), ("ok", 2, 1))
+        self.assertEqual(reopened.record, self.archive)
+
+    def test_cross_client_numeric_encodings_use_the_same_geometry_receipt(self):
+        args = {"ids": self.session.selection.copy(), "delta": [1.0, -0.0, .125], "base_version": 2, "unit": "m"}
+        envelope = {"call_id": "move-numbers", "expected_revision": 0}
+        first = self.session.invoke("translate", args, **envelope)
+        self.assertEqual(first["status"], "ok")
+        retry = self.session.invoke("translate", {**args, "delta": [1, 0, .125]}, **envelope)
+        self.assertEqual(retry, first)
+        for changed in ({"delta": [True, 0, .125]}, {"base_version": 2.0}):
+            conflict = self.session.invoke("translate", {**args, **changed}, **envelope)
+            self.assertEqual(conflict["error_code"], "call_id_conflict")
+        self.assertEqual(self.session.revision, 1)
