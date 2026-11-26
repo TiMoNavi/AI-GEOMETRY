@@ -1,5 +1,27 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadStepView, type StepView } from "./replay";
+import type { Bounds, RegionAddress, RegionPick } from "./regionPicking";
+
+export interface SharedRegion {
+  branch: string;
+  step: number;
+  world_version: number;
+  kind: "entity" | "node";
+  entity_id: string;
+  part_id: string | null;
+  depth: number | null;
+  morton: number | null;
+  world_bounds_m: Bounds;
+  node: { state: string } | null;
+  parts: { part_id: string; max_depth: number; root_size_m: number }[];
+}
+
+export interface RegionRequest {
+  branch: string;
+  step: number;
+  address: RegionAddress | null;
+  preview?: RegionPick;
+}
 
 interface SessionState {
   session_id: string;
@@ -12,6 +34,7 @@ interface SessionState {
   selection: string[];
   can_undo: boolean;
   can_redo: boolean;
+  region_focus?: SharedRegion | null;
 }
 
 export interface Snapshot { state: SessionState }
@@ -227,6 +250,9 @@ export function useSession() {
   const [connectionError, setConnectionError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [regionDraft, setRegionDraft] = useState<RegionRequest | null>(null);
+  const queuedFocus = useRef<RegionRequest | null>(null);
+  const focusing = useRef(false);
   const writing = useRef(false);
   const lastState = useRef<SessionState | null>(null);
   const request = useRef(0);
@@ -286,6 +312,43 @@ export function useSession() {
     }
   }
 
+  async function focusRegion(requested: RegionRequest) {
+    if (!snapshot || (writing.current && !focusing.current)) return;
+    queuedFocus.current = requested;
+    setRegionDraft(requested);
+    if (focusing.current) return;
+    focusing.current = true;
+    writing.current = true;
+    ++request.current;
+    setBusy(true);
+    setActionError("");
+    try {
+      let current = snapshot.state;
+      // A quick second/third click advances immediately in the view. Send the latest
+      // addressed target after the previous write returns its new revision.
+      while (queuedFocus.current) {
+        const next = queuedFocus.current;
+        queuedFocus.current = null;
+        const args = { branch: next.branch, step: next.step, ...(next.address ?? { clear: true }) };
+        const reply = await callTool("set_region_focus", args, { tool_version: 1, branch: current.branch,
+          session_id: current.session_id, expected_revision: current.revision, call_id: crypto.randomUUID() });
+        current = reply.state;
+        lastState.current = current;
+        setSnapshot({ state: current });
+      }
+    } catch (error) {
+      queuedFocus.current = null;
+      focusing.current = false;
+      setActionError(message(error));
+      await refresh();
+    } finally {
+      focusing.current = false;
+      writing.current = false;
+      setRegionDraft(null);
+      setBusy(false);
+    }
+  }
+
   async function importModel(sourcePath: string, voxelSize: number, partIds: string[], entityId: string) {
     if (writing.current || !snapshot) return;
     writing.current = true;
@@ -323,5 +386,5 @@ export function useSession() {
       setBusy(false);
     }
   }
-  return { snapshot, connectionError, actionError, busy, act, importModel };
+  return { snapshot, connectionError, actionError, busy, act, importModel, regionDraft, focusRegion };
 }

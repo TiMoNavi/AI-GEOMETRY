@@ -1,13 +1,13 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ArrowUpFromLine, Axis3d, Box, Boxes, Check, ChevronLeft, ChevronRight,
   Code2, Cuboid, GitBranch, History, Layers3, ListVideo, MessageSquare,
-  MousePointer2, Pause, Play, Redo2, RotateCcw, Scan, Undo2, UserRound, X } from "lucide-react";
-import Scene from "./Scene";
+  Pause, Play, Redo2, RotateCcw, Scan, Undo2, UserRound, X } from "lucide-react";
+import RegionViewport from "./RegionFocus";
 import ViewCapture from "./ViewCapture";
 import QueryPrecision from "./QueryPrecision";
 import { previewStep, type Frame } from "./replay";
-import { pageSize, useHistoryView, useSession, type Summary, type ToolAction, type Snapshot } from "./session";
+import { pageSize, useHistoryView, useSession, type RegionRequest, type Summary, type ToolAction, type Snapshot } from "./session";
 import "./style.css";
 
 const durationMs = 2000;
@@ -33,6 +33,8 @@ interface WorkbenchProps {
   busy: boolean;
   act: (tool: ToolAction, args?: Record<string, unknown>, sourceMessage?: string) => Promise<void>;
   importModel: (sourcePath: string, voxelSize: number, partIds: string[], entityId: string) => Promise<void>;
+  focusRegion: (request: RegionRequest) => Promise<void>;
+  regionDraft: RegionRequest | null;
   error: string;
 }
 
@@ -89,7 +91,7 @@ function GeometryControls({ frame, busy, act, importModel }: Pick<WorkbenchProps
   </section>;
 }
 
-function Workbench({ snapshot, busy, act, importModel, error }: WorkbenchProps) {
+function Workbench({ snapshot, busy, act, importModel, focusRegion, regionDraft, error }: WorkbenchProps) {
   const { state } = snapshot;
   const [pinned, setPinned] = useState<{ step: number; branch: string; tip: number } | null>(null);
   const [browsedPage, setBrowsedPage] = useState<{ branch: string; start: number } | null>(null);
@@ -105,10 +107,10 @@ function Workbench({ snapshot, busy, act, importModel, error }: WorkbenchProps) 
   const [mode, setMode] = useState<Playback>("stopped");
   const [playbackRun, setPlaybackRun] = useState(0);
   const [drawer, setDrawer] = useState<Drawer>(null);
-  const [inspected, setInspected] = useState<string | null>(null);
   const progressRef = useRef(1);
   const requestId = useId();
   const active = view?.entry;
+  const preview = useMemo(() => view && previewStep(view.frame, view.entry, view.cellSize, progress), [view, progress]);
 
   function seek(fraction: number) {
     progressRef.current = fraction;
@@ -169,10 +171,9 @@ function Workbench({ snapshot, busy, act, importModel, error }: WorkbenchProps) 
     return () => window.removeEventListener("keydown", dismiss);
   }, [drawer]);
 
-  if (!view) return <main><h1>AnGrid 几何工作台</h1><p role="status">{readError || "正在读取步骤…"}</p></main>;
+  if (!view || !preview) return <main><h1>AnGrid 几何工作台</h1><p role="status">{readError || "正在读取步骤…"}</p></main>;
   const current = view.frame;
-  const { cubes, ghosts } = previewStep(current, active, view.cellSize, progress);
-  const picked = cubes.find(c => c.id === inspected);
+  const { cubes, ghosts } = preview;
   const canEdit = !busy && ready && !pinned && mode === "stopped" && progress === 1
     && view.branch === state.branch && view.step === state.head;
   const entityCount = new Set(cubes.map(cube => cube.entityId ?? cube.id)).size;
@@ -236,17 +237,12 @@ function Workbench({ snapshot, busy, act, importModel, error }: WorkbenchProps) 
             <div className="mobile-nav"><button aria-label="打开操作历史" onClick={() => setDrawer("history")}><History size={17}/></button>
               <button aria-label="打开调用记录" onClick={() => setDrawer("calls")}><MessageSquare size={17}/></button></div>
           </div>
-          <div className="view">
-            <Scene cubes={cubes} cellSize={view.cellSize} inspected={inspected} onInspect={setInspected} ghosts={ghosts}/>
-            {picked && <div className="picked" aria-live="polite"><MousePointer2 size={15}/><span>
-              <strong>{picked.entityId ?? picked.id}</strong>
-              <small>{picked.partId ? `部件 ${picked.partId} · ${picked.size?.toPrecision(3)} m 叶体素 · ` : ""}
-                世界下角 ({picked.corner.map(n => +n.toFixed(3)).join(", ")}) m</small></span>
-              <button title="选中整个物体" aria-label="选中整个物体" disabled={!canEdit}
-                onClick={() => { if (picked.entityId) void act("select_ids", { ids: [picked.entityId] }, "点选并选中模型实体"); }}>
-                <Scan size={14}/></button>
-              <button title="取消点选" onClick={() => setInspected(null)}><X size={14}/></button></div>}
-          </div>
+          <RegionViewport cubes={cubes} ghosts={ghosts} cellSize={view.cellSize} version={current.version}
+            branch={view.branch} step={view.step} shared={state.region_focus} draft={regionDraft}
+            showSnapshot={ready && mode === "stopped" && progress === 1}
+            canFocus={state.region_focus !== undefined && ready && mode === "stopped" && progress === 1 && (!busy || !!regionDraft)}
+            canEdit={canEdit} publish={focusRegion}
+            selectEntity={id => void act("select_ids", { ids: [id] }, "点选并选中整个物体")}/>
           <div className="player"><div className="player-header"><strong><ActiveIcon size={16}/>{activeTitle}</strong>
             <span className="player-status">{viewingOtherBranch && `浏览分支 ${branch} · `}{active?.animated ? `${Math.round(progress * 100)}%` : active ? "瞬时结果" : ""}</span></div>
             {active?.animated && <input aria-label="本步进度" type="range" min="0" max="100" step="1"
@@ -292,11 +288,11 @@ function Workbench({ snapshot, busy, act, importModel, error }: WorkbenchProps) 
 }
 
 function App() {
-  const { snapshot, connectionError, actionError, busy, act, importModel } = useSession();
+  const { snapshot, connectionError, actionError, busy, act, importModel, focusRegion, regionDraft } = useSession();
   if (!snapshot) return <main><h1>AnGrid 几何工作台</h1>
     <p role="status">{connectionError ? `正在重连本地会话 · ${connectionError}` : "正在读取本地会话…"}</p></main>;
   return <Workbench key={snapshot.state.session_id} snapshot={snapshot} busy={busy || !!connectionError} act={act}
-    importModel={importModel}
+    importModel={importModel} focusRegion={focusRegion} regionDraft={regionDraft}
     error={connectionError ? `会话连接中断 · ${connectionError}` : actionError}/>;
 }
 

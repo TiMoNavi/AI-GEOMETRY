@@ -102,7 +102,7 @@ cell_width(d) = root_size_m / 2^d
 
 返回 `asset_ref`、`part_id`、原请求地址 `requested`、实际覆盖它的 `node` 和最多八条 `children` 摘要。每条节点摘要给出 `depth`、`morton`、`state`、`stored`、资产局部下角 `origin_m` 和边长 `size_m`。含子节点时还给出 `child_mask`。继续读取某个孩子时，带入它的 `depth` 与 `morton` 即可。缺失孩子按树的 `default_leaf_state` 返回 `empty` 或 `unknown`。请求落入压缩实格内部时返回实际覆盖它的粗叶地址和尺度，供调用方决定是否已有足够信息。
 
-读取属于只读操作。省略 `part_id` 可读取完整 manifest。按节点读取减少了发送给 AI 的数据量，目前服务端仍从 SQLite 取出整个资产清单后定位节点。深层查询和下钻都限定在这次导入已经存好的空间分辨率。[工具定义](../angrid/tools.py) · [会话读取](../angrid/history.py)
+省略 `part_id` 可读取完整 manifest。新资产入库时按部件和 `(depth, morton)` 建 SQLite 索引。旧库首次按节点读取时建索引，随后按地址查祖先与直属子格。AI 调用 `resolve_region` 时还会获得该步实例的世界范围，`set_region_focus` 可把它共享给网页。网页首屏的 `state_read` 仍传输该步引用的完整清单。下钻的极限取决于这次导入已保存的叶格。[磁盘索引](../angrid/store.py) · [共享区域契约](几何工具调用与原子操作专题调查.md#共享一个局部区域)
 
 ## 5. 资产与世界实体分离
 

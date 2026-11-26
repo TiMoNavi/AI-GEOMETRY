@@ -163,9 +163,18 @@ def verify_view(page, url, narrow, shots):
     verify_z(1)
 
     choose("history", 0)
+    page.evaluate("""() => {
+      const count = document.querySelector('.step-count');
+      window.playedSteps = [];
+      const observer = new MutationObserver(() => {
+        window.playedSteps.push(count.textContent);
+        if (count.textContent === '步骤 3 / 3') observer.disconnect();
+      });
+      observer.observe(count, {subtree: true, childList: true, characterData: true});
+    }""")
     sequence()
-    expect(selected_steps).to_have_text("步骤 2 / 3")
     expect(selected_steps).to_have_text("步骤 3 / 3")
+    assert "步骤 2 / 3" in page.evaluate("window.playedSteps")
     expect(slider).to_have_value("100")
     verify_z(1)
     choose("history", 0)
@@ -186,8 +195,8 @@ def verify_view(page, url, narrow, shots):
       return (await response.json()).state;
     }"""
     before_lod = page.evaluate(async_state)
-    writes_before_lod = len([call for call in api_requests
-                             if call["tool"] not in ("history_read", "state_read", "capture_view")])
+    reads = {"history_read", "state_read", "capture_view", "resolve_region", "read_region_focus"}
+    writes_start = len(api_requests)
     detail_slider = page.locator(".lod-control input")
     detail_slider.fill("1")
     for _ in range(5):
@@ -200,6 +209,8 @@ def verify_view(page, url, narrow, shots):
     fine_lod = canvas.evaluate("(canvas) => ({count: canvas.dataset.displayProxyCount, level: canvas.dataset.displayLevel, pixels: canvas.dataset.screenCellPixels})")
     assert int(coarse_lod["count"]) < int(fine_lod["count"]), (coarse_lod, fine_lod)
     assert distant_coarse != distant_fine, (coarse_lod, fine_lod, "display detail changed proxy count but not visible pixels")
+    assert page.evaluate(async_state)["revision"] == before_lod["revision"]
+    assert all(call["tool"] in reads for call in api_requests[writes_start:])
 
     # A click on the merged display proxy must still resolve to an original entity ID.
     detail_slider.fill("1")
@@ -211,6 +222,9 @@ def verify_view(page, url, narrow, shots):
     entity_id = page.locator(".picked strong").inner_text()
     generated_ids = {change["after"]["id"] for change in archive["steps"][0]["changes"]}
     assert entity_id in generated_ids, entity_id
+    after_pick = page.evaluate(async_state)
+    assert all(call["tool"] in reads | {"set_region_focus"} for call in api_requests[writes_start:])
+    writes_start = len(api_requests)
 
     # At close zoom each original cell is large enough that quality tiers converge.
     page.locator(".scene-tools button").nth(2).click()
@@ -232,14 +246,13 @@ def verify_view(page, url, narrow, shots):
                              f"zoom {zoom}, cell CSS px {cell_pixels}")
 
     after_lod = page.evaluate(async_state)
-    for field in ("session_id", "branch", "head", "tip", "revision", "world_version", "selection"):
+    for field in ("session_id", "branch", "head", "tip", "world_version", "selection"):
         assert after_lod[field] == before_lod[field], (field, before_lod[field], after_lod[field])
-    writes_after_lod = len([call for call in api_requests
-                            if call["tool"] not in ("history_read", "state_read", "capture_view")])
-    assert writes_after_lod == writes_before_lod, "rendering detail called a writing tool"
+    assert after_lod["revision"] == after_pick["revision"]
+    assert all(call["tool"] in reads for call in api_requests[writes_start:]), "rendering detail called a writing tool"
     print(f"{width}: {float(coarse_lod['pixels']):.1f}px roots, {coarse_lod['count']} coarse and "
           f"{fine_lod['count']} fine visible proxies, close zoom restores voxel detail, "
-          f"and canvas picking resolves {entity_id} without changing shared state.")
+          f"and canvas picking resolves {entity_id} without editing geometry.")
     assert all(r.startswith("data:image/png;base64,") or urlsplit(r).netloc == urlsplit(url).netloc
                for r in requests), [r[:80] for r in requests]
     print(f"{width}: {cube_id} at z=0.5/0.75/1.0 m; orbit, selection, scrub, pause, "

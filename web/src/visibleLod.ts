@@ -95,3 +95,40 @@ export function visibleProxies(
   roots.forEach(visit);
   return proxies;
 }
+
+// Ray-test occupied source leaves in the cached tree, independently of which proxies were drawn.
+// On a shared edge, break equal-distance ties by stable leaf ID at every display quality.
+export function pickDisplayLeaf(roots: Node[], origin: Vec3, direction: Vec3, near = 0, far = Infinity): string | null {
+  let distance = far;
+  let nearest: string | null = null;
+  function visit(node: Node) {
+    let entry = near;
+    let exit = distance;
+    for (let axis = 0; axis < 3; axis++) {
+      const low = node.corner[axis];
+      const high = low + node.size;
+      const eye = origin[axis];
+      const velocity = direction[axis];
+      if (velocity === 0) {
+        if (eye < low || eye > high) return;
+      } else {
+        const a = (low - eye) / velocity;
+        const b = (high - eye) / velocity;
+        entry = Math.max(entry, Math.min(a, b));
+        exit = Math.min(exit, Math.max(a, b));
+        if (entry > exit) return;
+      }
+    }
+    if (node.level > 0) {
+      node.children.forEach(visit);
+    } else {
+      const id = node.proxy!.ids[0];
+      if (nearest === null || entry < distance || (entry === distance && id < nearest)) {
+        nearest = id;
+        distance = entry;
+      }
+    }
+  }
+  roots.forEach(visit);
+  return nearest;
+}

@@ -27,8 +27,8 @@ class HistoryTools(unittest.TestCase):
         self.assertEqual({name for name, tool in tools.items() if tool["annotations"]["readOnlyHint"]},
                          {"history_read", "capture_view", "state_read", "query_cube_clearance",
                           "query_scene_distance",
-                          "read_geometry_asset"})
-        self.assertEqual(len(tools), 16)
+                          "read_geometry_asset", "resolve_region", "read_region_focus"})
+        self.assertEqual(len(tools), 19)
         newest = self.session.invoke("history_read", {"limit": 2})
         self.assertEqual([s["step"] for s in newest["result"]["steps"]], [2, 3])
         self.assertEqual(newest["state"]["revision"], 0)

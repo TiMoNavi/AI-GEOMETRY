@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { maxProxyLevel, proxyEntityId } from "./lod.ts";
-import { buildDisplayTree, visibleProxies } from "./visibleLod.ts";
+import { maxProxyLevel } from "./lod.ts";
+import { buildDisplayTree, pickDisplayLeaf, visibleProxies } from "./visibleLod.ts";
+import { nextPickRegion, pickRegion } from "./regionPicking.ts";
 import type { Cube } from "./replay";
 
 function displayProxies(cubes: Cube[], size: number, level: number) {
@@ -86,11 +87,47 @@ test("display aggregation keeps imported parts and voxel pitches separate from l
   assert.equal(visibleProxies(tree, 0, () => true).length, 16);
 });
 
-test("proxy picking resolves the actual nearest entity on its hit surface", () => {
+test("ray picks the occupied source leaf regardless of display level, including sparse holes and shared edges", () => {
   const cubes = grid(2);
-  const positions = new Map(cubes.map(cube => [cube.id, cube.corner]));
-  const ids = cubes.map(cube => cube.id);
-  assert.equal(proxyEntityId(ids, positions, [0.46, 0.46, 0.5], [0, 0, 1], 0.25), "cube-1-1-1");
-  assert.equal(proxyEntityId(ids, positions, [0.5, 0.46, 0.46], [1, 0, 0], 0.25), "cube-1-1-1");
-  assert.equal(proxyEntityId([], positions, [0, 0, 0], [0, 0, 1], 0.25), null);
+  const tree = buildDisplayTree(cubes, 0.25);
+  assert.equal(visibleProxies(tree, 1, () => true).length, 1);
+  assert.equal(pickDisplayLeaf(tree, [0.46, 0.46, 3], [0, 0, -1]), "cube-1-1-1");
+  assert.equal(pickDisplayLeaf(tree, [3, 0.46, 0.46], [-1, 0, 0]), "cube-1-1-1");
+  assert.equal(pickDisplayLeaf(tree, [0.25, 0.25, 3], [0, 0, -1]), "cube-0-0-1");
+  assert.equal(pickDisplayLeaf(tree, [0.46, 0.46, 3], [0, 0, -1], 0, 1), null);
+  const sparse = buildDisplayTree(cubes.filter(c => c.corner[0] !== 0.25 || c.corner[1] !== 0.25), 0.25);
+  assert.equal(pickDisplayLeaf(sparse, [0.46, 0.46, 3], [0, 0, -1]), null);
+});
+
+test("three clicks resolve entity, covered ancestor and target region on the same leaf", () => {
+  const cube: Cube = {
+    id: "leaf", entityId: "A", partId: "P", cellAddress: { depth: 4, morton: 4095 }, maxDepth: 4,
+    entityBounds: { min: [1, 2, 3], max: [7, 8, 9] }, corner: [4.75, 5.75, 6.75], size: 0.25, selected: false,
+  };
+  const whole = nextPickRegion(cube, 0.25, null, 4);
+  assert.deepEqual(whole, { entity_id: "A", world_bounds_m: cube.entityBounds });
+  const area = nextPickRegion(cube, 0.25, whole, 4);
+  assert.deepEqual(area, { entity_id: "A", part_id: "P", depth: 2, morton: 63,
+    world_bounds_m: { min: [4, 5, 6], max: [5, 6, 7] } });
+  const target = nextPickRegion(cube, 0.25, area, 4);
+  assert.deepEqual(target, { entity_id: "A", part_id: "P", depth: 4, morton: 4095,
+    world_bounds_m: { min: cube.corner, max: [5, 6, 7] } });
+  assert.deepEqual(nextPickRegion(cube, 0.25, target, 4), target);
+  assert.equal(nextPickRegion(cube, 0.25, { ...target, morton: 0 }, 4).depth, 2);
+  assert.equal(nextPickRegion(cube, 0.25, { ...target, part_id: "other" }, 4).depth, 2);
+  assert.equal(pickRegion(cube, 0.25, 0).world_bounds_m.min[0], 1);
+  assert.equal(pickRegion(cube, 0.25, 1).depth, 1);
+  const compressed = { ...cube, cellAddress: { depth: 1, morton: 7 }, size: 2 };
+  assert.equal(nextPickRegion(compressed, 0.25, whole, 4).depth, 1);
+  const native: Cube = { id: "v1", corner: [0, 0, 0], selected: false };
+  assert.equal(nextPickRegion(native, 0.25, { entity_id: "v1" }, 4).depth, undefined);
+});
+
+test("ancestor addressing preserves all Morton bits up to the supported depth", () => {
+  const high = 2 ** 17;
+  const leaf: Cube = { id: "leaf", entityId: "A", partId: "P", cellAddress: { depth: 17, morton: 8 ** 17 - 1 },
+    size: 1, corner: [high - 1, high - 1, high - 1], selected: false };
+  const ancestor = pickRegion(leaf, 1, 15);
+  assert.equal(ancestor.morton, 8 ** 15 - 1);
+  assert.deepEqual(ancestor.world_bounds_m.min, [high - 4, high - 4, high - 4]);
 });

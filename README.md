@@ -84,6 +84,12 @@ $undo = @{
 
 写操作传 `state.revision` 作为 `expected_revision`，生成和平移还需在 `args.base_version` 传入 `state.world_version`。MCP 客户端用 `request_branch` 指定执行分支，用工具参数 `branch` 指定 `history_switch` 的切换目标。仅运行工具服务时，可执行 `python -m angrid serve --port 8765`。用 `--record path/to/input.json` 初始化其他 v1 记录时，默认数据库为 `path/to/input.json.angrid.sqlite3`。[工具协议及错误语义](docs/几何工具调用与原子操作专题调查.md#统一调用接口)
 
+## 用光标和 AI 指认同一个区域
+
+在画面上方调“选区粒度”，控制下一次点选可以到达的层级。首次点选指定整个物体，再在模型上点两次，分别定位光标下较粗的局部和目标层级。想一次指认一片细格，把选区粒度调粗即可；画面仍可用细档观察。悬停轮廓预览下一次命中的范围，“返回上一级选区”放大已选区域。原生单方块支持整块选择，导入模型可沿部件八叉树下钻到已存叶格。
+
+AI 调用 `read_region_focus` 取回该工作台当前共享的目标，核对 `matches_snapshot`，按 `world_bounds_m` 获取世界范围。目标还带有分支、步骤、实体、部件、深度和 Morton 地址。`resolve_region` 解析一个地址并列出直属子格，`set_region_focus` 让网页显示 AI 选定的区域。共享目标保存在 SQLite；平移仍操作显式选中的整个实体。局部几何写入属于后续工具。[区域工具与调用示例](docs/几何工具调用与原子操作专题调查.md#共享一个局部区域)
+
 ## 让网页和 AI 看同一步
 
 用 `history_read` 分页找步骤，再调用 `state_read` 或 `capture_view`。两者以分支和步骤定位同一份已提交状态。步骤 0 对应初始世界，省略步骤则读取该分支当前执行位置。查看旧步期间，其他人仍可在当前步骤继续工作。下例接着使用上面的 PowerShell 函数。

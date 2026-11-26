@@ -98,6 +98,24 @@ class MCPAcceptance(unittest.TestCase):
             self.assertEqual(node.structuredContent, call_http(url, "read_geometry_asset", node_args))
             self.assertEqual(node.structuredContent["result"]["node"]["state"], "branch")
             self.assertEqual(len(node.structuredContent["result"]["children"]), 8)
+            address = {"branch": "main", "step": 1, "entity_id": "mcp-cube",
+                       "part_id": "A002", "depth": 0, "morton": 0}
+            chosen = call_http(url, "set_region_focus", address, expected_revision=placed.structuredContent["state"]["revision"])
+            shared = (await client.call_tool("read_region_focus", args)).structuredContent["result"]
+            self.assertEqual(shared["focus"], chosen["result"]["focus"])
+            child = next(c for c in shared["focus"]["children"] if c["stored"])
+            narrowed = await client.call_tool("set_region_focus", {
+                **address, "depth": child["depth"], "morton": child["morton"],
+                "expected_revision": chosen["state"]["revision"], "request_branch": "main",
+            })
+            self.assertFalse(narrowed.isError, narrowed.content)
+            region = narrowed.structuredContent["result"]["focus"]
+            reread = call_http(url, "read_region_focus", args)
+            self.assertEqual(reread["result"]["focus"], region)
+            self.assertEqual(reread["state"]["head"], 1)
+            self.assertEqual(reread["state"]["selection"], ["mcp-cube"])
+            self.assertEqual(region["world_bounds_m"]["min"],
+                             [p + t for p, t in zip(child["origin_m"], [2, 3, 4])])
 
     async def compare_captures(self, url):
         args = {"views": ["front", "isometric"], "width": 192, "height": 128}

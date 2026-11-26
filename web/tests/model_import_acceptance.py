@@ -7,6 +7,92 @@ from pathlib import Path
 from playwright.sync_api import expect, sync_playwright
 
 
+def verify_recursive_focus(page, url, hit):
+    endpoint = f"{url.rstrip('/')}/api/tools/call"
+
+    def call(name, args, **envelope):
+        response = page.request.post(endpoint, data={"tool": name, "args": args, **envelope})
+        result = response.json()
+        assert response.ok and result["status"] == "ok", result
+        return result
+
+    def assert_nested(outer, inner):
+        for axis in range(3):
+            assert outer["min"][axis] <= inner["min"][axis] < inner["max"][axis] <= outer["max"][axis]
+
+    def same_world(first, second):
+        for key in ("branch", "head", "tip", "world_version", "selection"):
+            assert first[key] == second[key], (key, first[key], second[key])
+
+    view = {"branch": "main", "step": 4}
+    canvas = page.locator("canvas")
+    card = page.locator(".region-card")
+    slider = page.get_by_label("选区粒度", exact=True)
+    expect(card).to_have_attribute("data-kind", "entity")
+    initial = call("read_region_focus", view)
+    assert initial["result"]["focus"]["entity_id"] == "browser-glb-cube"
+    display_quality = page.locator(".lod-control input")
+    display_quality.fill("3")
+    slider.fill(slider.get_attribute("max"))
+    assert call("read_region_focus", view)["state"]["revision"] == initial["state"]["revision"]
+
+    def click_region():
+        with page.expect_response(lambda reply: reply.url.endswith("/api/tools/call") and
+                                  reply.request.post_data_json.get("tool") == "set_region_focus") as response:
+            canvas.click(position=hit)
+        payload = response.value.json()
+        assert payload["status"] == "ok", payload
+        focus = payload["result"]["focus"]
+        expect(card).to_have_attribute("data-depth", str(focus["depth"]))
+        return focus
+
+    coarse = click_region()
+    assert coarse["kind"] == "node" and coarse["part_id"] == "A002"
+    assert coarse["children"], "second click should cover a group of finer cells"
+    fine = click_region()
+    assert fine["depth"] > coarse["depth"]
+    assert_nested(coarse["world_bounds_m"], fine["world_bounds_m"])
+    assert fine["morton"] // (8 ** (fine["depth"] - coarse["depth"])) == coarse["morton"]
+    shared = call("read_region_focus", view)
+    assert shared["result"]["focus"] == fine
+    same_world(initial["state"], shared["state"])
+
+    # Both sliders are local preferences. The committed address remains available to other clients.
+    slider.fill(slider.get_attribute("min"))
+    display_quality.fill("1")
+    after_sliders = call("read_region_focus", view)
+    assert after_sliders["result"]["focus"] == fine
+    assert after_sliders["state"]["revision"] == shared["state"]["revision"]
+
+    # Fine rendering can select the entire part root. Switching back to coarse
+    # rendering must still let the same ray address the original surface leaf.
+    display_quality.fill("3")
+    broad = click_region()
+    assert broad["depth"] == 0 and broad["children"]
+    assert_nested(broad["world_bounds_m"], fine["world_bounds_m"])
+    slider.fill(slider.get_attribute("max"))
+    display_quality.fill("1")
+    assert click_region()["morton"] == coarse["morton"]
+    assert click_region()["morton"] == fine["morton"]
+    page.get_by_role("button", name="返回上一级选区").click()
+    expect(card).to_have_attribute("data-depth", str(fine["depth"] - 1))
+    expect(card).to_contain_text("AI 共享选区")
+    parent = call("read_region_focus", view)
+    assert parent["result"]["focus"]["morton"] == fine["morton"] // 8
+
+    # Select the coarser address from another tool client and let the page follow it.
+    restored = call("set_region_focus", {**view, "entity_id": coarse["entity_id"],
+                    "part_id": coarse["part_id"], "depth": coarse["depth"], "morton": coarse["morton"]},
+                    expected_revision=parent["state"]["revision"], branch="main", session_id=shared["state"]["session_id"])
+    same_world(initial["state"], restored["state"])
+    expect(card).to_have_attribute("data-depth", str(coarse["depth"]))
+    expect(card).to_have_attribute("data-morton", str(coarse["morton"]))
+    page.reload()
+    expect(card).to_have_attribute("data-morton", str(coarse["morton"]))
+    print(f"A002 recursive focus: entity -> depth {coarse['depth']} ({coarse['node']['size_m']} m) "
+          f"-> depth {fine['depth']} ({fine['node']['size_m']} m), address {fine['morton']}.", flush=True)
+
+
 def verify_model_import(page, url, shots):
     requests = []
     responses = []
@@ -34,7 +120,8 @@ def verify_model_import(page, url, shots):
     canvas = page.locator("canvas")
     box = canvas.bounding_box()
     assert box
-    canvas.click(position={"x": box["width"] / 2, "y": box["height"] / 2})
+    hit = {"x": box["width"] / 2, "y": box["height"] / 2}
+    canvas.click(position=hit)
     expect(page.locator(".picked strong")).to_have_text("browser-glb-cube")
     page.locator("canvas").screenshot(path=str(shots / "imported-model.png"))
 
@@ -60,6 +147,7 @@ def verify_model_import(page, url, shots):
     assert imported["args"]["part_ids"] == ["A002"]
     assert instantiated["args"]["asset_ref"] == asset_ref
     assert instantiated["args"]["translation_m"] == [0, 0, 0]
+    verify_recursive_focus(page, url, hit)
 
     # The exact GLB closed cube has occupied voxels. The browser leaves policy
     # unset so the backend chooses its model-aware voxel source policy.
@@ -84,6 +172,12 @@ def verify_model_import(page, url, shots):
     moved_entity = next(item for item in moved["entities"] if item["id"] == "browser-glb-cube")
     assert moved_entity["translation_m"] == [0.5, 0, 0]
     assert moved_entity["geometry_ref"] == asset_ref
+    # The saved region belongs to step 4. Resolve a fresh target for editing at step 5.
+    old_focus = page.request.post(f"{url.rstrip('/')}/api/tools/call", data={
+        "tool": "read_region_focus", "args": {"branch": "main", "step": 5},
+    }).json()["result"]
+    assert old_focus["focus"]["step"] == 4 and not old_focus["matches_snapshot"]
+    canvas.click(position=hit)
 
     pick_action = page.get_by_role("button", name="选中整个物体")
     expect(pick_action).to_be_enabled()
@@ -93,7 +187,7 @@ def verify_model_import(page, url, shots):
     expect(pick_action).to_be_enabled()
     page.locator(".history-row").nth(3).click()
     expect(page.locator(".step-count")).to_have_text("步骤 4 / 5")
-    expect(pick_action).to_be_disabled()
+    expect(page.locator(".region-card")).to_have_count(0)
     page.get_by_role("button", name="返回当前步骤").click()
     expect(pick_action).to_be_enabled()
 

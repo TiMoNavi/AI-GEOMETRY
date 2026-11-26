@@ -14,6 +14,8 @@ export interface Cube {
   entityId?: string;
   partId?: string;
   cellAddress?: { depth: number; morton: number };
+  maxDepth?: number;
+  entityBounds?: { min: Vec3; max: Vec3 };
   size?: number;
   localCorner?: Vec3;
   corner: Vec3;
@@ -169,19 +171,22 @@ function snapshot(entities: Map<string, Entity>, size: number, version: number, 
       const pitch = number(tree.cell_size_m);
       const rootSize = number(tree.root_size_m);
       check(pitch > 0 && rootSize > 0, "几何体素格宽无效");
+      const maxDepth = tree.max_depth === undefined ? Math.round(Math.log2(rootSize / pitch)) : integer(tree.max_depth);
+      check(maxDepth >= 0 && maxDepth <= 17, "八叉树深度超出范围");
       for (const rawNode of array(tree.nodes)) {
         const node = object(rawNode);
         if (node.state !== "solid" && node.state !== "boundary") continue;
         const depth = integer(node.depth);
         const morton = integer(node.morton);
-        check(depth <= 17 && morton < 8 ** depth, "体素地址超出范围");
+        check(depth <= maxDepth && morton < 8 ** depth, "体素地址超出范围");
         const width = rootSize / 2 ** depth;
         const address = decodeMorton(morton, depth);
         const corner = address.map((value, axis) =>
           entity.translation_m[axis] + origin[axis] + value * width) as Vec3;
         const localCorner = address.map((value, axis) => origin[axis] + value * width) as Vec3;
         cubes.push({ id: JSON.stringify([entity.id, partId, depth, morton]), entityId: entity.id,
-          partId, cellAddress: { depth, morton }, corner, localCorner, size: width,
+          partId, cellAddress: { depth, morton }, maxDepth, entityBounds: geometryBounds[entity.id],
+          corner, localCorner, size: width,
           selected: selected.has(entity.id) });
       }
     }
@@ -316,6 +321,7 @@ export function previewStep(frame: Frame, entry: ReplayStep | null | undefined, 
     if (change.before) original.set(change.after.id, change.before);
   }
   const ghosts: Ghost[] = [];
+  const movingBounds = new Map<string, NonNullable<Cube["entityBounds"]>>();
   const cubes = frame.cubes.map(cube => {
     const entityId = cube.entityId ?? cube.id;
     const before = original.get(entityId);
@@ -326,7 +332,14 @@ export function previewStep(frame: Frame, entry: ReplayStep | null | undefined, 
     if (t > 0) ghosts.push({ corner: start, size: cube.size ?? size });
     if (t === 1) return cube;
     const corner = start.map((v, i) => v + (cube.corner[i] - v) * t) as Vec3;
-    return { ...cube, corner };
+    if (!cube.entityBounds) return { ...cube, corner };
+    let entityBounds = movingBounds.get(entityId);
+    if (!entityBounds) {
+      const shift = (point: Vec3) => point.map((v, i) => v + (corner[i] - cube.corner[i])) as Vec3;
+      entityBounds = { min: shift(cube.entityBounds.min), max: shift(cube.entityBounds.max) };
+      movingBounds.set(entityId, entityBounds);
+    }
+    return { ...cube, corner, entityBounds };
   });
   return { cubes, ghosts };
 }

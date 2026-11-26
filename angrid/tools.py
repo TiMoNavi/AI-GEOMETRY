@@ -54,6 +54,10 @@ _ids = {"type": "array", "items": {"type": "string"}, "uniqueItems": True}
 DEFAULT_VIEWS = ("front", "right", "top", "isometric")
 _dimension = {"type": "integer", "minimum": MIN_IMAGE_SIZE, "maximum": MAX_IMAGE_SIZE,
               "default": DEFAULT_IMAGE_SIZE}
+_snapshot = {"branch": _branch, "step": _integer}
+_region = {**_snapshot, "entity_id": {"type": "string", "minLength": 1},
+           "part_id": {"type": "string", "minLength": 1, "description": "Omit for the entire entity."},
+           "depth": {**_integer, "default": 0}, "morton": {**_integer, "default": 0}}
 
 TOOL_REGISTRY = {
     "generate_stack": Tool("Generate a cubic stack in an empty world.", _generate, "world_write",
@@ -84,6 +88,18 @@ TOOL_REGISTRY = {
     "state_read": Tool("Read the world, selection and complete call at one historical step. "
                        "Omit step to read the saved editing position of the requested branch.",
                        "_read_state", "read", {"branch": _branch, "step": _integer}),
+    "resolve_region": Tool("Inspect one entity at a historical step, or a part's octree region by depth "
+                           "and Morton address. Returns canonical local and world bounds, child addresses "
+                           "and the covering leaf if the supplied address is below a leaf.",
+                           "_resolve_region", "read", _region, ("entity_id",)),
+    "set_region_focus": Tool("Share one region with the workbench and AI at an explicit branch and step. "
+                             "Pass entity_id and optionally part_id/depth/morton, or clear=true. "
+                             "Focus updates session metadata independently of the whole-entity selection.",
+                             "_set_region_focus", "session_write", {**_region, "clear": {"type": "boolean"}},
+                             ("branch", "step")),
+    "read_region_focus": Tool("Read the shared region and its original snapshot. is_current compares it to "
+                              "the active editing position; matches_snapshot compares it to branch and step.",
+                              "_read_region_focus", "read", _snapshot),
     "query_cube_clearance": Tool("Measure the signed distance from a world-space point to the surface "
                                  "of one exact v1 cube. Bind branch and step to the same state_read snapshot.",
                                  "_prepare_query_cube_clearance", "read",

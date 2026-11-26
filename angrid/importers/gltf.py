@@ -510,14 +510,19 @@ def read_octree_node(asset, part_id, depth=0, morton=0):
     if part is None:
         raise WorldError(f"unknown geometry part_id: {part_id}")
     tree = part["octree"]
+    nodes = {(node["depth"], node["morton"]): node for node in tree["nodes"]}
+    return resolve_octree_address(asset["asset_ref"], part_id, tree, nodes.get, depth, morton)
+
+
+def resolve_octree_address(asset_ref, part_id, tree, lookup, depth, morton):
+    """Resolve one address using either an in-memory tree or the disk's keyed node lookup."""
     if type(depth) is not int or not 0 <= depth <= tree["max_depth"]:
         raise WorldError(f"depth must be between 0 and {tree['max_depth']}")
     if type(morton) is not int or not 0 <= morton < (1 << (3 * depth)):
         raise WorldError("morton must be a non-negative integer address at the requested depth")
-    nodes = {(node["depth"], node["morton"]): node for node in tree["nodes"]}
 
     def summary(level, key):
-        record = nodes.get((level, key))
+        record = lookup((level, key))
         width = tree["root_size_m"] / (1 << level)
         coordinate = _decode_morton(key, level)
         result = {"depth": level, "morton": key, "stored": record is not None,
@@ -536,7 +541,7 @@ def read_octree_node(asset, part_id, depth=0, morton=0):
     children = []
     if resolved["state"] == "branch":
         children = [summary(level + 1, key * 8 + octant) for octant in range(8)]
-    return {"asset_ref": asset["asset_ref"], "part_id": part_id,
+    return {"asset_ref": asset_ref, "part_id": part_id,
             "requested": {"depth": depth, "morton": morton}, "node": resolved, "children": children}
 
 

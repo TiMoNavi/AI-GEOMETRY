@@ -79,6 +79,15 @@ class BranchStore:
                 else:
                     self.db.execute("CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
                     self.db.execute("CREATE TABLE IF NOT EXISTS geometry_blobs (id TEXT PRIMARY KEY, body BLOB NOT NULL)")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS region_focus (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1), target TEXT NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_parts (
+                    id INTEGER PRIMARY KEY, asset_ref TEXT NOT NULL REFERENCES assets(id),
+                    part_id TEXT NOT NULL, tree TEXT NOT NULL, UNIQUE(asset_ref, part_id))""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_nodes (
+                    part INTEGER NOT NULL REFERENCES octree_parts(id), depth INTEGER NOT NULL,
+                    morton INTEGER NOT NULL, state TEXT, child_mask INTEGER,
+                    PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
         except BaseException as exc:
             self.db.close()
             if isinstance(exc, sqlite3.DatabaseError):
@@ -103,6 +112,16 @@ class BranchStore:
 
     def set_state(self, branch, revision):
         self.db.execute("INSERT OR REPLACE INTO session VALUES (1,?,?)", (branch, revision))
+
+    def region_focus(self):
+        row = self.db.execute("SELECT target FROM region_focus WHERE singleton=1").fetchone()
+        return json.loads(row[0]) if row else None
+
+    def set_region_focus(self, target):
+        if target is None:
+            self.db.execute("DELETE FROM region_focus WHERE singleton=1")
+        else:
+            self.db.execute("INSERT OR REPLACE INTO region_focus VALUES (1,?)", (_dump(target),))
 
     def branches(self):
         return [row[0] for row in self.db.execute("SELECT name FROM branches ORDER BY rowid")]
@@ -201,7 +220,73 @@ class BranchStore:
 
     def put_asset(self, asset_ref, manifest):
         cursor = self.db.execute("INSERT OR IGNORE INTO assets VALUES (?,?)", (asset_ref, _dump(manifest)))
+        if cursor.rowcount and manifest.get("kind") == "voxel_octree":
+            self._index_octree(manifest)
         return cursor.rowcount == 1
+
+    def _index_octree(self, manifest):
+        for part in manifest["parts"]:
+            tree = part["octree"]
+            header = {key: tree[key] for key in ("origin_m", "max_depth", "root_size_m", "default_leaf_state")}
+            cursor = self.db.execute("INSERT INTO octree_parts(asset_ref,part_id,tree) VALUES (?,?,?)",
+                                     (manifest["asset_ref"], part["part_id"], _dump(header)))
+            self.db.executemany("INSERT INTO octree_nodes VALUES (?,?,?,?,?)", (
+                (cursor.lastrowid, node["depth"], node["morton"], node.get("state"), node.get("child_mask"))
+                for node in tree["nodes"]
+            ))
+
+    def _ensure_octree_index(self, asset_ref):
+        from .importers import validate_voxel_asset
+
+        if not isinstance(asset_ref, str) or not asset_ref:
+            raise WorldError("asset_ref must be a non-empty string")
+        if self.db.execute("SELECT 1 FROM octree_parts WHERE asset_ref=? LIMIT 1", (asset_ref,)).fetchone():
+            return
+        # Databases saved before the node index keep the original manifests. Build the
+        # index on the first local read. The savepoint also works inside an editing call.
+        manifest = validate_voxel_asset(self.get_asset(asset_ref))
+        self.db.execute("SAVEPOINT build_octree_index")
+        try:
+            self._index_octree(manifest)
+        except BaseException:
+            self.db.execute("ROLLBACK TO build_octree_index")
+            raise
+        finally:
+            self.db.execute("RELEASE build_octree_index")
+
+    def region_parts(self, asset_ref, part_id=None):
+        self._ensure_octree_index(asset_ref)
+        if part_id is None:
+            rows = self.db.execute("SELECT part_id,tree FROM octree_parts WHERE asset_ref=? ORDER BY id", (asset_ref,))
+        else:
+            rows = self.db.execute("SELECT part_id,tree FROM octree_parts WHERE asset_ref=? AND part_id=?",
+                                   (asset_ref, part_id))
+        parts = []
+        for name, raw in rows:
+            tree = json.loads(raw)
+            parts.append({"part_id": name, "max_depth": tree["max_depth"], "root_size_m": tree["root_size_m"]})
+        return parts
+
+    def read_octree_node(self, asset_ref, part_id, depth, morton):
+        from .importers.gltf import resolve_octree_address
+
+        if not isinstance(part_id, str) or not part_id:
+            raise WorldError("part_id must be a non-empty string")
+        self._ensure_octree_index(asset_ref)
+        row = self.db.execute("SELECT id,tree FROM octree_parts WHERE asset_ref=? AND part_id=?",
+                              (asset_ref, part_id)).fetchone()
+        if row is None:
+            raise WorldError(f"unknown geometry part_id: {part_id}")
+        part, raw = row
+
+        def lookup(address):
+            node = self.db.execute("SELECT state,child_mask FROM octree_nodes WHERE part=? AND depth=? AND morton=?",
+                                   (part, *address)).fetchone()
+            if node is None:
+                return None
+            return {"state": node[0]} if node[0] is not None else {"child_mask": node[1]}
+
+        return resolve_octree_address(asset_ref, part_id, json.loads(raw), lookup, depth, morton)
 
     def get_asset(self, asset_ref):
         if not isinstance(asset_ref, str) or not asset_ref:
