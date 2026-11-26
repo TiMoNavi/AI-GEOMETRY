@@ -64,6 +64,7 @@ class BranchStore:
             # SQLite releases this process-wide file lock on close or process exit.
             self.db.execute("PRAGMA locking_mode=EXCLUSIVE")
             self.db.execute("PRAGMA foreign_keys=ON")
+            self.db.execute("PRAGMA trusted_schema=OFF")
             with self.atomic():
                 application = self.db.execute("PRAGMA application_id").fetchone()[0]
                 version = self.db.execute("PRAGMA user_version").fetchone()[0]
@@ -88,6 +89,9 @@ class BranchStore:
                     part INTEGER NOT NULL REFERENCES octree_parts(id), depth INTEGER NOT NULL,
                     morton INTEGER NOT NULL, state TEXT, child_mask INTEGER,
                     PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS document (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton=1), format_version INTEGER NOT NULL,
+                    id TEXT NOT NULL, name TEXT NOT NULL)""")
         except BaseException as exc:
             self.db.close()
             if isinstance(exc, sqlite3.DatabaseError):
@@ -344,6 +348,11 @@ class BranchStore:
         validate_world(world)
         meta = {key: value for key, value in record.items()
                 if key not in ("initial_world", "steps", "attempts", "geometry_assets", "geometry_blobs")}
+        # An imported branch archive becomes the root of its new store. Its former
+        # ancestry is not a local parent branch and must not leak into the new root.
+        meta["branch"] = branch
+        meta.pop("parent_branch", None)
+        meta.pop("fork_step", None)
         if "attempts" in record:
             meta["attempts"] = []
         self.db.execute("INSERT INTO branches VALUES (?,NULL,0,0,0,?)", (branch, _dump(meta)))

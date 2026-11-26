@@ -24,11 +24,14 @@ EXAMPLES = ROOT / "examples" / "m1"
 
 
 @asynccontextmanager
-async def mcp_client(url):
+async def mcp_client(url, document=None):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    params = StdioServerParameters(command=sys.executable, args=["-m", "angrid.mcp", "--url", url], cwd=ROOT)
+    args = ["-m", "angrid.mcp", "--url", url]
+    if document is not None:
+        args.extend(["--document", document])
+    params = StdioServerParameters(command=sys.executable, args=args, cwd=ROOT)
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         await client.initialize()
         yield client
@@ -54,6 +57,33 @@ class MCPAcceptance(unittest.TestCase):
 
     def test_stdio_and_http_share_one_session(self):
         asyncio.run(self.exercise(self.start_server()))
+
+    def test_stdio_clients_edit_different_files(self):
+        url = self.start_server()
+        def new_document(name):
+            request = Request(f"{url}/api/documents", headers={"Content-Type": "application/json"},
+                              data=json.dumps({"name": name}).encode())
+            with urlopen(request, timeout=5) as response:
+                return json.load(response)["document"]["id"]
+        left, right = new_document("left"), new_document("right")
+
+        async def exercise():
+            async with mcp_client(url, left) as first, mcp_client(f"{url}/?document={right}") as second:
+                async def generate(client, size):
+                    state = (await client.call_tool("history_read", {"limit": 0})).structuredContent["state"]
+                    reply = await client.call_tool("generate_stack", {
+                        "size": size, "base_version": state["world_version"], "call_id": "same-id-in-each-file",
+                        "session_id": state["session_id"], "expected_revision": state["revision"]})
+                    self.assertFalse(reply.isError, reply.content)
+                    return reply.structuredContent["state"]
+                a, b = await asyncio.gather(generate(first, 2), generate(second, 3))
+                self.assertNotEqual(a["session_id"], b["session_id"])
+                snapshots = await asyncio.gather(first.call_tool("state_read", {}), second.call_tool("state_read", {}))
+                self.assertEqual([len(r.structuredContent["result"]["world"]["entities"]) for r in snapshots], [8, 27])
+                conflict = await second.call_tool("history_undo", {"session_id": a["session_id"],
+                                                                    "expected_revision": b["revision"]})
+                self.assertEqual(conflict.structuredContent["error_code"], "session_conflict")
+        asyncio.run(exercise())
 
     def test_capture_returns_native_images_for_shared_editing_position(self):
         asyncio.run(self.compare_captures(self.start_server()))

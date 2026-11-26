@@ -1,4 +1,4 @@
-"""Same-origin HTTP interface for one local AnGrid session."""
+"""Same-origin document and geometry tool interfaces for the local workbench."""
 
 import json
 import math
@@ -6,12 +6,15 @@ import os
 import re
 import sqlite3
 import sys
+from shutil import copyfileobj
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
+from urllib.parse import quote
 
+from .documents import BLOCK, Documents
 from .history import Session, tool_definitions
-from .world import read_json
+from .world import WorldError, read_json
 
 
 DEMO = Path(__file__).resolve().parents[1] / "examples" / "m1" / "three_steps.json"
@@ -55,19 +58,56 @@ class ToolHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         if not self.local_request():
             return
-        if self.path != "/api/tools":
-            self.fail(404, "unknown endpoint")
+        if self.path == "/api/documents":
+            self.reply(200, self.server.documents.catalog())
             return
-        self.reply(200, {"tools": tool_definitions()})
+        doc_id, route = self.document_route()
+        if route is None:
+            return
+        if route == "tools":
+            self.reply(200, {"tools": tool_definitions()})
+        elif route == "file":
+            name = self.server.documents.get(doc_id).name
+            with self.server.documents.export_file(doc_id) as path, path.open("rb") as stream:
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(name + ".angrid", safe=""))
+                self.send_header("Content-Length", str(path.stat().st_size))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                copyfileobj(stream, self.wfile, length=BLOCK)
+        else:
+            self.fail(404, "unknown endpoint")
+
+    def document_route(self):
+        if self.path in ("/api/tools", "/api/tools/call"):
+            return "default", self.path[len("/api/"):]
+        match = re.fullmatch(r"/api/documents/(default|[0-9a-f]{32})/(tools(?:/call)?|file)", self.path)
+        if match:
+            doc_id, route = match.groups()
+            try:
+                self.server.documents.get(doc_id)
+                return doc_id, route
+            except KeyError:
+                self.fail(404, "unknown document")
+        else:
+            self.fail(404, "unknown endpoint")
+        return None, None
 
     def do_POST(self):
         if not self.local_request():
             return
-        if self.path != "/api/tools/call":
-            self.fail(404, "unknown endpoint")
-            return
-        if self.headers.get_content_type() != "application/json":
-            self.fail(415, "expected application/json")
+        importing = self.path == "/api/documents/import"
+        creating = self.path == "/api/documents"
+        if not (importing or creating):
+            doc_id, route = self.document_route()
+            if route != "tools/call":
+                if route:
+                    self.fail(404, "unknown endpoint")
+                return
+        content_type = "application/octet-stream" if importing else "application/json"
+        if self.headers.get_content_type() != content_type:
+            self.fail(415, f"expected {content_type}")
             return
         try:
             length = int(self.headers.get("Content-Length", ""))
@@ -76,11 +116,30 @@ class ToolHandler(BaseHTTPRequestHandler):
         except ValueError:
             self.fail(411, "expected a non-negative Content-Length")
             return
+        if importing:
+            try:
+                doc = self.server.documents.import_file(self.rfile, length)
+            except WorldError as exc:
+                self.fail(400, str(exc))
+                return
+            self.reply(201, {"document": doc})
+            return
         try:
             request = json.loads(self.rfile.read(length).decode("utf-8"),
                                  parse_float=finite_float, parse_constant=finite_float)
         except (ValueError, RecursionError):
             self.fail(400, "invalid JSON request")
+            return
+        if creating:
+            if not isinstance(request, dict) or set(request) != {"name"}:
+                self.fail(400, "expected a document name")
+                return
+            try:
+                doc = self.server.documents.create(request["name"])
+            except WorldError as exc:
+                self.fail(400, str(exc))
+                return
+            self.reply(201, {"document": doc})
             return
         if (not isinstance(request, dict) or not isinstance(request.get("tool"), str)
                 or not isinstance(request.get("args"), dict)
@@ -97,7 +156,8 @@ class ToolHandler(BaseHTTPRequestHandler):
             self.fail(400, "tool_version must be a positive integer")
             return
         try:
-            response = self.server.session.invoke(**request)
+            with self.server.documents.use(doc_id) as session:
+                response = session.invoke(**request)
         except sqlite3.DatabaseError as exc:
             self.reply(500, {"status": "failed", "error_code": "storage_error", "error": str(exc)})
             return
@@ -113,7 +173,9 @@ class SessionServer(ThreadingHTTPServer):
 
     def server_close(self):
         super().server_close()
-        if hasattr(self, "session"):
+        if hasattr(self, "documents"):
+            self.documents.close()
+        elif hasattr(self, "session"):
             self.session.close()
 
 
@@ -124,6 +186,7 @@ def create_server(record=None, port=0, *, db_path=None):
             Path(db_path).parent.mkdir(parents=True, exist_ok=True)
         seed = (lambda: read_json(DEMO)) if record is None else record
         server.session = Session.from_record(seed, db_path=db_path)
+        server.documents = Documents(server.session, db_path)
     except BaseException:
         server.server_close()
         raise

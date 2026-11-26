@@ -4,6 +4,8 @@ import { ArrowUpFromLine, Axis3d, Box, Boxes, Check, ChevronLeft, ChevronRight,
   Code2, Cuboid, GitBranch, History, Layers3, ListVideo, MessageSquare,
   Pause, Play, Redo2, RotateCcw, Scan, Undo2, UserRound, X } from "lucide-react";
 import RegionViewport from "./RegionFocus";
+import DocumentFiles from "./DocumentFiles";
+import { documentId } from "./documents";
 import ViewCapture from "./ViewCapture";
 import QueryPrecision from "./QueryPrecision";
 import { previewStep, type Frame } from "./replay";
@@ -93,6 +95,7 @@ function GeometryControls({ frame, busy, act, importModel }: Pick<WorkbenchProps
 
 function Workbench({ snapshot, busy, act, importModel, focusRegion, regionDraft, error }: WorkbenchProps) {
   const { state } = snapshot;
+  const [fileName, setFileName] = useState(documentId === "default" ? "方块堆实验" : "几何文档");
   const [pinned, setPinned] = useState<{ step: number; branch: string; tip: number } | null>(null);
   const [browsedPage, setBrowsedPage] = useState<{ branch: string; start: number } | null>(null);
   const branch = pinned?.branch ?? state.branch;
@@ -182,6 +185,7 @@ function Workbench({ snapshot, busy, act, importModel, focusRegion, regionDraft,
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><Boxes size={24}/></span><strong>AnGrid</strong></div>
       <span className="top-divider"/><span className="workspace-name">几何工作台</span>
+      <DocumentFiles onName={setFileName}/>
       <div className="top-end"><span className="local-status"><i/>本地会话</span>
         <label className="branch"><GitBranch size={14}/>
           <select aria-label="切换分支" value={state.branch} disabled={busy}
@@ -189,7 +193,7 @@ function Workbench({ snapshot, busy, act, importModel, focusRegion, regionDraft,
             {state.branches.map(branch => <option key={branch} value={branch}>{branch}</option>)}</select></label></div>
     </header>
     <main>
-      <div className="headline"><div className="headline-left"><h1>方块堆实验</h1>
+      <div className="headline"><div className="headline-left"><h1>{fileName}</h1>
         <div className="file">执行位置 · 第 {state.head} 步{pinned &&
           <button className="return-head" onClick={followHead}>返回当前步骤</button>}</div></div>
         <div className="headline-stats"><span><Box size={15}/><b>{entityCount}</b> 个物体</span>
@@ -289,7 +293,7 @@ function Workbench({ snapshot, busy, act, importModel, focusRegion, regionDraft,
 
 function App() {
   const { snapshot, connectionError, actionError, busy, act, importModel, focusRegion, regionDraft } = useSession();
-  if (!snapshot) return <main><h1>AnGrid 几何工作台</h1>
+  if (!snapshot) return <main><h1>AnGrid 几何工作台</h1><DocumentFiles/>
     <p role="status">{connectionError ? `正在重连本地会话 · ${connectionError}` : "正在读取本地会话…"}</p></main>;
   return <Workbench key={snapshot.state.session_id} snapshot={snapshot} busy={busy || !!connectionError} act={act}
     importModel={importModel} focusRegion={focusRegion} regionDraft={regionDraft}

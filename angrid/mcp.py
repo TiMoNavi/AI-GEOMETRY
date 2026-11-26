@@ -3,6 +3,8 @@
 import argparse
 import asyncio
 import json
+import re
+from urllib.parse import parse_qs, urlsplit, urlunsplit
 
 
 # Keep the envelope branch distinct from the target branch of history_switch.
@@ -11,7 +13,20 @@ ENVELOPE_FIELDS = {"request_branch": "branch", "tool_version": "tool_version",
                    "expected_revision": "expected_revision", "source_message": "source_message"}
 
 
-async def serve(url):
+def tool_endpoint(url, document=None):
+    """Bind this adapter to the file from a workbench link or an explicit document ID."""
+    address = urlsplit(url)
+    linked = parse_qs(address.query, keep_blank_values=True).get("document", [])
+    if len(linked) > 1 or (linked and document is not None and linked[0] != document):
+        raise ValueError("workbench URL and --document must identify one document")
+    target = document if document is not None else linked[0] if linked else "default"
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", target):
+        raise ValueError("invalid document ID")
+    path = address.path.rstrip("/") + ("/api/tools" if target == "default" else f"/api/documents/{target}/tools")
+    return urlunsplit((address.scheme, address.netloc, path, "", ""))
+
+
+async def serve(url, document=None):
     import httpx
     import mcp.types as types
     from mcp.server import Server
@@ -24,10 +39,11 @@ async def serve(url):
         "Provide a unique call_id for each edit and reuse it with identical arguments if retrying. "
         "On a revision conflict read again before choosing an action."
     ))
-    async with httpx.AsyncClient(base_url=url.rstrip("/") + "/", trust_env=False) as client:
+    endpoint = tool_endpoint(url, document)
+    async with httpx.AsyncClient(trust_env=False) as client:
         @server.list_tools()
         async def list_tools():
-            response = await client.get("api/tools")
+            response = await client.get(endpoint)
             response.raise_for_status()
             definitions = response.json()["tools"]
             catalog = []
@@ -65,7 +81,7 @@ async def serve(url):
                     request[envelope_key] = args.pop(field)
             long_running = name in {"capture_view", "import_model", "query_scene_distance"}
             timeout = httpx.Timeout(5, read=None) if long_running else client.timeout
-            response = await client.post("api/tools/call", json=request, timeout=timeout)
+            response = await client.post(endpoint + "/call", json=request, timeout=timeout)
             if response.is_error and "application/json" not in response.headers.get("content-type", ""):
                 response.raise_for_status()
             payload = response.json()
@@ -95,8 +111,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--url", default="http://127.0.0.1:5173",
                         help="URL of the running workbench or standalone AnGrid tool server")
+    parser.add_argument("--document", help="Pin all tools to this document ID (or use a workbench ?document= link)")
     try:
-        asyncio.run(serve(parser.parse_args().url))
+        args = parser.parse_args()
+        asyncio.run(serve(args.url, args.document))
+    except ValueError as exc:
+        parser.error(str(exc))
     except ModuleNotFoundError as exc:
         if exc.name not in {"mcp", "httpx"}:
             raise

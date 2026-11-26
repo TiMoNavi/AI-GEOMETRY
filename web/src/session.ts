@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { loadStepView, type StepView } from "./replay";
+import { documentToolsUrl } from "./documents";
 import type { Bounds, RegionAddress, RegionPick } from "./regionPicking";
 
 export interface SharedRegion {
@@ -69,13 +70,14 @@ interface Envelope {
 }
 
 async function callTool<Result = unknown>(tool: string, args: ToolArgs, envelope: Envelope = {}, timeoutMs = 10000) {
+  const url = documentToolsUrl();
   const body = JSON.stringify({ tool, args, ...envelope });
   let canRetry = envelope.call_id !== undefined;
   for (;;) {
     let response: Response | undefined;
     let content: string;
     try {
-      response = await fetch("/api/tools/call", {
+      response = await fetch(url, {
         method: "POST",
         signal: AbortSignal.timeout(timeoutMs),
         headers: { "Content-Type": "application/json" },

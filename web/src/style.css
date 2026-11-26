@@ -22,6 +22,32 @@ h1,h2,h3,p,ul,ol,dl,dd,blockquote { margin: 0 }
 .brand-mark { border-radius: 9px; background: #183f34; color: #b9ecd7; width: 34px; height: 34px; justify-content: center }
 .top-divider { background: var(--line); width: 1px; height: 20px }
 .workspace-name { font-size: 13px; color: var(--muted) }
+.files-trigger,.files-actions button,.files-actions a,.files-dialog form button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 10px;
+  border: 1px solid var(--line); border-radius: 5px; color: inherit; font-size: 12px; text-decoration: none }
+.files-trigger:hover,.files-actions a:hover,.files-dialog button:not(:disabled):hover { background: #edf4ef }
+.files-dialog { width: min(440px,94vw); max-height: 86dvh; padding: 0; margin: auto; color: inherit;
+  border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 12px 42px #17302836 }
+.files-dialog::backdrop { background: #16302470 }
+.files-dialog header,.files-actions,.files-dialog form div,.files-dialog li,.files-dialog li a {
+  display: flex; align-items: center; gap: 8px }
+.files-dialog header { padding: 14px 18px; border-bottom: 1px solid var(--line); justify-content: space-between }
+.files-dialog header button { display: grid; place-items: center; padding: 4px }
+.files-body { padding: 16px 18px; display: grid; gap: 12px; font-size: 13px }
+.files-dialog form { display: grid; gap: 6px }
+.files-dialog form label,.files-dialog h3 { font-size: 12px; color: var(--muted) }
+.files-dialog form input { min-width: 0; flex: 1; padding: 7px 8px; border: 1px solid var(--line); border-radius: 4px }
+.files-dialog h3 { padding-top: 12px; border-top: 1px solid var(--line) }
+.files-dialog ul { list-style: none; padding: 0; margin: 0 }
+.files-dialog li { justify-content: space-between; border-bottom: 1px solid var(--line) }
+.files-dialog li a { padding: 9px 4px; min-width: 0; color: inherit; text-decoration: none }
+.files-dialog li a:first-child { flex: 1 }
+.files-dialog li a:hover,.files-dialog a[aria-current="page"] { color: var(--green) }
+.files-dialog li svg,.files-dialog li small { flex-shrink: 0 }
+.files-dialog li span { overflow-wrap: anywhere }
+.files-dialog li small { font-size: 10px; color: var(--muted) }
+.headline-left { min-width: 0; overflow-wrap: anywhere }
+.headline-stats { flex-shrink: 0 }
 .top-end { margin-left: auto; gap: 15px; font-size: 12px }
 .local-status,.branch,.file,.headline-stats span,.viewport-head h2,.legend span,footer span,.player-header strong,.call-content h3,.world-meta h3 { gap: 7px }
 .local-status i { width: 7px; height: 7px; background: #369d78; border-radius: 100% }
@@ -171,6 +197,7 @@ footer { display: flex; justify-content: space-between; color: var(--muted); fon
   .viewport-head { padding: 0 10px; gap: 10px; min-height: 45px }
 }
 @media (max-width: 460px) {
+  .workspace-name,.top-divider { display: none }
   h1 { font-size: 25px }
   footer span + span { display: none }
   .branch select { max-width: 78px }
