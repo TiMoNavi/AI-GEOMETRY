@@ -58,6 +58,47 @@ class MCPAcceptance(unittest.TestCase):
     def test_capture_returns_native_images_for_shared_editing_position(self):
         asyncio.run(self.compare_captures(self.start_server()))
 
+    def test_stdio_import_places_an_asset_in_the_shared_http_world(self):
+        empty = {"record_format": 1, "branch": "main",
+                 "initial_world": read_json(EXAMPLES / "empty.json"), "steps": []}
+        asyncio.run(self.import_cube(self.start_server(empty)))
+
+    async def import_cube(self, url):
+        async with mcp_client(url) as client:
+            state = call_http(url, "history_read", {})["state"]
+            imported = await client.call_tool("import_model", {
+                "source_path": "GLTF/AI_Geometry_Input.glb", "part_ids": ["A002"], "voxel_size_m": 1,
+                "expected_revision": state["revision"], "session_id": state["session_id"],
+            })
+            self.assertFalse(imported.isError, imported.content)
+            ref = imported.structuredContent["result"]["asset_ref"]
+            state = imported.structuredContent["state"]
+            self.assertEqual(state["head"], 0)
+            placed = await client.call_tool("instantiate_geometry_asset", {
+                "entity_id": "mcp-cube", "asset_ref": ref, "translation_m": [2, 3, 4],
+                "base_version": state["world_version"], "expected_revision": state["revision"],
+                "session_id": state["session_id"],
+            })
+            self.assertFalse(placed.isError, placed.content)
+            args = {"branch": "main", "step": 1}
+            snapshot = await client.call_tool("state_read", args)
+            self.assertFalse(snapshot.isError, snapshot.content)
+            self.assertEqual(snapshot.structuredContent, call_http(url, "state_read", args))
+            result = snapshot.structuredContent["result"]
+            self.assertEqual(result["selection"], ["mcp-cube"])
+            entity, = result["world"]["entities"]
+            self.assertEqual(entity["geometry_ref"], ref)
+            self.assertEqual(entity["translation_m"], [2, 3, 4])
+            part, = result["geometry_assets"][ref]["parts"]
+            self.assertEqual(part["part_id"], "A002")
+            self.assertGreater(part["octree"]["occupied_cells"], 0)
+            node_args = {"asset_ref": ref, "part_id": "A002", "depth": 0, "morton": 0}
+            node = await client.call_tool("read_geometry_asset", node_args)
+            self.assertFalse(node.isError, node.content)
+            self.assertEqual(node.structuredContent, call_http(url, "read_geometry_asset", node_args))
+            self.assertEqual(node.structuredContent["result"]["node"]["state"], "branch")
+            self.assertEqual(len(node.structuredContent["result"]["children"]), 8)
+
     async def compare_captures(self, url):
         args = {"views": ["front", "isometric"], "width": 192, "height": 128}
         async with mcp_client(url) as client:

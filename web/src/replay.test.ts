@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { loadTimeline, previewFrame } from "./replay.ts";
+import { loadStepView, loadTimeline, previewFrame, previewStep } from "./replay.ts";
 
 const example = (name: string) =>
   JSON.parse(readFileSync(new URL(`../../examples/m1/${name}.json`, import.meta.url), "utf8"));
@@ -35,6 +35,54 @@ test("world corner includes local grid address and translation", () => {
   archive.steps = [];
   const { cubes } = previewFrame(loadTimeline(archive), 0);
   assert.deepEqual(cubes[0].corner, [0.625, -0.75, 1.75]);
+});
+
+test("model leaves decode full-depth Morton addresses and inherit the entity selection", () => {
+  const depth = 17;
+  const coordinate = [1234, 5678, 9012];
+  let morton = 0;
+  for (let bit = depth - 1; bit >= 0; bit -= 1) {
+    morton = morton * 8 + ((coordinate[0] >> bit) & 1) +
+      (((coordinate[1] >> bit) & 1) << 1) + (((coordinate[2] >> bit) & 1) << 2);
+  }
+  const pitch = 1 / 2 ** depth;
+  const step = loadStepView({
+    branch: "main", step: 0, world_version: 0, selection: ["model-a"], entry: null,
+    world: { format_version: 2, version: 0, parent_version: null, unit: "m", up_axis: "Z",
+      cell_size_m: 0.25, entities: [{ id: "model-a", geometry_version: 0, local_cell: [0, 0, 0],
+        translation_m: [3, 4, 5], geometry_ref: "sha256:model",
+        local_bounds_m: { min: [0, 0, 0], max: [1, 1, 1] } }] },
+    geometry_assets: { "sha256:model": { parts: [{ part_id: "mesh.0", octree: {
+      origin_m: [-1, 0.5, 2], cell_size_m: pitch, root_size_m: 1,
+      nodes: [{ depth, morton, state: "solid" }],
+    } }] } },
+  });
+  assert.equal(step.frame.cubes.length, 1);
+  const cube = step.frame.cubes[0];
+  assert.equal(cube.selected, true);
+  assert.equal(cube.size, pitch);
+  assert.equal(cube.cellAddress?.morton, morton);
+  assert.deepEqual(cube.corner, [3 - 1 + coordinate[0] * pitch,
+    4 + 0.5 + coordinate[1] * pitch, 5 + 2 + coordinate[2] * pitch]);
+  assert.deepEqual(step.frame.geometryBounds?.["model-a"], { min: [3, 4, 5], max: [4, 5, 6] });
+});
+
+test("model move previews preserve local voxel offsets and draw leaf-sized ghosts", () => {
+  const before = { id: "model-a", geometry_version: 0, local_cell: [0, 0, 0] as [number, number, number],
+    translation_m: [0.125, -0.5, 1] as [number, number, number], geometry_ref: "sha256:model",
+    local_bounds_m: { min: [0, 0, 0] as [number, number, number], max: [1, 1, 1] as [number, number, number] } };
+  const frame = { version: 1, selection: ["model-a"], cubes: [{
+    id: "voxel-a", entityId: "model-a", partId: "mesh.0", localCorner: [0.5, 0, 0.75] as [number, number, number],
+    corner: [1.625, 1.5, 3.75] as [number, number, number], size: 0.125, selected: true,
+  }] };
+  const entry = { animated: true, changes: [{ before, after: { ...before,
+    geometry_version: 1, translation_m: [1.125, 1.5, 2] as [number, number, number] } }] } as Parameters<typeof previewStep>[1];
+  const initial = previewStep(frame, entry, 0.25, 0);
+  assert.deepEqual(initial.cubes[0].corner, [0.625, -0.5, 1.75]);
+  assert.deepEqual(initial.ghosts, []);
+  const middle = previewStep(frame, entry, 0.25, 0.5);
+  assert.deepEqual(middle.cubes[0].corner, [1.125, 0.5, 2.75]);
+  assert.deepEqual(middle.ghosts, [{ corner: [0.625, -0.5, 1.75], size: 0.125 }]);
 });
 
 test("failed edit keeps its cause and has an instantaneous unchanged frame", () => {

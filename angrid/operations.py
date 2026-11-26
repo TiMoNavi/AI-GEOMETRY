@@ -38,7 +38,13 @@ def generate_stack(world, base_version, size=3):
 
 def select_top(world):
     validate_world(world)
-    heights = {e["id"]: cell_corner_m(world, e)[2] for e in world["entities"]}
+    heights = {
+        entity["id"]: (
+            entity["translation_m"][2] + entity["local_bounds_m"]["max"][2]
+            if entity.get("geometry_ref") else cell_corner_m(world, entity)[2] + world["cell_size_m"]
+        )
+        for entity in world["entities"]
+    }
     if not heights:
         return []
     top = max(heights.values())

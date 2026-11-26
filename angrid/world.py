@@ -1,8 +1,9 @@
-"""Version 1 of the metre-based, Z-up cube world."""
+"""Validate metre-based Z-up worlds of cubes and translated geometry instances."""
 
 import json
 import math
 import os
+import re
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
@@ -20,6 +21,8 @@ def finite_number(value):
 
 def cell_corner_m(world, entity):
     """Map the lower corner of an entity's local cube to world coordinates."""
+    if entity.get("geometry_ref"):
+        return tuple(entity["translation_m"])
     size = world["cell_size_m"]
     return tuple(i * size + t for i, t in zip(entity["local_cell"], entity["translation_m"]))
 
@@ -27,8 +30,8 @@ def cell_corner_m(world, entity):
 def validate_world(world):
     if not isinstance(world, dict):
         raise WorldError("world must be an object")
-    if type(world.get("format_version")) is not int or world["format_version"] != 1:
-        raise WorldError("expected world format_version 1")
+    if type(world.get("format_version")) is not int or world["format_version"] not in (1, 2):
+        raise WorldError("expected world format_version 1 or 2")
     if world.get("unit") != "m" or world.get("up_axis") != "Z":
         raise WorldError("expected metres (m) and Z up")
     size = world.get("cell_size_m")
@@ -63,6 +66,25 @@ def validate_world(world):
         shift = entity.get("translation_m")
         if not isinstance(shift, list) or len(shift) != 3 or not all(map(finite_number, shift)):
             raise WorldError(f"{entity_id}: translation_m must contain three finite numbers")
+        geometry_ref = entity.get("geometry_ref")
+        if geometry_ref is not None:
+            if (world["format_version"] < 2 or not isinstance(geometry_ref, str)
+                    or not re.fullmatch(r"sha256:[0-9a-f]{64}", geometry_ref)):
+                raise WorldError(f"{entity_id}: geometry_ref requires world format_version 2 and a content hash")
+            if cell != [0, 0, 0]:
+                raise WorldError(f"{entity_id}: model instances use their asset origin and a zero local_cell")
+            bounds = entity.get("local_bounds_m")
+            if not isinstance(bounds, dict):
+                raise WorldError(f"{entity_id}: geometry entity requires local_bounds_m")
+            minimum, maximum = bounds.get("min"), bounds.get("max")
+            if (not isinstance(minimum, list) or len(minimum) != 3
+                    or not isinstance(maximum, list) or len(maximum) != 3
+                    or not all(map(finite_number, minimum + maximum))
+                    or any(low >= high for low, high in zip(minimum, maximum))):
+                raise WorldError(f"{entity_id}: local_bounds_m must be three positive finite spans")
+            if not all(finite_number(offset + bound) for endpoint in (minimum, maximum)
+                       for offset, bound in zip(shift, endpoint)):
+                raise WorldError(f"{entity_id}: translated model bounds overflow")
         try:
             corner = cell_corner_m(world, entity)
         except OverflowError as exc:

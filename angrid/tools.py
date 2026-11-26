@@ -7,6 +7,7 @@ from typing import Callable, Union
 from .operations import generate_stack, select_ids, select_top, translate
 from .render import DEFAULT_IMAGE_SIZE, MAX_IMAGE_SIZE, MIN_IMAGE_SIZE, VIEW_NAMES
 from .generators.chair import CHAIR_INPUT_SCHEMA
+from .importers import MODEL_IMPORT_SCHEMA
 
 
 def _generate(world, selection, **args):
@@ -43,7 +44,8 @@ class Tool:
 
     @property
     def geometry(self):
-        return callable(self.handler)
+        # Selection edits also append replayable steps while keeping the world version.
+        return callable(self.handler) or self.effect == "world_write"
 
 
 _integer = {"type": "integer", "minimum": 0}
@@ -57,10 +59,10 @@ TOOL_REGISTRY = {
     "generate_stack": Tool("Generate a cubic stack in an empty world.", _generate, "world_write",
                            {"base_version": _integer, "size": {"type": "integer", "minimum": 1,
                                                                "default": 3}}, ("base_version",)),
-    "select_top": Tool("Select all cubes tied for the highest world Z.", _select_top, "session_write", {}),
+    "select_top": Tool("Select all entities tied for the highest occupied world Z.", _select_top, "session_write", {}),
     "select_ids": Tool("Replace the current selection with these entity IDs.", _select_ids,
                        "session_write", {"ids": _ids}, ("ids",)),
-    "translate": Tool("Translate the specified cubes along world axes in metres.", _translate, "world_write",
+    "translate": Tool("Translate the specified entities along world axes in metres.", _translate, "world_write",
                       {"base_version": _integer, "ids": {**_ids, "minItems": 1},
                        "unit": {"type": "string", "enum": ["m"]},
                        "delta": {"type": "array", "items": {"type": "number"},
@@ -100,8 +102,8 @@ TOOL_REGISTRY = {
                                                         "default": "exact_v1_cube"},
                                   }},},
                                  ("entity_id", "point_m")),
-    "query_scene_distance": Tool("Measure the nonnegative distance from a world-space point to the union "
-                                 "of exact v1 scene cubes using a precision-bounded spatial search.",
+    "query_scene_distance": Tool("Bound the distance to the union of occupied scene cells. Includes "
+                                 "imported octree leaves. Open meshes contribute observed cells only.",
                                  "_prepare_query_scene_distance", "read",
                                  {"branch": _branch, "step": _integer,
                                   "point_m": {"type": "array", "items": {"type": "number"},
@@ -114,16 +116,34 @@ TOOL_REGISTRY = {
                                                     "default": 2000},
                                       "source_policy": {"type": "string",
                                                         "enum": ["exact_v1_cube", "voxel_only"],
-                                                        "default": "exact_v1_cube"},
+                                                        "description": "Defaults to voxel_only for scenes with imported geometry, exact_v1_cube otherwise."},
                                   }},},
                                  ("point_m",)),
     "generate_chair_asset": Tool("Create and store a deterministic six-part voxel-aligned chair asset candidate. "
                                  "This writes an asset manifest without adding a v1 world entity.",
                                  "_generate_chair_asset", "asset_write",
                                  deepcopy(CHAIR_INPUT_SCHEMA["properties"])),
-    "read_geometry_asset": Tool("Read one stored immutable geometry asset manifest by content reference.",
+    "read_geometry_asset": Tool("Read a geometry manifest, or inspect a part's octree node and its eight "
+                                "children. An address inside a stored or implicit leaf returns that covering leaf.",
                                 "_read_geometry_asset", "read",
-                                {"asset_ref": {"type": "string", "minLength": 1}}, ("asset_ref",)),
+                                {"asset_ref": {"type": "string", "minLength": 1},
+                                 "part_id": {"type": "string", "minLength": 1},
+                                 "depth": {**_integer, "default": 0}, "morton": {**_integer, "default": 0}},
+                                ("asset_ref",)),
+    "import_model": Tool("Import an allowlisted glTF 2.0 binary model as an immutable, part-preserving "
+                         "voxel-octree candidate stored by content reference. Closed meshes are filled; "
+                         "open meshes remain surface observations.",
+                         "_import_model_asset", "asset_write", deepcopy(MODEL_IMPORT_SCHEMA["properties"]),
+                         tuple(MODEL_IMPORT_SCHEMA["required"])),
+    "instantiate_geometry_asset": Tool("Create a history-tracked scene entity referencing one imported "
+                                      "geometry asset. The immutable asset remains shared by reference.",
+                                      "_instantiate_geometry_asset", "world_write",
+                                      {"base_version": _integer,
+                                       "asset_ref": {"type": "string", "minLength": 1},
+                                       "entity_id": {"type": "string", "minLength": 1},
+                                       "translation_m": {"type": "array", "items": {"type": "number"},
+                                                         "minItems": 3, "maxItems": 3}},
+                                      ("base_version", "asset_ref", "entity_id", "translation_m")),
     "history_undo": Tool("Undo one geometry or selection change on the active branch.", "_undo", "session_write", {}),
     "history_redo": Tool("Restore the next recorded geometry or selection change.", "_redo", "session_write", {}),
     "history_switch": Tool("Switch to another branch at its saved editing position.", "_switch",

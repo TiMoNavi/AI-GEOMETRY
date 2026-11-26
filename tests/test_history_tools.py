@@ -28,7 +28,7 @@ class HistoryTools(unittest.TestCase):
                          {"history_read", "capture_view", "state_read", "query_cube_clearance",
                           "query_scene_distance",
                           "read_geometry_asset"})
-        self.assertEqual(len(tools), 14)
+        self.assertEqual(len(tools), 16)
         newest = self.session.invoke("history_read", {"limit": 2})
         self.assertEqual([s["step"] for s in newest["result"]["steps"]], [2, 3])
         self.assertEqual(newest["state"]["revision"], 0)

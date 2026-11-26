@@ -9,10 +9,11 @@ from uuid import uuid4
 from .operations import WorldVersionConflict
 from .queries import query_cube_clearance
 from .scene_distance import query_scene_distance
+from . import importers
 from .render import DEFAULT_IMAGE_SIZE, MAX_IMAGE_SIZE, MIN_IMAGE_SIZE, VIEW_NAMES, render_views
 from .store import BranchStore
 from .tools import DEFAULT_VIEWS, TOOL_REGISTRY, tool_definitions
-from .world import WorldError, validate_world
+from .world import WorldError, finite_number, validate_world
 
 
 _OMITTED = object()
@@ -257,6 +258,8 @@ class Session:
                        if e != original.get(e["id"])]
             step.update(status="ok", version_after=world["version"], hit_ids=hits.copy(),
                         changes=deepcopy(changes), selection_after=selection.copy())
+            if world["format_version"] != before["format_version"]:
+                step["format_version_after"] = world["format_version"]
         if self.head < self._store.tip(self.branch):
             if not _changed(step):
                 # An attempt from an old step has no place on its recorded future.
@@ -278,7 +281,8 @@ class Session:
         entry = TOOL_REGISTRY.get(tool)
         if entry is None or not entry.geometry:
             raise WorldError(f"unknown geometry tool: {tool}")
-        return entry.handler(self.world, self.selection, **args)
+        handler = entry.handler if callable(entry.handler) else getattr(self, entry.handler)
+        return handler(self.world, self.selection, **args)
 
     def _fork(self):
         branches = self._store.branches()
@@ -363,8 +367,60 @@ class Session:
     def _read_state(self, *, branch=_OMITTED, step=_OMITTED):
         branch, step, world, selection = self._snapshot(branch, step)
         entry = self._store.get_step(branch, step) if step else None
+        assets = self._world_assets(world)
         return {"branch": branch, "step": step, "world_version": world["version"], "world": world,
-                "selection": selection, "entry": entry}
+                "selection": selection, "entry": entry, **({"geometry_assets": assets} if assets else {})}
+
+    def _world_assets(self, world):
+        references = {entity["geometry_ref"] for entity in world["entities"] if entity.get("geometry_ref")}
+        return {reference: self._store.get_asset(reference) for reference in sorted(references)}
+
+    def _import_model_asset(self, source_path, voxel_size_m=0.2, part_ids=None):
+        manifest, source_bytes = importers.import_model(source_path, voxel_size_m, part_ids)
+        self._store.put_geometry_blob(manifest["source_blob_ref"], source_bytes)
+        inserted = self._store.put_asset(manifest["asset_ref"], manifest)
+        if inserted:
+            self.revision += 1
+        return {
+            "asset_ref": manifest["asset_ref"],
+            "kind": manifest["kind"],
+            "source": manifest["source"],
+            "voxel_size_m": manifest["voxel_size_m"],
+            "bounds_m": manifest["bounds_m"],
+            "import_report": manifest["import_report"],
+            "parts": [{"part_id": part["part_id"], "triangle_count": part["triangle_count"],
+                       "closed_mesh": part["closed_mesh"], "occupancy_semantics": part["occupancy_semantics"],
+                       "voxel_count": part["octree"]["occupied_cells"],
+                       "octree_node_count": len(part["octree"]["nodes"]),
+                       "bounds_m": part["bounds_m"]} for part in manifest["parts"]],
+        }
+
+    def _instantiate_geometry_asset(self, world, selection, *, base_version, asset_ref, entity_id,
+                                    translation_m):
+        if type(base_version) is not int or base_version != world["version"]:
+            raise WorldVersionConflict("base_version does not match the current version")
+        if not isinstance(entity_id, str) or not entity_id.strip():
+            raise WorldError("entity_id must be a non-empty string")
+        if any(entity["id"] == entity_id for entity in world["entities"]):
+            raise WorldError(f"entity ID already exists: {entity_id}")
+        if (not isinstance(translation_m, list) or len(translation_m) != 3
+                or not all(finite_number(value) for value in translation_m)):
+            raise WorldError("translation_m must contain three finite coordinates")
+        asset = self._store.get_asset(asset_ref)
+        if asset.get("kind") != "voxel_octree" or asset.get("asset_format") != 2:
+            raise WorldError("instantiate_geometry_asset requires a v2 voxel_octree asset")
+        entity = {
+            "id": entity_id,
+            "geometry_version": 0,
+            "local_cell": [0, 0, 0],
+            "translation_m": list(translation_m),
+            "geometry_ref": asset_ref,
+            "local_bounds_m": asset["voxel_bounds_m"],
+        }
+        updated = {**world, "format_version": 2, "version": world["version"] + 1,
+                   "parent_version": world["version"], "entities": [*deepcopy(world["entities"]), entity]}
+        validate_world(updated)
+        return updated, [entity_id], [entity_id]
 
     def _prepare_query_cube_clearance(self, *, entity_id, point_m, query_options=None,
                                       branch=_OMITTED, step=_OMITTED):
@@ -379,9 +435,10 @@ class Session:
     def _prepare_query_scene_distance(self, *, point_m, query_options=None,
                                       branch=_OMITTED, step=_OMITTED):
         branch, step, world, _ = self._snapshot(branch, step)
+        assets = self._world_assets(world)
 
         def query():
-            result = query_scene_distance(world, point_m, query_options)
+            result = query_scene_distance(world, point_m, query_options, geometry_assets=assets)
             return {"branch": branch, "step": step, **result}
 
         return query
@@ -399,8 +456,15 @@ class Session:
                 "parts": [{"part_id": part["part_id"], "bounds_m": deepcopy(part["geometry"]["bounds_m"]),
                            "voxel_count": part["geometry"]["voxel_count"]} for part in asset["parts"]]}
 
-    def _read_geometry_asset(self, asset_ref):
-        return self._store.get_asset(asset_ref)
+    def _read_geometry_asset(self, asset_ref, *, part_id=_OMITTED, depth=0, morton=0, branch=_OMITTED):
+        if branch is not _OMITTED and branch not in self._store.branches():
+            raise WorldError(f"unknown branch: {branch}")
+        asset = self._store.get_asset(asset_ref)
+        if part_id is _OMITTED:
+            if type(depth) is not int or type(morton) is not int or depth != 0 or morton != 0:
+                raise WorldError("a node address requires part_id")
+            return asset
+        return importers.read_octree_node(asset, part_id, depth, morton)
 
     def _prepare_capture(self, *, branch=_OMITTED, step=_OMITTED, views=_OMITTED,
                          width=DEFAULT_IMAGE_SIZE, height=DEFAULT_IMAGE_SIZE):
@@ -414,9 +478,13 @@ class Session:
             raise WorldError(f"width and height must be integers between {MIN_IMAGE_SIZE} and {MAX_IMAGE_SIZE}")
         views = views.copy()
         branch, step, world, selection = self._snapshot(branch, step)
+        geometry_assets = self._world_assets(world)
 
         def capture():
-            images = render_views(world, selection, views, width, height)
+            if geometry_assets:
+                images = render_views(world, selection, views, width, height, geometry_assets=geometry_assets)
+            else:
+                images = render_views(world, selection, views, width, height)
             return {"branch": branch, "step": step, "world_version": world["version"], "images": images}
 
         return capture
@@ -462,7 +530,8 @@ def _apply_step(world, selection, saved, index):
             entities[entity_id] = deepcopy(after)
         if not changed.issubset(saved["hit_ids"]):
             raise WorldError("change includes an entity absent from hit_ids")
-        world = {**world, "parent_version": world["version"], "version": version,
+        world = {**world, "format_version": saved.get("format_version_after", world["format_version"]),
+                 "parent_version": world["version"], "version": version,
                  "entities": list(entities.values())}
         validate_world(world)
     else:

@@ -56,7 +56,7 @@ def distance_interval(value_sq):
     return lower, upper
 
 
-def precision_options(options):
+def precision_options(options, *, has_voxels=False):
     if options is None:
         options = {}
     if not isinstance(options, dict) or set(options) - {"epsilon_m", "max_cells", "source_policy"}:
@@ -67,10 +67,12 @@ def precision_options(options):
     budget = options.get("max_cells", DEFAULT_MAX_CELLS)
     if type(budget) is not int or not 1 <= budget <= MAX_CELLS:
         raise WorldError(f"query_options.max_cells must be an integer from 1 to {MAX_CELLS}")
-    source = options.get("source_policy", "exact_v1_cube")
-    if source == "voxel_only":
+    source = options.get("source_policy", "voxel_only" if has_voxels else "exact_v1_cube")
+    if source == "voxel_only" and not has_voxels:
         raise WorldError("the current world stores exact v1 cubes, not a voxel-only geometry payload")
-    if source != "exact_v1_cube":
+    if source == "exact_v1_cube" and has_voxels:
+        raise WorldError("this scene contains imported voxels; use source_policy voxel_only")
+    if source not in SOURCE_POLICIES:
         raise WorldError("source_policy must be exact_v1_cube or voxel_only")
     return float(epsilon), budget, source
 
@@ -91,6 +93,8 @@ def query_cube_clearance(world, entity_id, point_m, query_options=None):
     entity = next((item for item in world["entities"] if item["id"] == entity_id), None)
     if entity is None:
         raise WorldError(f"unknown entity ID: {entity_id}")
+    if entity.get("geometry_ref"):
+        raise WorldError("query_cube_clearance accepts one legacy cube entity; use query_scene_distance")
 
     lower, upper = cube_bounds(Fraction(world["cell_size_m"]), entity)
     offsets = tuple(max(a - p, Fraction(0), p - b) for a, b, p in zip(lower, upper, point))

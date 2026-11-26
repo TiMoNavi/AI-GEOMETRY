@@ -63,7 +63,8 @@ async def serve(url):
             for field, envelope_key in ENVELOPE_FIELDS.items():
                 if field in args:
                     request[envelope_key] = args.pop(field)
-            timeout = httpx.Timeout(5, read=None) if name == "capture_view" else client.timeout
+            long_running = name in {"capture_view", "import_model", "query_scene_distance"}
+            timeout = httpx.Timeout(5, read=None) if long_running else client.timeout
             response = await client.post("api/tools/call", json=request, timeout=timeout)
             if response.is_error and "application/json" not in response.headers.get("content-type", ""):
                 response.raise_for_status()

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Focus, ZoomIn, ZoomOut } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import type { Cube, Vec3 } from "./replay";
+import type { Cube, Ghost, Vec3 } from "./replay";
 import { maxProxyLevel, proxyEntityId } from "./lod";
-import { buildDisplayTree, visibleProxies } from "./visibleLod";
+import { buildDisplayTree, visibleProxies, type DisplayProxy } from "./visibleLod";
 
 const lodThresholds = [12, 160, 16, 4];
 const lodLabels = ["自动", "粗", "标准", "细"];
@@ -14,11 +14,11 @@ interface SceneProps {
   cellSize: number;
   inspected: string | null;
   onInspect: (id: string | null) => void;
-  ghosts?: Vec3[];
+  ghosts?: Ghost[];
 }
 
 interface SceneView {
-  update: (cubes: Cube[], cellSize: number, inspected: string | null, ghosts?: Vec3[], quality?: number) => void;
+  update: (cubes: Cube[], cellSize: number, inspected: string | null, ghosts?: Ghost[], quality?: number) => void;
   zoom: (factor: number) => void;
   reset: () => void;
 }
@@ -95,12 +95,25 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
     const edge = new THREE.LineBasicMaterial({ color: 0x668380 });
     const selectedEdge = new THREE.LineBasicMaterial({ color: 0x328b73 });
     const inspectedEdge = new THREE.LineBasicMaterial({ color: 0x164c44 });
+    const voxelMaterial = new THREE.MeshLambertMaterial();
+    voxelMaterial.onBeforeCompile = shader => {
+      shader.vertexShader = "varying vec2 faceUV;\n" + shader.vertexShader.replace("#include <uv_vertex>",
+        "#include <uv_vertex>\n faceUV = uv;");
+      shader.fragmentShader = "varying vec2 faceUV;\n" + shader.fragmentShader.replace("#include <color_fragment>",
+        `#include <color_fragment>
+        vec2 toEdge = min(faceUV, 1.0 - faceUV) / max(fwidth(faceUV), vec2(0.00001));
+        diffuseColor.rgb *= mix(0.52, 1.0, smoothstep(0.05, 0.85, min(toEdge.x, toEdge.y)));`);
+    };
+    let voxelMesh: THREE.InstancedMesh | null = null;
+    let displayedVoxels: DisplayProxy[] = [];
+    const instance = new THREE.Object3D();
+    const highlightColor = new THREE.Color(0x197c68);
     const ghostMaterial = new THREE.LineDashedMaterial({
       color: 0x629487, dashSize: 0.10, gapSize: 0.09, transparent: true, opacity: 0.6, depthWrite: false,
     });
     const objects = new Map<string, THREE.Mesh<THREE.BoxGeometry, THREE.MeshLambertMaterial>>();
     const entityCorners = new Map<string, Vec3>();
-    const outlines = new THREE.Group();
+    const outlines = new THREE.LineSegments(new THREE.BufferGeometry(), ghostMaterial);
     scene.add(outlines);
     let cell = 0.25;
     let currentCubes: Cube[] = [];
@@ -114,7 +127,9 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
       return frustum.intersectsBox(bounds);
     };
     let currentInspected: string | null = null;
-    let currentGhosts: Vec3[] = [];
+    let currentGhosts: Ghost[] = [];
+    let framedModels = "";
+    let fitRadius = 0;
     let qualityThreshold = lodThresholds[0];
     let drawHandle = 0;
     const draw = () => {
@@ -131,17 +146,43 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
       const level = maxProxyLevel(cellPixels, qualityThreshold);
       camera.updateMatrixWorld();
       frustum.setFromProjectionMatrix(projectionView.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-      const proxies = visibleProxies(tree, level, intersects);
+      const proxies = visibleProxies(tree, size =>
+        maxProxyLevel(cellPixels * size / cell, qualityThreshold), intersects);
       canvas.dataset.displayProxyCount = String(proxies.length);
+      canvas.dataset.modelProxyCount = String(proxies.filter(proxy => proxy.model).length);
       canvas.dataset.displayLevel = String(level);
       canvas.dataset.screenCellPixels = String(cellPixels);
-      const visible = new Set(proxies.map(proxy => proxy.key));
+      // Imported parts share one draw call even when thousands of surface cells are visible.
+      displayedVoxels = proxies.filter(p => p.model);
+      if (displayedVoxels.length && (!voxelMesh || voxelMesh.instanceMatrix.count < displayedVoxels.length)) {
+        if (voxelMesh) { scene.remove(voxelMesh); voxelMesh.dispose(); }
+        voxelMesh = new THREE.InstancedMesh(geometry, voxelMaterial, 2 ** Math.ceil(Math.log2(displayedVoxels.length)));
+        voxelMesh.castShadow = voxelMesh.receiveShadow = true;
+        voxelMesh.frustumCulled = false;
+        scene.add(voxelMesh);
+      }
+      if (voxelMesh) {
+        voxelMesh.count = displayedVoxels.length;
+        displayedVoxels.forEach((proxy, index) => {
+          instance.position.fromArray(proxy.corner).addScalar(proxy.size / 2);
+          instance.scale.setScalar(proxy.size);
+          instance.updateMatrix();
+          voxelMesh!.setMatrixAt(index, instance.matrix);
+          voxelMesh!.setColorAt(index, proxy.ids.includes(currentInspected ?? "") ? highlightColor :
+            proxy.selected ? selected.color : neutral.color);
+        });
+        voxelMesh.instanceMatrix.needsUpdate = true;
+        if (voxelMesh.instanceColor) voxelMesh.instanceColor.needsUpdate = true;
+        voxelMesh.boundingSphere = null;
+      }
+      const legacy = proxies.filter(p => !p.model);
+      const visible = new Set(legacy.map(proxy => proxy.key));
       for (const [key, mesh] of objects) {
         if (visible.has(key)) continue;
         scene.remove(mesh);
         objects.delete(key);
       }
-      for (const proxy of proxies) {
+      for (const proxy of legacy) {
         let mesh = objects.get(proxy.key);
         if (!mesh) {
           mesh = new THREE.Mesh(geometry, neutral);
@@ -151,7 +192,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
           scene.add(mesh);
           objects.set(proxy.key, mesh);
         }
-        mesh.userData.entityIds = proxy.ids;
+        mesh.userData.proxy = proxy;
         mesh.position.fromArray(proxy.corner).addScalar(proxy.size / 2);
         mesh.scale.setScalar(proxy.size);
         mesh.material = proxy.selected ? selected : neutral;
@@ -159,30 +200,33 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
         outline.material = proxy.ids.includes(currentInspected ?? "") ? inspectedEdge :
           proxy.selected ? selectedEdge : edge;
       }
-      while (outlines.children.length > currentGhosts.length) {
-        outlines.remove(outlines.children[outlines.children.length - 1]);
-      }
-      currentGhosts.forEach((corner, index) => {
-        const ghost = outlines.children[index] ?? new THREE.LineSegments(edges, ghostMaterial).computeLineDistances();
-        if (!ghost.parent) outlines.add(ghost);
-        ghost.position.fromArray(corner).addScalar(cell / 2);
-        ghost.scale.setScalar(cell);
-      });
       draw();
     };
     const reset = () => {
-      controls.target.set(1.5 * cell, 1.5 * cell, 2.25 * cell);
-      camera.position.set(7.8 * cell, -8.8 * cell, 7.9 * cell).add(controls.target);
+      fitRadius = 0;
+      if (framedModels) {
+        const box = new THREE.Box3();
+        const point = new THREE.Vector3();
+        for (const cube of currentCubes) {
+          point.fromArray(cube.corner);
+          box.expandByPoint(point);
+          box.expandByPoint(point.addScalar(cube.size ?? cell));
+        }
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        controls.target.copy(sphere.center);
+        fitRadius = Math.max(cell, sphere.radius);
+      } else controls.target.set(1.5 * cell, 1.5 * cell, 2.25 * cell);
+      camera.position.set(7.8, -8.8, 7.9).multiplyScalar(Math.max(cell, fitRadius / 4)).add(controls.target);
+      camera.far = Math.max(90, fitRadius * 12);
       camera.zoom = 1;
-      camera.updateProjectionMatrix();
       controls.update();
-      updateDisplay();
+      resize();
     };
     const resize = () => {
       const { width, height } = surface.getBoundingClientRect();
       if (height <= 0 || width <= 0) return;
       const aspect = width / height;
-      const halfHeight = Math.max(3.9, 3.5 / aspect) * cell;
+      const halfHeight = fitRadius ? fitRadius * 1.05 * Math.max(1, 1 / aspect) : Math.max(3.9, 3.5 / aspect) * cell;
       camera.left = -halfHeight * aspect;
       camera.right = halfHeight * aspect;
       camera.top = halfHeight;
@@ -214,12 +258,14 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
       camera.updateMatrixWorld();
       scene.updateMatrixWorld(true);
       ray.setFromCamera(pointer, camera);
-      const [hit] = ray.intersectObjects(Array.from(objects.values()), false);
+      const targets: THREE.Object3D[] = Array.from(objects.values());
+      if (voxelMesh?.count) targets.push(voxelMesh);
+      const [hit] = ray.intersectObjects(targets, false);
       if (!hit) return null;
-      const ids = hit.object.userData.entityIds as string[];
+      const proxy: DisplayProxy = hit.instanceId === undefined ? hit.object.userData.proxy : displayedVoxels[hit.instanceId];
       const normal = hit.face?.normal.clone() ?? new THREE.Vector3(0, 0, 1);
       normal.applyMatrix3(new THREE.Matrix3().getNormalMatrix(hit.object.matrixWorld)).normalize();
-      return proxyEntityId(ids, entityCorners, hit.point.toArray() as Vec3, normal.toArray() as Vec3, cell);
+      return proxyEntityId(proxy.ids, entityCorners, hit.point.toArray() as Vec3, normal.toArray() as Vec3, proxy.leafSize);
     }
     let tap: { id: number; x: number; y: number } | null = null;
     const down = (event: PointerEvent) => {
@@ -246,22 +292,42 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
     viewRef.current = {
       reset, zoom,
       update(items, size, inspectedId, ghostCorners = [], detail = 0) {
+        let shouldReset = size !== cell;
         if (items !== currentCubes || size !== cell) {
           tree = buildDisplayTree(items, size);
           entityCorners.clear();
           items.forEach(cube => entityCorners.set(cube.id, cube.corner));
           currentCubes = items;
+          const ids = Array.from(new Set(items.filter(c => c.partId !== undefined).map(c => c.entityId))).sort();
+          const group = ids.length ? JSON.stringify(ids) : "";
+          shouldReset ||= framedModels !== group;
+          framedModels = group;
         }
         if (size !== cell) {
           cell = size;
           grid.scale.setScalar(cell / 0.25);
-          resize();
-          reset();
         }
         currentInspected = inspectedId;
-        currentGhosts = ghostCorners;
+        if (currentGhosts !== ghostCorners) {
+          currentGhosts = ghostCorners;
+          const edgeVertices = edges.getAttribute("position");
+          const points = new Float32Array(ghostCorners.length * edgeVertices.count * 3);
+          let i = 0;
+          for (const { corner, size } of ghostCorners) {
+            for (let j = 0; j < edgeVertices.count; j++) {
+              points[i++] = corner[0] + size * (edgeVertices.getX(j) + 0.5);
+              points[i++] = corner[1] + size * (edgeVertices.getY(j) + 0.5);
+              points[i++] = corner[2] + size * (edgeVertices.getZ(j) + 0.5);
+            }
+          }
+          outlines.geometry.dispose();
+          outlines.geometry = new THREE.BufferGeometry().setAttribute("position", new THREE.BufferAttribute(points, 3));
+          outlines.visible = points.length > 0;
+          if (outlines.visible) outlines.computeLineDistances();
+        }
         qualityThreshold = lodThresholds[detail] ?? lodThresholds[0];
-        updateDisplay();
+        if (shouldReset) reset();
+        else updateDisplay();
       },
     };
     return () => {
@@ -274,7 +340,8 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts }:
       canvas.removeEventListener("pointerup", up);
       canvas.removeEventListener("pointercancel", cancel);
       cancelAnimationFrame(drawHandle);
-      for (const resource of [geometry, edges, floorGeometry, floorMaterial, neutral, selected, edge,
+      voxelMesh?.dispose();
+      for (const resource of [geometry, edges, outlines.geometry, voxelMaterial, floorGeometry, floorMaterial, neutral, selected, edge,
                               selectedEdge, inspectedEdge, ghostMaterial, grid.geometry, grid.material]) {
         resource.dispose();
       }

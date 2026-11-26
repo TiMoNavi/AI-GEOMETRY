@@ -6,6 +6,8 @@ export interface DisplayProxy {
   corner: Vec3;
   size: number;
   selected: boolean;
+  leafSize: number;
+  model: boolean;
 }
 
 interface Node {
@@ -18,9 +20,24 @@ interface Node {
 
 // Build once per geometry/selection frame. Camera motion only traverses this tree.
 export function buildDisplayTree(cubes: Cube[], cellSize: number): Node[] {
+  const groups = new Map<string, Cube[]>();
+  for (const cube of cubes) {
+    // Translated instances and independently rebased parts each have their own lattice.
+    const group = JSON.stringify([cube.partId === undefined ? null : cube.entityId,
+      cube.partId ?? null, cube.size ?? cellSize]);
+    const items = groups.get(group);
+    if (items) items.push(cube);
+    else groups.set(group, [cube]);
+  }
+  return Array.from(groups, ([key, items]) =>
+    alignedTree(items, items[0].size ?? cellSize, key)).flat();
+}
+
+function alignedTree(cubes: Cube[], cellSize: number, group: string): Node[] {
+  const model = cubes[0].partId !== undefined;
   const leaves = cubes.map(({ corner, id, selected }) => ({
     corner, size: cellSize, level: 0, children: [],
-    proxy: { corner, size: cellSize, key: `entity:${id}`, ids: [id], selected },
+    proxy: { corner, size: cellSize, key: `leaf:${group}:${id}`, ids: [id], selected, leafSize: cellSize, model },
   }));
   if (leaves.length < 2) return leaves;
   const origin: Vec3 = [Infinity, Infinity, Infinity];
@@ -57,8 +74,8 @@ export function buildDisplayTree(cubes: Cube[], cellSize: number): Node[] {
       const { children } = node;
       const first = children[0].proxy;
       if (children.length === 8 && first && children.every(c => c.proxy?.selected === first.selected)) {
-        node.proxy = { key: `block:${level}:${key}`, corner: node.corner, size, selected: first.selected,
-          ids: children.flatMap(child => child.proxy!.ids) };
+        node.proxy = { key: `block:${group}:${level}:${key}`, corner: node.corner, size, selected: first.selected,
+          ids: children.flatMap(child => child.proxy!.ids), leafSize: cellSize, model };
       }
     }
     layer = parents;
@@ -67,12 +84,12 @@ export function buildDisplayTree(cubes: Cube[], cellSize: number): Node[] {
 }
 
 export function visibleProxies(
-  roots: Node[], maxLevel: number, intersects: (corner: Vec3, size: number) => boolean,
+  roots: Node[], maxLevel: number | ((leafSize: number) => number), intersects: (corner: Vec3, size: number) => boolean,
 ): DisplayProxy[] {
   const proxies: DisplayProxy[] = [];
   function visit(node: Node) {
     if (!intersects(node.corner, node.size)) return;
-    if (node.proxy && node.level <= maxLevel) proxies.push(node.proxy);
+    if (node.proxy && node.level <= (typeof maxLevel === "number" ? maxLevel : maxLevel(node.proxy.leafSize))) proxies.push(node.proxy);
     else node.children.forEach(visit);
   }
   roots.forEach(visit);

@@ -13,6 +13,7 @@ import "./style.css";
 const durationMs = 2000;
 const descriptions = {
   generate_stack: { title: "生成方块堆", icon: Boxes },
+  instantiate_geometry_asset: { title: "导入模型到场景", icon: Box },
   select_top: { title: "选中顶层", icon: Scan },
   select_ids: { title: "按 ID 选中", icon: Scan },
   translate: { title: "移动方块", icon: ArrowUpFromLine },
@@ -31,16 +32,41 @@ interface WorkbenchProps {
   snapshot: Snapshot;
   busy: boolean;
   act: (tool: ToolAction, args?: Record<string, unknown>, sourceMessage?: string) => Promise<void>;
+  importModel: (sourcePath: string, voxelSize: number, partIds: string[], entityId: string) => Promise<void>;
   error: string;
 }
 
-function GeometryControls({ frame, busy, act }: Pick<WorkbenchProps, "busy" | "act"> & { frame: Frame }) {
+function GeometryControls({ frame, busy, act, importModel }: Pick<WorkbenchProps, "busy" | "act" | "importModel"> & { frame: Frame }) {
   const [offsets, setOffsets] = useState(["0", "0", "0"]);
+  const [sourcePath, setSourcePath] = useState("competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb");
+  const [parts, setParts] = useState("A002");
+  const [voxelSize, setVoxelSize] = useState("0.2");
+  const [entityId, setEntityId] = useState("imported-model");
   const delta = offsets.map(Number);
   const validMove = offsets.every(value => value.trim() !== "") && delta.every(Number.isFinite)
     && delta.some(value => value !== 0) && frame.selection.length > 0;
+  const validImport = sourcePath.trim() !== "" && entityId.trim() !== ""
+    && Number.isFinite(Number(voxelSize)) && Number(voxelSize) > 0;
   return <section className="geometry-controls" aria-label="几何编辑">
     <h3><Box size={15}/>几何编辑</h3>
+    <form className="model-import" onSubmit={event => {
+      event.preventDefault();
+      if (busy || !validImport) return;
+      void importModel(sourcePath.trim(), Number(voxelSize),
+        parts.split(",").map(part => part.trim()).filter(Boolean), entityId.trim());
+    }}>
+      <strong>导入 GLB 模型</strong>
+      <label>项目内 GLB 路径<input aria-label="GLB 模型路径" value={sourcePath}
+        onChange={event => setSourcePath(event.target.value)}/></label>
+      <label>节点部件 ID<input aria-label="模型部件 ID" value={parts}
+        placeholder="留空表示导入所有节点" onChange={event => setParts(event.target.value)}/></label>
+      <label>体素边长（米）<input aria-label="模型体素边长（米）" type="number" min="0.000001" step="any"
+        value={voxelSize} onChange={event => setVoxelSize(event.target.value)}/></label>
+      <label>场景物体 ID<input aria-label="场景物体 ID" value={entityId}
+        onChange={event => setEntityId(event.target.value)}/></label>
+      <button type="submit" disabled={busy || !validImport}>导入并加入场景</button>
+      <small>默认选用样例立方体 A002。开放网格作为已观测表面导入。</small>
+    </form>
     {frame.cubes.length === 0
       ? <button disabled={busy} onClick={() => void act("generate_stack", { base_version: frame.version, size: 3 },
           "生成 3×3×3 方块堆")}>生成 3×3×3 方块堆</button>
@@ -63,7 +89,7 @@ function GeometryControls({ frame, busy, act }: Pick<WorkbenchProps, "busy" | "a
   </section>;
 }
 
-function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
+function Workbench({ snapshot, busy, act, importModel, error }: WorkbenchProps) {
   const { state } = snapshot;
   const [pinned, setPinned] = useState<{ step: number; branch: string; tip: number } | null>(null);
   const [browsedPage, setBrowsedPage] = useState<{ branch: string; start: number } | null>(null);
@@ -147,6 +173,9 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
   const current = view.frame;
   const { cubes, ghosts } = previewStep(current, active, view.cellSize, progress);
   const picked = cubes.find(c => c.id === inspected);
+  const canEdit = !busy && ready && !pinned && mode === "stopped" && progress === 1
+    && view.branch === state.branch && view.step === state.head;
+  const entityCount = new Set(cubes.map(cube => cube.entityId ?? cube.id)).size;
   const { title: activeTitle, icon: ActiveIcon } = active ? describe(active) : { title: "初始状态", icon: Cuboid };
   return <div className="app">
     <header className="topbar">
@@ -162,7 +191,8 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
       <div className="headline"><div className="headline-left"><h1>方块堆实验</h1>
         <div className="file">执行位置 · 第 {state.head} 步{pinned &&
           <button className="return-head" onClick={followHead}>返回当前步骤</button>}</div></div>
-        <div className="headline-stats"><span><Box size={15}/><b>{cubes.length}</b> 个实体</span><span><Scan size={15}/><b>{current.selection.length}</b> 个选中</span></div>
+        <div className="headline-stats"><span><Box size={15}/><b>{entityCount}</b> 个物体</span>
+          <span><Scan size={15}/><b>{current.selection.length}</b> 个选中</span></div>
       </div>
       {(error || readError) && <p className="session-error" role="alert">{error || readError}</p>}
       <div className="workbench">
@@ -190,7 +220,7 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
             {mode === "sequence" ? <Pause size={16}/> : <ListVideo size={17}/>}
             {mode === "sequence" ? "暂停连续播放" : "从此步连续播放"}</button>
           {pinned ? <button className="sequence" onClick={followHead}>返回执行位置进行编辑</button>
-            : <GeometryControls frame={current} busy={busy || !ready} act={act}/>}
+            : <GeometryControls frame={current} busy={!canEdit} act={act} importModel={importModel}/>}
           {ready && mode === "stopped" && progress === 1 && <QueryPrecision sessionId={state.session_id}
             branch={view.branch} step={step}
             cellSize={view.cellSize} frame={current}/>}
@@ -208,8 +238,13 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
           </div>
           <div className="view">
             <Scene cubes={cubes} cellSize={view.cellSize} inspected={inspected} onInspect={setInspected} ghosts={ghosts}/>
-            {picked && <div className="picked" aria-live="polite"><MousePointer2 size={15}/><span><strong>{picked.id}</strong>
-              <small>世界下角 ({picked.corner.map(n => +n.toFixed(3)).join(", ")}) m</small></span>
+            {picked && <div className="picked" aria-live="polite"><MousePointer2 size={15}/><span>
+              <strong>{picked.entityId ?? picked.id}</strong>
+              <small>{picked.partId ? `部件 ${picked.partId} · ${picked.size?.toPrecision(3)} m 叶体素 · ` : ""}
+                世界下角 ({picked.corner.map(n => +n.toFixed(3)).join(", ")}) m</small></span>
+              <button title="选中整个物体" aria-label="选中整个物体" disabled={!canEdit}
+                onClick={() => { if (picked.entityId) void act("select_ids", { ids: [picked.entityId] }, "点选并选中模型实体"); }}>
+                <Scan size={14}/></button>
               <button title="取消点选" onClick={() => setInspected(null)}><X size={14}/></button></div>}
           </div>
           <div className="player"><div className="player-header"><strong><ActiveIcon size={16}/>{activeTitle}</strong>
@@ -257,10 +292,11 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
 }
 
 function App() {
-  const { snapshot, connectionError, actionError, busy, act } = useSession();
+  const { snapshot, connectionError, actionError, busy, act, importModel } = useSession();
   if (!snapshot) return <main><h1>AnGrid 几何工作台</h1>
     <p role="status">{connectionError ? `正在重连本地会话 · ${connectionError}` : "正在读取本地会话…"}</p></main>;
   return <Workbench key={snapshot.state.session_id} snapshot={snapshot} busy={busy || !!connectionError} act={act}
+    importModel={importModel}
     error={connectionError ? `会话连接中断 · ${connectionError}` : actionError}/>;
 }
 

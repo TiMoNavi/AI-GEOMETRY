@@ -1,4 +1,4 @@
-"""Best-first distance bounds for a point and the union of a v1 scene's solid cubes."""
+"""Distance bounds to known occupancy in cube worlds and voxelized models."""
 
 from dataclasses import dataclass
 from fractions import Fraction
@@ -7,7 +7,8 @@ from itertools import count
 import math
 
 from .queries import cube_bounds, distance_interval, precision_options, query_point
-from .world import validate_world
+from .importers import iter_asset_voxels
+from .world import WorldError, validate_world
 
 
 @dataclass
@@ -21,8 +22,8 @@ class _Node:
 def _build(items):
     if len(items) == 1:
         return _Node(items[0][1], items[0])
-    lower = tuple(min(bounds[0][i] for _, bounds in items) for i in range(3))
-    upper = tuple(max(bounds[1][i] for _, bounds in items) for i in range(3))
+    lower = tuple(min(item[1][0][i] for item in items) for i in range(3))
+    upper = tuple(max(item[1][1][i] for item in items) for i in range(3))
     axis = max(range(3), key=lambda i: upper[i] - lower[i])
     # Equal-size cubes have the same centre ordering as their lower corners.
     items.sort(key=lambda item: (item[1][0][axis], item[0]))
@@ -43,7 +44,7 @@ def _width(low, high):
     return math.nextafter(width, math.inf) if Fraction(width) < exact else width
 
 
-def query_scene_distance(world, point_m, query_options=None):
+def query_scene_distance(world, point_m, query_options=None, *, geometry_assets=None):
     """Measure nonnegative distance to occupied volume; inside and touching give zero.
 
     The build uses only geometric bounds and is independent of the query point.
@@ -51,30 +52,59 @@ def query_scene_distance(world, point_m, query_options=None):
     including the root. A split evaluates both children together.
     """
     validate_world(world)
-    epsilon, budget, source = precision_options(query_options)
+    geometry_assets = geometry_assets or {}
+    has_voxels = any(entity.get("geometry_ref") for entity in world["entities"])
+    epsilon, budget, source = precision_options(query_options, has_voxels=has_voxels)
     point = query_point(point_m)
     size = Fraction(world["cell_size_m"])
     items = []
     containing = []
     for entity in world["entities"]:
+        if entity.get("geometry_ref"):
+            asset_ref = entity["geometry_ref"]
+            asset = geometry_assets.get(asset_ref)
+            if asset is None:
+                raise WorldError(f"missing geometry asset: {asset_ref}")
+            for part_id, state, corner, width, depth, morton in iter_asset_voxels(
+                    asset, include_address=True):
+                lower = tuple(Fraction(entity["translation_m"][axis]) + Fraction(corner[axis])
+                              for axis in range(3))
+                bounds = (lower, tuple(value + Fraction(width) for value in lower))
+                cell = {"part_id": part_id, "state": state, "depth": depth, "morton": morton,
+                        "corner_m": [float(value) for value in lower], "cell_size_m": width}
+                candidate = (entity["id"], bounds, cell)
+                items.append(candidate)
+                if all(low <= coordinate <= high for coordinate, low, high in zip(point, *bounds)):
+                    containing.append(candidate)
+            continue
         bounds = cube_bounds(size, entity)
-        items.append((entity["id"], bounds))
+        candidate = (entity["id"], bounds, None)
+        items.append(candidate)
         if all(low <= coordinate <= high for coordinate, low, high in zip(point, *bounds)):
-            containing.append(entity["id"])
+            containing.append(candidate)
     evidence = {"source": source, "method": "point_location_then_best_first_aabb", "point_m": list(point_m),
-                "preprocessing_entities": len(items), "preprocessing_nodes": 0,
+                "preprocessing_entities": len(world["entities"]), "preprocessing_nodes": 0,
                 "point_location_tests": len(items),
                 "witness_entity_id": None, "witness_point_m": None}
-    result = {"world_version": world["version"], "metric": "point_to_solid_union_distance", "unit": "m",
+    open_mesh_present = any(
+        not part["closed_mesh"]
+        for entity in world["entities"] if entity.get("geometry_ref")
+        for part in geometry_assets[entity["geometry_ref"]]["parts"]
+    )
+    result = {"world_version": world["version"],
+              "metric": "point_to_occupied_union_distance" if has_voxels else "point_to_solid_union_distance",
+              "unit": "m",
               "source_policy": source,
+              "source_volume_classification": "unknown_if_open_mesh" if open_mesh_present else "solid_for_closed_meshes",
               "query_options": {"epsilon_m": epsilon, "max_cells": budget, "source_policy": source},
               "interval_m": None, "interval_width_m": None, "met_tolerance": False, "visited_nodes": 0,
               "verdict": "empty", "stop_reason": "empty_world", "evidence": evidence}
     if not items:
         return result
     if containing:
-        witness = min(containing)
-        evidence.update(witness_entity_id=witness, witness_point_m=[float(value) for value in point])
+        witness = min(containing, key=lambda item: item[0])
+        evidence.update(witness_entity_id=witness[0], witness_point_m=[float(value) for value in point],
+                        witness_cell=witness[2])
         result.update(interval_m=[0, 0], interval_width_m=0, met_tolerance=True,
                       verdict="inside_or_surface", stop_reason="exact_geometry")
         return result
@@ -85,7 +115,7 @@ def query_scene_distance(world, point_m, query_options=None):
     evidence["preprocessing_nodes"] = max(0, 2 * len(items) - 1)
     serials = count()
     root_lower, _ = _nearest(point, root.bounds)
-    witness, witness_bounds = root.representative
+    witness, witness_bounds, witness_cell = root.representative
     best, witness_point = _nearest(point, witness_bounds)
     frontier = [(root_lower, next(serials), root)]
     visited = 1
@@ -108,10 +138,10 @@ def query_scene_distance(world, point_m, query_options=None):
         _, _, node = heapq.heappop(frontier)
         for child in node.children:
             visited += 1
-            entity_id, entity_bounds = child.representative
+            entity_id, entity_bounds, cell = child.representative
             upper, candidate = _nearest(point, entity_bounds)
             if upper < best or (upper == best and entity_id < witness):
-                best, witness, witness_point = upper, entity_id, candidate
+                best, witness, witness_point, witness_cell = upper, entity_id, candidate, cell
             if child.children:
                 bound, _ = _nearest(point, child.bounds)
                 if bound < best:
@@ -122,7 +152,8 @@ def query_scene_distance(world, point_m, query_options=None):
     if stop == "exact_geometry" and width > epsilon:
         stop = "float_output_precision"
     verdict = "inside_or_surface" if best == 0 else "outside" if lower > 0 else "undetermined"
-    evidence.update(witness_entity_id=witness, witness_point_m=[float(coord) for coord in witness_point])
+    evidence.update(witness_entity_id=witness, witness_point_m=[float(coord) for coord in witness_point],
+                    witness_cell=witness_cell)
     result.update(interval_m=[low, high], interval_width_m=width, verdict=verdict, visited_nodes=visited,
                   met_tolerance=width <= epsilon, stop_reason=stop)
     return result

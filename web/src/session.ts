@@ -26,7 +26,7 @@ export interface Summary {
 }
 
 type HistoryAction = "history_undo" | "history_redo" | "history_switch";
-export type ToolAction = HistoryAction | "generate_stack" | "select_top" | "translate";
+export type ToolAction = HistoryAction | "generate_stack" | "select_top" | "translate" | "select_ids";
 type ToolArgs = Record<string, unknown>;
 interface ToolReply<Result> {
   status: string;
@@ -45,7 +45,7 @@ interface Envelope {
   source_message?: string;
 }
 
-async function callTool<Result = unknown>(tool: string, args: ToolArgs, envelope: Envelope = {}) {
+async function callTool<Result = unknown>(tool: string, args: ToolArgs, envelope: Envelope = {}, timeoutMs = 10000) {
   const body = JSON.stringify({ tool, args, ...envelope });
   let canRetry = envelope.call_id !== undefined;
   for (;;) {
@@ -54,7 +54,7 @@ async function callTool<Result = unknown>(tool: string, args: ToolArgs, envelope
     try {
       response = await fetch("/api/tools/call", {
         method: "POST",
-        signal: AbortSignal.timeout(10000),
+        signal: AbortSignal.timeout(timeoutMs),
         headers: { "Content-Type": "application/json" },
         body,
       });
@@ -113,7 +113,9 @@ export interface SceneDistanceResult {
   branch: string;
   step: number;
   world_version: number;
-  metric: "point_to_solid_union_distance";
+  metric: string;
+  source_policy: "exact_v1_cube" | "voxel_only";
+  source_volume_classification: "unknown_if_open_mesh" | "solid_for_closed_meshes";
   interval_m: [number, number] | null;
   interval_width_m: number | null;
   verdict: "inside_or_surface" | "outside" | "undetermined" | "empty";
@@ -154,10 +156,13 @@ export async function querySceneDistance(
   pointMeters: number[],
   epsilonMeters: number,
   maxCells: number,
+  sourcePolicy?: "exact_v1_cube" | "voxel_only",
 ) {
+  const queryOptions: Record<string, unknown> = { epsilon_m: epsilonMeters, max_cells: maxCells };
+  if (sourcePolicy) queryOptions.source_policy = sourcePolicy;
   const { result } = await callTool<SceneDistanceResult>("query_scene_distance", {
     branch, step, point_m: pointMeters,
-    query_options: { epsilon_m: epsilonMeters, max_cells: maxCells, source_policy: "exact_v1_cube" },
+    query_options: queryOptions,
   }, { session_id: sessionId, branch, tool_version: 1 });
   return result;
 }
@@ -280,5 +285,43 @@ export function useSession() {
       setBusy(false);
     }
   }
-  return { snapshot, connectionError, actionError, busy, act };
+
+  async function importModel(sourcePath: string, voxelSize: number, partIds: string[], entityId: string) {
+    if (writing.current || !snapshot) return;
+    writing.current = true;
+    ++request.current;
+    setBusy(true);
+    setActionError("");
+    let assetImported = false;
+    try {
+      const current = snapshot.state;
+      const imported = await callTool<{
+        asset_ref: string;
+      }>("import_model", {
+        source_path: sourcePath,
+        voxel_size_m: voxelSize,
+        ...(partIds.length ? { part_ids: partIds } : {}),
+      }, { tool_version: 1, call_id: crypto.randomUUID(), branch: current.branch,
+        session_id: current.session_id, expected_revision: current.revision,
+        source_message: `导入 GLB ${sourcePath}` }, 300000);
+      assetImported = true;
+      await callTool("instantiate_geometry_asset", {
+        base_version: imported.state.world_version,
+        asset_ref: imported.result.asset_ref,
+        entity_id: entityId,
+        translation_m: [0, 0, 0],
+      }, { tool_version: 1, call_id: crypto.randomUUID(), branch: current.branch,
+        session_id: current.session_id, expected_revision: imported.state.revision,
+        source_message: `将 GLB ${sourcePath} 实例化到场景` });
+    } catch (error) {
+      setActionError(assetImported
+        ? `模型资产已导入，但加入场景失败：${message(error)}`
+        : message(error));
+    } finally {
+      await refresh();
+      writing.current = false;
+      setBusy(false);
+    }
+  }
+  return { snapshot, connectionError, actionError, busy, act, importModel };
 }

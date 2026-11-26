@@ -68,6 +68,24 @@ test("zoom and pan refine only intersecting branches of the same cached tree", (
   assert.ok(panned.every(proxy => proxy.corner.every(value => value >= 1.5)));
 });
 
+test("display aggregation keeps imported parts and voxel pitches separate from legacy cubes", () => {
+  const legacy = grid(2);
+  const imported = grid(2).map((cube, index) => ({
+    ...cube,
+    id: JSON.stringify(["model-a", "part-a", 0, index]),
+    entityId: "model-a",
+    partId: "part-a",
+    size: 0.125,
+    corner: cube.corner.map(value => value / 2) as [number, number, number],
+  }));
+  const tree = buildDisplayTree([...legacy, ...imported], 0.25);
+  const coarse = visibleProxies(tree, 1, () => true);
+  assert.equal(coarse.length, 2);
+  assert.deepEqual(coarse.map(proxy => [proxy.model, proxy.ids.length, proxy.leafSize]).sort(),
+    [[false, 8, 0.25], [true, 8, 0.125]]);
+  assert.equal(visibleProxies(tree, 0, () => true).length, 16);
+});
+
 test("proxy picking resolves the actual nearest entity on its hit surface", () => {
   const cubes = grid(2);
   const positions = new Map(cubes.map(cube => [cube.id, cube.corner]));

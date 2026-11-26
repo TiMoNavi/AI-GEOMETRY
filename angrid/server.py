@@ -137,6 +137,15 @@ def serve(record_path, port, watch_stdin=False, db_path=None):
         db_path = os.environ.get("ANGRID_DB") or (
             str(record_path) + ".angrid.sqlite3" if record_path else ".angrid/workbench.sqlite3")
     record = (lambda: read_json(record_path)) if record_path else None
+    if os.name == "nt" and watch_stdin:
+        # Windows native extensions can block on CRT stdio initialization if the
+        # parent-pipe watcher is already reading stdin. Load them on the main thread.
+        from .importers import prepare_importer_runtime
+        from .world import WorldError
+        try:
+            prepare_importer_runtime()
+        except WorldError as exc:
+            print(str(exc), file=sys.stderr)
     with create_server(record, port, db_path=db_path) as server:
         if watch_stdin:
             # The parent's pipe closes even if the Vite process exits abruptly.

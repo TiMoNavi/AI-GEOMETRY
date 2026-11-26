@@ -70,7 +70,7 @@ def _draw_face(vertices, depth_dx, depth_dy, face_id, width, height, depths, fac
                 faces[index] = face_id
 
 
-def _render(cubes, size, origin, view, width, height):
+def _render(cubes, origin, view, width, height, empty_cell_size):
     near = _TOWARDS_CAMERA[view]
     nominal_up = (0, 1, 0) if view in ("top", "bottom") else (0, 0, 1)
     right = _cross(nominal_up, near)
@@ -78,17 +78,20 @@ def _render(cubes, size, origin, view, width, height):
     right = tuple(value / norm for value in right)
     up = _cross(near, right)
 
-    # Project cube centres and expand by the support radius of *one cube* on each axis.
+    # Project cube centres and expand by each cell's support radius on each axis.
     # A cube hidden behind another along the viewing ray does not change the image scale.
     basis = (right, up, near)
     projected = [tuple(_dot(corner, axis) + size * (sum(axis) / 2) for axis in basis)
-                 for corner, _ in cubes]
+                 for corner, _, size in cubes]
     midpoint, span = [], []
     for axis_index, axis in enumerate(basis):
-        values = [p[axis_index] for p in projected] or [0.0]
-        low, high = min(values), max(values)
+        half_width = sum(map(abs, axis)) * 0.5
+        low = min((p[axis_index] - size * half_width for p, (_, _, size) in zip(projected, cubes)),
+                  default=-empty_cell_size * half_width)
+        high = max((p[axis_index] + size * half_width for p, (_, _, size) in zip(projected, cubes)),
+                   default=empty_cell_size * half_width)
         midpoint.append(low * 0.5 + high * 0.5)
-        span.append(high - low + size * sum(map(abs, axis)))
+        span.append(high - low)
     scale = max(span[0] / (width * 0.9), span[1] / (height * 0.9))
     center = [origin[i] + sum(midpoint[j] * axis[i] for j, axis in enumerate(basis)) for i in range(3)]
     if not (0 < scale < math.inf and all(map(math.isfinite, center))):
@@ -96,9 +99,8 @@ def _render(cubes, size, origin, view, width, height):
     camera = {"projection": "orthographic", "view_direction": [-value for value in near],
               "up": list(up), "right": list(right), "center_m": center, "meters_per_pixel": scale}
 
-    # The same eight relative offsets apply to every cube in this projection.
+    # The eight relative offsets depend on each voxel's stored width.
     signs = list(product((-1, 1), repeat=3))
-    offsets = [tuple((_dot(sign, axis) / 2) * size for axis in basis) for sign in signs]
     visible = []
     for axis, towards in enumerate(near):
         if towards:
@@ -109,7 +111,10 @@ def _render(cubes, size, origin, view, width, height):
     faces = array("I", [0]) * (width * height)
     depths = array("d", [-math.inf]) * (width * height)
     colors = bytearray([0])
-    for (_, selected), (cx, cy, cz) in zip(cubes, projected):
+    offsets_by_size = {size: [tuple((_dot(sign, axis) / 2) * size for axis in basis) for sign in signs]
+                       for size in {cube[2] for cube in cubes}}
+    for (_, selected, size), (cx, cy, cz) in zip(cubes, projected):
+        offsets = offsets_by_size[size]
         vertices = [(width / 2 + ((cx - midpoint[0]) + dx) / scale,
                      height / 2 - ((cy - midpoint[1]) + dy) / scale,
                      (cz - midpoint[2]) + dz) for dx, dy, dz in offsets]
@@ -129,7 +134,8 @@ def _render(cubes, size, origin, view, width, height):
             "data": b64encode(_png(width, height, pixels)).decode("ascii"), "camera": camera}
 
 
-def render_views(world, selection, views, width=DEFAULT_IMAGE_SIZE, height=DEFAULT_IMAGE_SIZE):
+def render_views(world, selection, views, width=DEFAULT_IMAGE_SIZE, height=DEFAULT_IMAGE_SIZE, *,
+                 geometry_assets=None):
     """Return images in request order. The world point center_m maps to (width/2, height/2)
     from the image's top left, with pixel (i, j) sampled at (i + 0.5, j + 0.5).
     """
@@ -141,10 +147,27 @@ def render_views(world, selection, views, width=DEFAULT_IMAGE_SIZE, height=DEFAU
             or len(set(views)) != len(views)):
         raise WorldError("views must contain one or more distinct supported view names")
 
+    from .importers import iter_asset_voxels
+
     selected = set(selection)
-    # Stable ID order breaks ties for coincident faces. Rebase before projecting metre coordinates.
-    corners = [(cell_corner_m(world, entity), entity["id"] in selected)
-               for entity in sorted(world["entities"], key=lambda item: item["id"])]
-    origin = corners[0][0] if corners else (0, 0, 0)
-    cubes = [(tuple(v - o for v, o in zip(corner, origin)), marked) for corner, marked in corners]
-    return [_render(cubes, world["cell_size_m"], origin, view, width, height) for view in views]
+    geometry_assets = geometry_assets or {}
+    cubes = []
+    for entity in sorted(world["entities"], key=lambda item: item["id"]):
+        if entity.get("geometry_ref"):
+            asset = geometry_assets.get(entity["geometry_ref"])
+            if asset is None:
+                raise WorldError(f"missing geometry asset: {entity['geometry_ref']}")
+            for _, _state, corner, size in iter_asset_voxels(asset):
+                translated = tuple(corner[axis] + entity["translation_m"][axis] for axis in range(3))
+                cubes.append((translated, entity["id"] in selected, size))
+        else:
+            cubes.append((cell_corner_m(world, entity), entity["id"] in selected, world["cell_size_m"]))
+    if cubes:
+        minimum = tuple(min(corner[axis] for corner, _, _ in cubes) for axis in range(3))
+        maximum = tuple(max(corner[axis] + size for corner, _, size in cubes) for axis in range(3))
+        origin = tuple(low * 0.5 + high * 0.5 for low, high in zip(minimum, maximum))
+    else:
+        origin = (0, 0, 0)
+    rebased = [(tuple(value - base for value, base in zip(corner, origin)), marked, size)
+               for corner, marked, size in cubes]
+    return [_render(rebased, origin, view, width, height, world["cell_size_m"]) for view in views]

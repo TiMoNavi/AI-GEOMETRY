@@ -1,6 +1,8 @@
 """SQLite storage for branch-local steps, shared history prefixes and replay checkpoints."""
 
 from contextlib import contextmanager
+from base64 import b64decode, b64encode
+from hashlib import sha256
 import json
 import sqlite3
 
@@ -33,11 +35,20 @@ CREATE TABLE attempts (branch TEXT NOT NULL REFERENCES branches(name), body TEXT
 CREATE INDEX branch_attempts ON attempts(branch);
 CREATE TABLE receipts (id TEXT PRIMARY KEY, request TEXT NOT NULL, response TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS geometry_blobs (id TEXT PRIMARY KEY, body BLOB NOT NULL);
 """
 
 
 def _dump(value):
     return json.dumps(value, separators=(",", ":"), allow_nan=False)
+
+
+def _record_geometry(record):
+    yield from record["initial_world"]["entities"]
+    for step in record["steps"]:
+        for change in step["changes"]:
+            # Every predecessor already appears in the initial state or an earlier delta.
+            yield change["after"]
 
 
 class BranchStore:
@@ -67,6 +78,7 @@ class BranchStore:
                     raise WorldError("unsupported AnGrid database format")
                 else:
                     self.db.execute("CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
+                    self.db.execute("CREATE TABLE IF NOT EXISTS geometry_blobs (id TEXT PRIMARY KEY, body BLOB NOT NULL)")
         except BaseException as exc:
             self.db.close()
             if isinstance(exc, sqlite3.DatabaseError):
@@ -192,13 +204,25 @@ class BranchStore:
         return cursor.rowcount == 1
 
     def get_asset(self, asset_ref):
+        if not isinstance(asset_ref, str) or not asset_ref:
+            raise WorldError("asset_ref must be a non-empty string")
         row = self.db.execute("SELECT manifest FROM assets WHERE id=?", (asset_ref,)).fetchone()
         if row is None:
             raise WorldError(f"unknown asset_ref: {asset_ref}")
         return json.loads(row[0])
 
+    def put_geometry_blob(self, blob_ref, body):
+        self.db.execute("INSERT OR IGNORE INTO geometry_blobs VALUES (?,?)", (blob_ref, sqlite3.Binary(body)))
+
+    def get_geometry_blob(self, blob_ref):
+        row = self.db.execute("SELECT body FROM geometry_blobs WHERE id=?", (blob_ref,)).fetchone()
+        if row is None:
+            raise WorldError(f"unknown geometry source blob: {blob_ref}")
+        return bytes(row[0])
+
     def import_record(self, record):
         from .history import _apply_step
+        from .importers import validate_voxel_asset
 
         if type(record.get("record_format")) is not int or record["record_format"] != 1:
             raise WorldError("unsupported record format")
@@ -207,9 +231,34 @@ class BranchStore:
             raise WorldError("expected a branch name")
         if not isinstance(record.get("attempts", []), list):
             raise WorldError("attempts must be an array")
+        geometry_assets = record.get("geometry_assets", {})
+        geometry_blobs = record.get("geometry_blobs", {})
+        if not isinstance(geometry_assets, dict) or not isinstance(geometry_blobs, dict):
+            raise WorldError("geometry_assets and geometry_blobs must be objects")
+        for asset_ref, manifest in geometry_assets.items():
+            validate_voxel_asset(manifest)
+            if manifest["asset_ref"] != asset_ref:
+                raise WorldError(f"geometry asset key differs from its reference: {asset_ref}")
+        for blob_ref, encoded in geometry_blobs.items():
+            if not isinstance(blob_ref, str) or not isinstance(encoded, str):
+                raise WorldError("geometry blob keys and values must be strings")
+            try:
+                body = b64decode(encoded, validate=True)
+            except (ValueError, TypeError) as exc:
+                raise WorldError(f"invalid base64 geometry blob: {blob_ref}") from exc
+            if blob_ref != "sha256:" + sha256(body).hexdigest():
+                raise WorldError(f"geometry blob digest does not match: {blob_ref}")
+            self.put_geometry_blob(blob_ref, body)
+        for asset_ref, manifest in geometry_assets.items():
+            source_ref = manifest.get("source_blob_ref")
+            if (not isinstance(source_ref, str) or source_ref not in geometry_blobs
+                    or source_ref != "sha256:" + str(manifest.get("source", {}).get("sha256"))):
+                raise WorldError(f"missing source blob for geometry asset: {asset_ref}")
+            self.put_asset(asset_ref, manifest)
         world, selection = record.get("initial_world"), []
         validate_world(world)
-        meta = {key: value for key, value in record.items() if key not in ("initial_world", "steps", "attempts")}
+        meta = {key: value for key, value in record.items()
+                if key not in ("initial_world", "steps", "attempts", "geometry_assets", "geometry_blobs")}
         if "attempts" in record:
             meta["attempts"] = []
         self.db.execute("INSERT INTO branches VALUES (?,NULL,0,0,0,?)", (branch, _dump(meta)))
@@ -220,6 +269,13 @@ class BranchStore:
                 self.append(branch, step, world, selection)
             except (WorldError, KeyError, TypeError) as exc:
                 raise WorldError(f"step {i}: {exc}") from exc
+        for entity in _record_geometry(record):
+            reference = entity.get("geometry_ref")
+            if reference:
+                if reference not in geometry_assets:
+                    raise WorldError(f"missing geometry asset in archive: {reference}")
+                if entity["local_bounds_m"] != geometry_assets[reference].get("voxel_bounds_m"):
+                    raise WorldError(f"{entity['id']}: bounds differ from the referenced asset")
         for attempt in record.get("attempts", []):
             self.add_attempt(branch, attempt)
 
@@ -232,4 +288,16 @@ class BranchStore:
             "SELECT body FROM attempts WHERE branch=? ORDER BY rowid", (branch,))]
         if attempts:
             record["attempts"] = attempts
+        references = {entity["geometry_ref"] for entity in _record_geometry(record) if entity.get("geometry_ref")}
+        if references:
+            assets = {}
+            blobs = {}
+            for reference in sorted(references):
+                manifest = self.get_asset(reference)
+                assets[reference] = manifest
+                source_ref = manifest.get("source_blob_ref")
+                if source_ref and source_ref not in blobs:
+                    blobs[source_ref] = b64encode(self.get_geometry_blob(source_ref)).decode("ascii")
+            record["geometry_assets"] = assets
+            record["geometry_blobs"] = blobs
         return record
