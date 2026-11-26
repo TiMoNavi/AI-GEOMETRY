@@ -2,7 +2,9 @@
 
 import json
 import math
+import os
 import re
+import sqlite3
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -94,25 +96,48 @@ class ToolHandler(BaseHTTPRequestHandler):
         if "tool_version" in request and (type(request["tool_version"]) is not int or request["tool_version"] < 1):
             self.fail(400, "tool_version must be a positive integer")
             return
-        self.reply(200, self.server.session.invoke(**request))
+        try:
+            response = self.server.session.invoke(**request)
+        except sqlite3.DatabaseError as exc:
+            self.reply(500, {"status": "failed", "error_code": "storage_error", "error": str(exc)})
+            return
+        self.reply(200, response)
 
     def log_request(self, code="-", size="-"):
         if code != 200:
             super().log_request(code, size)
 
 
-def create_server(record=None, port=0):
-    session = Session.from_record(read_json(DEMO) if record is None else record)
-    server = ThreadingHTTPServer(("127.0.0.1", port), ToolHandler)
-    server.session = session
+class SessionServer(ThreadingHTTPServer):
+    daemon_threads = False
+
+    def server_close(self):
+        super().server_close()
+        if hasattr(self, "session"):
+            self.session.close()
+
+
+def create_server(record=None, port=0, *, db_path=None):
+    server = SessionServer(("127.0.0.1", port), ToolHandler)
+    try:
+        if db_path is not None and str(db_path) != ":memory:":
+            Path(db_path).parent.mkdir(parents=True, exist_ok=True)
+        seed = (lambda: read_json(DEMO)) if record is None else record
+        server.session = Session.from_record(seed, db_path=db_path)
+    except BaseException:
+        server.server_close()
+        raise
     return server
 
 
-def serve(record_path, port, watch_stdin=False):
+def serve(record_path, port, watch_stdin=False, db_path=None):
     if not 0 <= port <= 65535:
         raise ValueError("port must be between 0 and 65535")
-    record = read_json(record_path) if record_path else None
-    with create_server(record, port) as server:
+    if db_path is None:
+        db_path = os.environ.get("ANGRID_DB") or (
+            str(record_path) + ".angrid.sqlite3" if record_path else ".angrid/workbench.sqlite3")
+    record = (lambda: read_json(record_path)) if record_path else None
+    with create_server(record, port, db_path=db_path) as server:
         if watch_stdin:
             # The parent's pipe closes even if the Vite process exits abruptly.
             def watch_parent():

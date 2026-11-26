@@ -1,10 +1,12 @@
 """Check that an actual MCP client shares the HTTP workbench's editing position."""
 
 import asyncio
+import base64
 from contextlib import asynccontextmanager
 from importlib.util import find_spec
 import json
 from pathlib import Path
+import struct
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -52,6 +54,55 @@ class MCPAcceptance(unittest.TestCase):
 
     def test_stdio_and_http_share_one_session(self):
         asyncio.run(self.exercise(self.start_server()))
+
+    def test_capture_returns_native_images_for_shared_editing_position(self):
+        asyncio.run(self.compare_captures(self.start_server()))
+
+    async def compare_captures(self, url):
+        args = {"views": ["front", "isometric"], "width": 192, "height": 128}
+        async with mcp_client(url) as client:
+            async def capture():
+                before = call_http(url, "history_read", {"include_record": True})
+                http = call_http(url, "capture_view", args)
+                reply = await client.call_tool("capture_view", args)
+                self.assertFalse(reply.isError)
+                self.assertEqual(reply.structuredContent["state"], before["state"])
+                result = reply.structuredContent["result"]
+                self.assertEqual((result["branch"], result["step"], result["world_version"]),
+                                 ("main", before["state"]["head"], before["state"]["world_version"]))
+                self.assertEqual([block.type for block in reply.content], ["image", "image", "text"])
+                self.assertEqual([image["view"] for image in result["images"]], args["views"])
+                pictures = []
+                for i, meta in enumerate(result["images"]):
+                    block = reply.content[i]
+                    self.assertEqual(block.mimeType, "image/png")
+                    raw = http["result"]["images"][i]
+                    expected = {key: value for key, value in raw.items() if key != "data"}
+                    self.assertEqual(meta, {**expected, "content_index": i})
+                    self.assertEqual((meta["width"], meta["height"]), (192, 128))
+                    self.assertTrue(meta["camera"])
+                    self.assertNotIn(block.data, reply.content[-1].text)
+                    picture = base64.b64decode(block.data, validate=True)
+                    self.assertEqual(picture, base64.b64decode(raw["data"], validate=True))
+                    self.assertEqual(picture[:8], bytes.fromhex("89504e470d0a1a0a"))
+                    self.assertEqual(picture[12:16], b"IHDR")
+                    self.assertEqual(struct.unpack(">II", picture[16:24]), (192, 128))
+                    pictures.append(picture)
+                self.assertNotEqual(pictures[0], pictures[1])
+                self.assertEqual(call_http(url, "history_read", {"include_record": True}), before)
+                return pictures
+
+            moved = await capture()
+            undo = await client.call_tool("history_undo", {"expected_revision": 0})
+            self.assertFalse(undo.isError)
+            self.assertNotEqual((await capture())[0], moved[0])
+            redo = await client.call_tool("history_redo", {"expected_revision": 1})
+            self.assertFalse(redo.isError)
+            self.assertEqual(await capture(), moved)
+            bad_view = await client.call_tool("capture_view", {"views": ["unknown"]})
+            self.assertTrue(bad_view.isError)
+            self.assertEqual([block.type for block in bad_view.content], ["text"])
+            self.assertEqual(bad_view.structuredContent["status"], "failed")
 
     async def exercise(self, url):
         async with mcp_client(url) as client:

@@ -96,17 +96,21 @@ function equalEntity(a: Entity, b: Entity): boolean {
     equalList(a.local_cell, b.local_cell) && equalList(a.translation_m, b.translation_m);
 }
 
+function worldCorner(e: Entity, size: number): Vec3 {
+  const corner = e.local_cell.map((v, i) => v * size + e.translation_m[i]) as Vec3;
+  check(corner.every(Number.isFinite), "世界坐标溢出");
+  return corner;
+}
+
 function snapshot(entities: Map<string, Entity>, size: number, version: number, selection: string[]): Frame {
   const selected = new Set(selection);
   const cubes: Cube[] = Array.from(entities.values(), e => {
-    const corner = e.local_cell.map((v, i) => v * size + e.translation_m[i]) as Vec3;
-    check(corner.every(Number.isFinite), "世界坐标溢出");
-    return { id: e.id, corner, selected: selected.has(e.id) };
+    return { id: e.id, corner: worldCorner(e, size), selected: selected.has(e.id) };
   });
   return { version, cubes, selection };
 }
 
-function loadStep(raw: unknown, index: number, previous: Frame, entities: Map<string, Entity>): ReplayStep {
+function loadStep(raw: unknown, index: number, previous: Pick<Frame, "version" | "selection">, entities: Map<string, Entity>): ReplayStep {
   const s = object(raw);
   const parent = index === 1 ? null : index - 1;
   check(s.step === index && s.parent_step === parent, "步骤编号或父步骤不一致");
@@ -148,10 +152,9 @@ function loadStep(raw: unknown, index: number, previous: Frame, entities: Map<st
     animated: tool === "translate" && changes.some(c => c.before !== null) };
 }
 
-export function loadTimeline(raw: unknown): Timeline {
-  const record = object(raw);
-  const w = object(record.initial_world);
-  check(record.record_format === 1 && w.format_version === 1, "不支持的存档版本");
+function loadWorld(raw: unknown) {
+  const w = object(raw);
+  check(w.format_version === 1, "不支持的存档版本");
   check(w.unit === "m" && w.up_axis === "Z", "存档需要米制、Z 轴向上");
   const cellSize = w.cell_size_m;
   check(typeof cellSize === "number" && Number.isFinite(cellSize) && cellSize > 0, "格宽无效");
@@ -163,6 +166,48 @@ export function loadTimeline(raw: unknown): Timeline {
     check(!entities.has(initial.id), "初始世界含重复实体 ID");
     entities.set(initial.id, initial);
   }
+  return { cellSize, entities, initialVersion };
+}
+
+export interface StepView {
+  branch: string;
+  step: number;
+  entry: ReplayStep | null;
+  frame: Frame;
+  cellSize: number;
+}
+
+export function loadStepView(raw: unknown): StepView {
+  const result = object(raw);
+  const branch = text(result.branch);
+  const step = integer(result.step);
+  const { cellSize, entities, initialVersion: version } = loadWorld(result.world);
+  const selection = ids(result.selection);
+  check(result.world_version === version && selection.every(id => entities.has(id)), "步骤快照不一致");
+  const frame = snapshot(entities, cellSize, version, selection);
+  if (step === 0) {
+    check(result.entry === null, "初始状态含有调用记录");
+    return { branch, step, frame, cellSize, entry: null };
+  }
+  const entry = object(result.entry);
+  check(entry.version_after === version && equalList(ids(entry.selection_after), selection), "记录结果与快照不一致");
+  // Restore only the changed entities to validate this single delta against its recorded result.
+  for (const value of array(entry.changes)) {
+    const change = object(value);
+    const after = entity(change.after);
+    const found = entities.get(after.id);
+    check(found && equalEntity(after, found), "实体结果与快照不一致");
+    if (change.before === null) entities.delete(after.id);
+    else entities.set(after.id, entity(change.before));
+  }
+  const parsed = loadStep(entry, step, { version: integer(entry.version_before), selection: ids(entry.selection_before) }, entities);
+  return { branch, step, frame, cellSize, entry: parsed };
+}
+
+export function loadTimeline(raw: unknown): Timeline {
+  const record = object(raw);
+  check(record.record_format === 1, "不支持的存档版本");
+  const { cellSize, initialVersion, entities } = loadWorld(record.initial_world);
   const frames = [snapshot(entities, cellSize, initialVersion, [])];
   const steps = array(record.steps).map((rawStep, i) => {
     try {
@@ -179,14 +224,20 @@ export function loadTimeline(raw: unknown): Timeline {
 export function previewFrame(timeline: Timeline, step: number, progress = 1): { cubes: Cube[]; ghosts: Vec3[] } {
   const frame = timeline.frames[step];
   check(frame && Number.isInteger(step) && Number.isFinite(progress), "播放位置无效");
-  if (step === 0 || !timeline.steps[step - 1].animated) return { cubes: frame.cubes, ghosts: [] };
+  return previewStep(frame, timeline.steps[step - 1], timeline.cellSize, progress);
+}
+
+export function previewStep(frame: Frame, entry: ReplayStep | null | undefined, size: number, progress: number) {
+  if (!entry?.animated) return { cubes: frame.cubes, ghosts: [] };
   const t = Math.min(1, Math.max(0, progress));
-  const original = new Map(timeline.frames[step - 1].cubes.map(c => [c.id, c.corner]));
-  const moved = new Set(timeline.steps[step - 1].changes.map(c => c.after.id));
+  const original = new Map<string, Vec3>();
+  for (const change of entry.changes) {
+    if (change.before) original.set(change.after.id, worldCorner(change.before, size));
+  }
   const ghosts: Vec3[] = [];
   const cubes = frame.cubes.map(cube => {
     const start = original.get(cube.id);
-    if (!start || !moved.has(cube.id)) return cube;
+    if (!start) return cube;
     if (t > 0) ghosts.push(start);
     if (t === 1) return cube;
     const corner = start.map((v, i) => v + (cube.corner[i] - v) * t) as Vec3;

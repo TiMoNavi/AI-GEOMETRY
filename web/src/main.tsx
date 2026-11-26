@@ -4,8 +4,9 @@ import { ArrowUpFromLine, Axis3d, Box, Boxes, Check, ChevronLeft, ChevronRight,
   Code2, Cuboid, GitBranch, History, Layers3, ListVideo, MessageSquare,
   MousePointer2, Pause, Play, Redo2, RotateCcw, Scan, Undo2, UserRound, X } from "lucide-react";
 import Scene from "./Scene";
-import { previewFrame, type Frame, type ReplayStep } from "./replay";
-import { useSession, type ToolAction, type Snapshot } from "./session";
+import ViewCapture from "./ViewCapture";
+import { previewStep, type Frame } from "./replay";
+import { pageSize, useHistoryView, useSession, type Summary, type ToolAction, type Snapshot } from "./session";
 import "./style.css";
 
 const durationMs = 2000;
@@ -15,18 +16,12 @@ const descriptions = {
   select_ids: { title: "按 ID 选中", icon: Scan },
   translate: { title: "移动方块", icon: ArrowUpFromLine },
 };
-function describe(s: ReplayStep, previous?: ReplayStep) {
-  if (s.tool === "translate" && previous?.tool === "select_top" && previous.status === "ok" &&
-      s.hit_ids.length === previous.hit_ids.length && s.hit_ids.every((id, i) => id === previous.hit_ids[i])) {
-    return { title: "移动顶层", icon: ArrowUpFromLine };
-  }
+function describe(s: { tool: string }) {
   return descriptions[s.tool as keyof typeof descriptions] ?? { title: s.tool, icon: Code2 };
 }
-function detail(s: ReplayStep) {
+function detail(s: Summary) {
   if (s.status === "failed") return s.error;
-  if (s.tool === "generate_stack") return `${s.hit_ids.length} 个方块`;
-  if (s.tool === "translate" && Array.isArray(s.args.delta)) return `${s.hit_ids.length} 个方块 · (${s.args.delta.join(", ")}) m`;
-  return `${s.hit_ids.length} 个方块选中`;
+  return s.tool === "translate" || s.tool === "generate_stack" ? `${s.hit_count} 个方块` : `${s.hit_count} 个方块选中`;
 }
 type Playback = "stopped" | "single" | "sequence";
 type Drawer = "history" | "calls" | null;
@@ -69,13 +64,16 @@ function GeometryControls({ frame, busy, act }: Pick<WorkbenchProps, "busy" | "a
 
 function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
   const { state } = snapshot;
-  const [pinned, setPinned] = useState<{ step: number; snapshot: Snapshot } | null>(null);
-  // A remote edit can fork or switch branches while a user inspects an old result.
-  const viewingOtherBranch = !!pinned && pinned.snapshot.state.branch !== state.branch;
-  const viewed = viewingOtherBranch ? pinned.snapshot : snapshot;
-  const { timeline } = viewed;
-  const steps = timeline.steps;
-  const step = Math.min(pinned?.step ?? state.head, steps.length);
+  const [pinned, setPinned] = useState<{ step: number; branch: string; tip: number } | null>(null);
+  const [browsedPage, setBrowsedPage] = useState<{ branch: string; start: number } | null>(null);
+  const branch = pinned?.branch ?? state.branch;
+  const viewingOtherBranch = branch !== state.branch;
+  const tip = viewingOtherBranch && pinned ? pinned.tip : state.tip;
+  const requestedStep = pinned?.step ?? state.head;
+  const pageOf = (index: number) => Math.floor((Math.max(1, index) - 1) / pageSize) * pageSize + 1;
+  const pageStart = browsedPage?.branch === branch ? Math.min(browsedPage.start, pageOf(tip)) : pageOf(requestedStep);
+  const { view, steps, ready, error: readError } = useHistoryView(state.session_id, branch, requestedStep, tip, pageStart);
+  const step = view?.step ?? requestedStep;
   const [progress, setProgress] = useState(1);
   const [mode, setMode] = useState<Playback>("stopped");
   const [playbackRun, setPlaybackRun] = useState(0);
@@ -83,10 +81,7 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
   const [inspected, setInspected] = useState<string | null>(null);
   const progressRef = useRef(1);
   const requestId = useId();
-  const active = step > 0 ? steps[step - 1] : undefined;
-  const current = timeline.frames[step];
-  const { cubes, ghosts } = previewFrame(timeline, step, progress);
-  const picked = cubes.find(c => c.id === inspected);
+  const active = view?.entry;
 
   function seek(fraction: number) {
     progressRef.current = fraction;
@@ -95,6 +90,7 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
   function followHead() {
     setMode("stopped");
     setPinned(null);
+    setBrowsedPage(null);
     seek(1);
     setDrawer(null);
   }
@@ -104,7 +100,8 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
       return;
     }
     setMode("stopped");
-    setPinned({ step: targetStep, snapshot: viewed });
+    setPinned({ step: targetStep, branch, tip });
+    setBrowsedPage(null);
     seek(1);
     setDrawer(null);
   }
@@ -114,12 +111,12 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
   }
   function play(mode: "single" | "sequence", restart = false) {
     if (restart || progressRef.current >= 1) seek(0);
-    setPinned({ step, snapshot: viewed });
+    setPinned({ step, branch, tip });
     setMode(mode);
     setDrawer(null);
   }
   useEffect(() => {
-    if (mode === "stopped") return;
+    if (mode === "stopped" || !ready) return;
     let frame = 0;
     const startProgress = progressRef.current;
     const startTime = performance.now();
@@ -129,14 +126,15 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
       const fraction = Math.min(1, startProgress + (now - startTime) / duration);
       seek(fraction);
       if (fraction < 1) frame = requestAnimationFrame(tick);
-      else if (mode === "sequence" && step < steps.length) {
+      else if (mode === "sequence" && step < tip) {
         seek(0);
-        setPinned({ step: step + 1, snapshot: viewed });
+        setBrowsedPage(null);
+        setPinned({ step: step + 1, branch, tip });
       } else setMode("stopped");
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [step, active?.animated, viewed, mode, playbackRun]);
+  }, [step, active?.animated, branch, tip, ready, mode, playbackRun]);
   useEffect(() => {
     if (!drawer) return;
     const dismiss = (event: KeyboardEvent) => { if (event.key === "Escape") setDrawer(null); };
@@ -144,7 +142,11 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
     return () => window.removeEventListener("keydown", dismiss);
   }, [drawer]);
 
-  const { title: activeTitle, icon: ActiveIcon } = active ? describe(active, steps[step - 2]) : { title: "初始状态", icon: Cuboid };
+  if (!view) return <main><h1>AnGrid 几何工作台</h1><p role="status">{readError || "正在读取步骤…"}</p></main>;
+  const current = view.frame;
+  const { cubes, ghosts } = previewStep(current, active, view.cellSize, progress);
+  const picked = cubes.find(c => c.id === inspected);
+  const { title: activeTitle, icon: ActiveIcon } = active ? describe(active) : { title: "初始状态", icon: Cuboid };
   return <div className="app">
     <header className="topbar">
       <div className="brand"><span className="brand-mark"><Boxes size={24}/></span><strong>AnGrid</strong></div>
@@ -161,63 +163,68 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
           <button className="return-head" onClick={followHead}>返回当前步骤</button>}</div></div>
         <div className="headline-stats"><span><Box size={15}/><b>{cubes.length}</b> 个实体</span><span><Scan size={15}/><b>{current.selection.length}</b> 个选中</span></div>
       </div>
-      {error && <p className="session-error" role="alert">{error}</p>}
+      {(error || readError) && <p className="session-error" role="alert">{error || readError}</p>}
       <div className="workbench">
         {drawer && <button className="scrim" aria-label="关闭面板" onClick={() => setDrawer(null)}/>}
         <aside aria-label="操作历史" className={`sidebar history ${drawer === "history" ? "open" : ""}`}>
-          <div className="panel-heading"><History size={18}/><h2>操作历史</h2><span className="count">{steps.length}</span>
+          <div className="panel-heading"><History size={18}/><h2>操作历史</h2><span className="count">{tip}</span>
             <button className="close" aria-label="关闭操作历史" onClick={() => setDrawer(null)}><X/></button></div>
           <div className="history-actions" role="group" aria-label="更改执行位置">
             <button disabled={busy || !state.can_undo} onClick={() => moveHead("history_undo")}><Undo2 size={15}/>撤销</button>
             <button disabled={busy || !state.can_redo} onClick={() => moveHead("history_redo")}><Redo2 size={15}/>重做</button>
           </div>
+          {tip > pageSize && <nav className="history-actions" aria-label="历史分页">
+            <button disabled={pageStart <= 1} onClick={() => setBrowsedPage({ branch, start: pageStart - pageSize })}>较早一页</button>
+            <button disabled={pageStart + pageSize > tip} onClick={() => setBrowsedPage({ branch, start: pageStart + pageSize })}>较晚一页</button>
+          </nav>}
           <ol className="history-list">{steps.map(s => {
-            const { title, icon: Icon } = describe(s, steps[s.step - 2]);
+            const { title, icon: Icon } = describe(s);
             return <li key={s.step}><button className="history-row" aria-current={step === s.step ? "step" : undefined} onClick={() => choose(s.step)}>
               <span className="step-marker">{String(s.step).padStart(2, "0")}</span>
               <span className="row-body"><strong>{title}</strong><small>{s.status === "failed" && "失败 · "}{detail(s)}</small>
                 {!viewingOtherBranch && s.step === state.head && <small className="head-marker">执行位置</small>}
                 {!viewingOtherBranch && s.step > state.head && <small>已撤销</small>}</span><Icon size={16}/></button></li>;
           })}</ol>
-          <button className="sequence" disabled={!steps.length} onClick={() => mode === "sequence" ? setMode("stopped") : play("sequence", true)}>
+          <button className="sequence" disabled={!tip || !ready} onClick={() => mode === "sequence" ? setMode("stopped") : play("sequence", true)}>
             {mode === "sequence" ? <Pause size={16}/> : <ListVideo size={17}/>}
             {mode === "sequence" ? "暂停连续播放" : "从此步连续播放"}</button>
           {pinned ? <button className="sequence" onClick={followHead}>返回执行位置进行编辑</button>
-            : <GeometryControls frame={current} busy={busy} act={act}/>}
+            : <GeometryControls frame={current} busy={busy || !ready} act={act}/>}
           <div className="world-meta"><h3><Cuboid size={15}/>世界参数</h3><dl>
             <div><dt>世界版本</dt><dd>v{current.version}</dd></div>
-            <div><dt>格宽</dt><dd>{timeline.cellSize} m</dd></div>
+            <div><dt>格宽</dt><dd>{view.cellSize} m</dd></div>
             <div><dt>向上轴</dt><dd>+Z</dd></div></dl></div>
         </aside>
         <section className="center" aria-label="场景与回放">
           <div className="viewport-head"><h2><Box size={17}/>三维场景</h2>
+            <ViewCapture sessionId={state.session_id} branch={view.branch} step={step}/>
             <div className="legend"><span><i/>实体</span><span><i/>选区</span></div>
             <div className="mobile-nav"><button aria-label="打开操作历史" onClick={() => setDrawer("history")}><History size={17}/></button>
               <button aria-label="打开调用记录" onClick={() => setDrawer("calls")}><MessageSquare size={17}/></button></div>
           </div>
           <div className="view">
-            <Scene cubes={cubes} cellSize={timeline.cellSize} inspected={inspected} onInspect={setInspected} ghosts={ghosts}/>
+            <Scene cubes={cubes} cellSize={view.cellSize} inspected={inspected} onInspect={setInspected} ghosts={ghosts}/>
             {picked && <div className="picked" aria-live="polite"><MousePointer2 size={15}/><span><strong>{picked.id}</strong>
               <small>世界下角 ({picked.corner.map(n => +n.toFixed(3)).join(", ")}) m</small></span>
               <button title="取消点选" onClick={() => setInspected(null)}><X size={14}/></button></div>}
           </div>
           <div className="player"><div className="player-header"><strong><ActiveIcon size={16}/>{activeTitle}</strong>
-            <span className="player-status">{viewingOtherBranch && `浏览分支 ${timeline.branch} · `}{active?.animated ? `${Math.round(progress * 100)}%` : active ? "瞬时结果" : ""}</span></div>
+            <span className="player-status">{viewingOtherBranch && `浏览分支 ${branch} · `}{active?.animated ? `${Math.round(progress * 100)}%` : active ? "瞬时结果" : ""}</span></div>
             {active?.animated && <input aria-label="本步进度" type="range" min="0" max="100" step="1"
               style={{background: `linear-gradient(to right, var(--green) ${progress*100}%, #e1e7e5 ${progress*100}%)`}}
-              value={Math.round(progress * 100)} onChange={e => { setMode("stopped"); setPinned({ step, snapshot: viewed }); seek(+e.target.value / 100); }}/>}
+              value={Math.round(progress * 100)} onChange={e => { setMode("stopped"); setPinned({ step, branch, tip }); seek(+e.target.value / 100); }}/>}
             <div className="player-nav">
-              <button aria-label="上一步" title="上一步" disabled={!step} onClick={() => choose(step - 1)}><ChevronLeft size={17}/></button>
+              <button aria-label="上一步" title="上一步" disabled={!step || !ready} onClick={() => choose(step - 1)}><ChevronLeft size={17}/></button>
               <button className="play" aria-label={mode === "stopped" ? "播放本步" : "暂停播放"} disabled={!active?.animated && mode === "stopped"}
                 onClick={() => mode === "stopped" ? play("single") : setMode("stopped")}>
                 {mode === "stopped" ? <Play size={15} fill="currentColor"/> : <Pause size={15}/>}</button>
-              <button aria-label="下一步" title="下一步" disabled={step === steps.length} onClick={() => choose(step + 1)}><ChevronRight size={17}/></button>
+              <button aria-label="下一步" title="下一步" disabled={step === tip || !ready} onClick={() => choose(step + 1)}><ChevronRight size={17}/></button>
               {active?.animated && <button className="replay" title="从头重播本步" aria-label="从头重播本步" onClick={() => {
-                seek(0); setPinned({ step, snapshot: viewed });
+                seek(0); setPinned({ step, branch, tip });
                 setPlaybackRun(v => v + 1); setMode("single");
               }}><RotateCcw size={15}/></button>}
               <small>{active?.animated ? `${(2 * progress).toFixed(1)} / 2.0 s` : "查看结果"}</small>
-              <span className="step-count">步骤 {step} / {steps.length}</span>
+              <span className="step-count">步骤 {step} / {tip}</span>
             </div>
           </div>
         </section>
@@ -226,7 +233,7 @@ function Workbench({ snapshot, busy, act, error }: WorkbenchProps) {
             <button className="close" aria-label="关闭调用记录" onClick={() => setDrawer(null)}><X/></button></div>
           {active ? <div className="call-content"><h3><UserRound size={14}/>来源指令</h3>
             <blockquote>{active.source_message}</blockquote>
-            <h3><Code2 size={15}/>工具调用</h3>
+            <h3><Code2 size={15}/>{tip > pageSize ? "本页同指令调用" : "工具调用"}</h3>
             <div className="tool-list">{steps.filter(s => s.source_message === active.source_message).map(s =>
               <button key={s.step} aria-current={s.step === active.step ? "step" : undefined} onClick={() => choose(s.step)}>
                 {s.status === "failed" ? <X size={13}/> : <Check size={13}/>}<code>{s.tool}</code><ChevronRight size={13}/></button>)}</div>

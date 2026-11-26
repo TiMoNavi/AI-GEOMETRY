@@ -83,6 +83,19 @@ def verify_view(page, url, narrow, shots):
     verify_z(1)
     choose("history", 1)
     verify_z(0)
+    previous_camera = page.evaluate("window.cameraState")
+    button(page, "多视图").click()
+    gallery = page.get_by_role("dialog", name="多视角图像")
+    expect(gallery).to_contain_text("第 2 步的终态 · 世界 v1")
+    panels = gallery.locator("figure img")
+    expect(panels).to_have_count(4)
+    assert panels.evaluate_all("""images => Promise.all(images.map(async image => {
+        await image.decode(); return image.naturalWidth === 512 && image.naturalHeight === 512;
+    })).then(values => values.every(Boolean))""")
+    page.keyboard.press("Escape")
+    expect(gallery).to_have_count(0)
+    check_step(page, 1)
+    assert page.evaluate("window.cameraState") == previous_camera
     choose("calls", 2)
     verify_z(1)
     choose("calls", 1)
@@ -148,7 +161,8 @@ def verify_view(page, url, narrow, shots):
     verify_z(0)
     assert history.count() == 3
     assert not errors, errors
-    assert all(urlsplit(r).netloc == urlsplit(url).netloc for r in requests), requests
+    assert all(r.startswith("data:image/png;base64,") or urlsplit(r).netloc == urlsplit(url).netloc
+               for r in requests), [r[:80] for r in requests]
     print(f"{width}: {cube_id} at z=0.5/0.75/1.0 m; orbit, selection, scrub, pause, "
           f"sequence and interruption passed. {len(requests)} local requests.")
 
@@ -193,9 +207,11 @@ def verify_session_replacement(page, before):
 
     def replaced_session(route):
         payload = route.request.post_data_json
-        if payload["tool"] == "history_read":
+        if payload["tool"] in ("history_read", "state_read"):
             assert "call_id" not in payload
-            reply = route.fetch().json()
+            if "session_id" in payload:
+                payload["session_id"] = before["session_id"]
+            reply = route.fetch(post_data=json.dumps(payload)).json()
             assert reply["state"]["revision"] == before["revision"]
             reply["state"]["session_id"] = viewed_id
             route.fulfill(json=reply)
@@ -318,6 +334,43 @@ def verify_shared_history(page, url):
     print("Same-revision session replacement cleared old preview and rejected the stale write. "
           "Lost-response undo and translate each advanced once. UI and HTTP shared generation, selection, "
           "undo, redo, independent preview and both branch results. Rejected edits did not retry.")
+
+    # Extend the current branch beyond two pages, then navigate across a page boundary.
+    state = invoke("history_read")["state"]
+    for _ in range(40):
+        state = invoke("select_top", state=state)["state"]
+    calls = []
+    def record_call(request):
+        if request.url.endswith("/api/tools/call"):
+            calls.append(request.post_data_json)
+
+    page.on("request", record_call)
+    page.reload()
+    rows = page.locator(".history-row")
+    expect(position).to_have_text("步骤 44 / 44")
+    expect(rows).to_have_count(4)
+    assert [call["args"]["step"] for call in calls if call["tool"] == "state_read"] == [44]
+    button(page, "较早一页").click()
+    expect(rows.first.locator(".step-marker")).to_have_text("21")
+    expect(rows).to_have_count(20)
+    button(page, "较早一页").click()
+    expect(rows.first.locator(".step-marker")).to_have_text("01")
+    rows.last.click()
+    expect(position).to_have_text("步骤 20 / 44")
+    button(page, "下一步").click()
+    expect(position).to_have_text("步骤 21 / 44")
+    expect(rows.first.locator(".step-marker")).to_have_text("21")
+    invoke("history_switch", {"branch": fork}, state)
+    expect(selector).to_have_value(fork)
+    expect(position).to_have_text("步骤 21 / 44")
+    expect(page.locator(".player-status")).to_contain_text(base["branch"])
+    button(page, "返回当前步骤").click()
+    expect(position).to_have_text("步骤 3 / 3")
+    assert [call["args"]["step"] for call in calls if call["tool"] == "state_read"] == [44, 20, 21, 3]
+    assert all("include_record" not in call["args"] for call in calls)
+    assert all(0 <= call["args"]["limit"] <= 20 for call in calls if call["tool"] == "history_read")
+    print("44 steps: summary pages held at most 20 rows. State reads covered only 44, 20, 21, "
+          "and the new branch head. An external branch switch preserved the pinned view.")
 
 
 def main():

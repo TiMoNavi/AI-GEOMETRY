@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { loadTimeline, type Timeline } from "./replay";
+import { loadStepView, type StepView } from "./replay";
 
 interface SessionState {
   session_id: string;
@@ -14,28 +14,40 @@ interface SessionState {
   can_redo: boolean;
 }
 
-export interface Snapshot {
-  state: SessionState;
-  timeline: Timeline;
+export interface Snapshot { state: SessionState }
+
+export interface Summary {
+  step: number;
+  tool: string;
+  source_message: string;
+  hit_count: number;
+  status: "ok" | "failed";
+  error?: string;
 }
 
 type HistoryAction = "history_undo" | "history_redo" | "history_switch";
 export type ToolAction = HistoryAction | "generate_stack" | "select_top" | "translate";
 type ToolArgs = Record<string, unknown>;
-interface ToolReply {
+interface ToolReply<Result> {
   status: string;
   state: SessionState;
-  result?: { record?: unknown };
+  result: Result;
   error?: string;
   error_code?: string;
 }
 
-async function callTool(tool: string, args: ToolArgs, writeState?: SessionState, sourceMessage?: string) {
-  const body = JSON.stringify(writeState
-    ? { tool, args, tool_version: 1, call_id: crypto.randomUUID(), branch: writeState.branch,
-        session_id: writeState.session_id, expected_revision: writeState.revision, source_message: sourceMessage }
-    : { tool, args });
-  let canRetry = writeState !== undefined;
+interface Envelope {
+  tool_version?: number;
+  call_id?: string;
+  session_id?: string;
+  branch?: string;
+  expected_revision?: number;
+  source_message?: string;
+}
+
+async function callTool<Result = unknown>(tool: string, args: ToolArgs, envelope: Envelope = {}) {
+  const body = JSON.stringify({ tool, args, ...envelope });
+  let canRetry = envelope.call_id !== undefined;
   for (;;) {
     let response: Response | undefined;
     let content: string;
@@ -55,7 +67,7 @@ async function callTool(tool: string, args: ToolArgs, writeState?: SessionState,
     if (!response.headers.get("Content-Type")?.includes("application/json")) {
       throw new Error("请检查本地工作台服务是否正在运行。");
     }
-    const reply: ToolReply = JSON.parse(content);
+    const reply: ToolReply<Result> = JSON.parse(content);
     if (!response.ok || reply.status !== "ok") {
       if (reply.error_code === "session_conflict") {
         throw new Error("工作会话已更换，请核对新会话后重试。");
@@ -69,8 +81,73 @@ async function callTool(tool: string, args: ToolArgs, writeState?: SessionState,
   }
 }
 
+export interface CapturedViews {
+  branch: string;
+  step: number;
+  world_version: number;
+  images: { view: string; mime_type: string; width: number; height: number; data: string }[];
+}
+
+export async function captureViews(sessionId: string, branch: string, step: number) {
+  const { result } = await callTool<CapturedViews>("capture_view", { step }, {
+    session_id: sessionId, branch, tool_version: 1,
+  });
+  return result;
+}
+
 function message(error: unknown) {
   return error instanceof Error ? error.message : String(error);
+}
+
+export const pageSize = 20;
+interface HistoryPage {
+  branch: string;
+  start: number;
+  end: number;
+  steps: Summary[];
+}
+
+export function useHistoryView(sessionId: string, branch: string, step: number, tip: number, pageStart: number) {
+  const pageEnd = Math.min(pageStart + pageSize - 1, tip);
+  const cache = useRef<{ view: StepView; page: HistoryPage } | null>(null);
+  const [loaded, setLoaded] = useState(cache.current);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    let timer: number;
+    const envelope = { session_id: sessionId, branch };
+    async function read() {
+      const previous = cache.current;
+      try {
+        const [view, page] = await Promise.all([
+          previous?.view.branch === branch && previous.view.step === step ? previous.view
+            : callTool("state_read", { step }, envelope).then(reply => loadStepView(reply.result)),
+          previous?.page.branch === branch && previous.page.start === pageStart && previous.page.end === pageEnd
+            ? previous.page : callTool<{ branch: string; steps: Summary[] }>("history_read",
+              { before_step: pageEnd + 1, limit: Math.max(0, pageEnd - pageStart + 1) }, envelope)
+              .then(({ result }) => ({ branch: result.branch, start: pageStart, end: pageEnd, steps: result.steps })),
+        ]);
+        if (!active) return;
+        if (view.branch !== branch || view.step !== step || page.branch !== branch ||
+            page.steps.length !== Math.max(0, pageEnd - pageStart + 1) ||
+            page.steps.some((s, i) => s.step !== pageStart + i)) {
+          throw new Error("读取的步骤或历史页与请求不一致。");
+        }
+        cache.current = { view, page };
+        setLoaded(cache.current);
+        setError("");
+      } catch (err) {
+        if (!active) return;
+        setError(message(err));
+        timer = window.setTimeout(read, 1200);
+      }
+    }
+    void read();
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [sessionId, branch, step, pageStart, pageEnd]);
+  return { view: loaded?.view, steps: loaded?.page.steps ?? [], error,
+    ready: loaded?.view.branch === branch && loaded.view.step === step && loaded.page.start === pageStart &&
+      loaded.page.end === pageEnd && !error };
 }
 
 export function useSession() {
@@ -82,29 +159,21 @@ export function useSession() {
   const lastState = useRef<SessionState | null>(null);
   const request = useRef(0);
 
-  const refresh = useCallback(async (full = false) => {
+  const refresh = useCallback(async () => {
     const id = ++request.current;
     try {
-      if (!full && lastState.current) {
-        const { state } = await callTool("history_read", { limit: 0 });
-        if (id !== request.current) return;
-        if (state.session_id === lastState.current.session_id && state.revision === lastState.current.revision) {
-          setConnectionError("");
-          return;
-        }
-      }
-      const { state, result } = await callTool("history_read", { include_record: true, limit: 0 });
+      const { state } = await callTool("history_read", { limit: 0 });
       if (id !== request.current) return;
       if (typeof state.session_id !== "string" || !state.session_id) {
         throw new Error("本地服务未返回工作会话 ID。");
       }
-      const timeline = loadTimeline(result?.record);
-      if (state.branch !== timeline.branch || state.tip !== timeline.steps.length ||
-          !Number.isInteger(state.head) || state.head < 0 || state.head > state.tip) {
+      if (!Number.isInteger(state.head) || state.head < 0 || state.head > state.tip) {
         throw new Error("分支的执行位置与记录不一致。");
       }
-      lastState.current = state;
-      setSnapshot({ state, timeline });
+      if (lastState.current?.session_id !== state.session_id || lastState.current.revision !== state.revision) {
+        lastState.current = state;
+        setSnapshot({ state });
+      }
       setConnectionError("");
     } catch (error) {
       if (id === request.current) {
@@ -132,12 +201,14 @@ export function useSession() {
     setBusy(true);
     setActionError("");
     try {
-      await callTool(tool, args, snapshot.state, sourceMessage);
+      const { branch, session_id, revision } = snapshot.state;
+      await callTool(tool, args, { tool_version: 1, call_id: crypto.randomUUID(), branch, session_id,
+        expected_revision: revision, source_message: sourceMessage });
     } catch (error) {
       setActionError(message(error));
     } finally {
       // Also fetch the actual state after a conflict or an interrupted response.
-      await refresh(true);
+      await refresh();
       writing.current = false;
       setBusy(false);
     }

@@ -37,7 +37,7 @@ npm run dev
 
 想试一次分支编辑，可以先点“撤销”回到第 2 步，在“几何编辑”中把 X 位移设为 `0.25` 米，点击“移动选区”。新分支的 9 块沿世界 X 轴右移。切回 `main` 并点“重做”，可以看到原方案沿 Z 轴上移 0.5 米。撤销至初始空场景后，面板还可以生成 3×3×3 方块堆、选中顶层，再按 XYZ 三轴输入位移。
 
-开发和生产预览都会从本地存档启动一个 Python 工具服务。浏览器和连接到同一地址的 AI 共享会话，刷新网页会恢复当前执行位置。会话保存在服务进程内，重启服务会从输入存档末步开始。首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
+开发和生产预览都会启动本机 Python 服务。首次启动用三步演示初始化项目根目录的 `.angrid/workbench.sqlite3`。此后同一文件保存各分支、修改步骤、选区及编辑位置，关闭工作台再打开即可继续。设置 `ANGRID_DB` 可以切换文件，独立运行时也可用 `python -m angrid serve --db 路径`。同一文件由一个服务打开，网页与 AI 连接到该服务。首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
 
 ## 让 AI 调用工作台工具
 
@@ -74,7 +74,25 @@ $undo = @{
 
 一次编辑分配一个 `call_id`。丢失响应时原样重发，服务从同一运行会话返回首次执行的结果。复用 ID 并更改内容会返回 `call_id_conflict`。其他客户端可能已经继续编辑，所以查看最新位置要另调 `history_read`。服务重启会创建新的 `session_id`，网页会刷新状态，引用旧会话的写请求会收到 `session_conflict`。
 
-写操作传 `state.revision` 作为 `expected_revision`，生成和平移还需在 `args.base_version` 传入 `state.world_version`。MCP 客户端用 `request_branch` 指定执行分支，用工具参数 `branch` 指定 `history_switch` 的切换目标。仅运行工具服务时，可在项目根目录执行 `python -m angrid serve --port 8765`，也可用 `--record` 指定其他单分支存档。[工具协议及错误语义](docs/几何工具调用与原子操作专题调查.md#统一调用接口)
+写操作传 `state.revision` 作为 `expected_revision`，生成和平移还需在 `args.base_version` 传入 `state.world_version`。MCP 客户端用 `request_branch` 指定执行分支，用工具参数 `branch` 指定 `history_switch` 的切换目标。仅运行工具服务时，可执行 `python -m angrid serve --port 8765`。用 `--record path/to/input.json` 初始化其他 v1 记录时，默认数据库为 `path/to/input.json.angrid.sqlite3`。[工具协议及错误语义](docs/几何工具调用与原子操作专题调查.md#统一调用接口)
+
+## 让网页和 AI 看同一步
+
+用 `history_read` 分页找步骤，再调用 `state_read` 或 `capture_view`。两者以分支和步骤定位同一份已提交状态。步骤 0 对应初始世界，省略步骤则读取该分支当前执行位置。查看旧步期间，其他人仍可在当前步骤继续工作。下例接着使用上面的 PowerShell 函数。
+
+```powershell
+$past = Invoke-AnGridTool @{ tool = 'state_read'; args = @{ branch = 'main'; step = 2 } }
+$past.result.world_version
+$past.result.selection
+$views = Invoke-AnGridTool @{ tool = 'capture_view'; args = @{
+    branch = 'main'; step = 2; views = @('front','top','isometric'); width = 384; height = 384
+} }
+foreach ($img in $views.result.images) {
+    [IO.File]::WriteAllBytes((Join-Path $PWD ("step-2-" + $img.view + ".png")), [Convert]::FromBase64String($img.data))
+}
+```
+
+`state_read.result` 包含 `branch`、`step`、`world_version`、`world`、`selection` 和该步完整记录 `entry`。网页点历史行使用这个工具，点场景顶部“多视图”可以查看该步终态的四个标准投影。MCP 返回原生 PNG 图像内容与相机元数据，支持图像工具结果的 AI 客户端可直接看到图片。可选视角为正、后、左、右、俯、仰、等距，每边支持 64–1024 像素，默认 512。请求标准视图时无须打开浏览器。[存储结构与恢复过程](docs/安格世界模型核心设计.md#历史状态如何落盘和读取)
 
 ## 跑一次开孔实验
 

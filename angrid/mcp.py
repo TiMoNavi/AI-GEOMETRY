@@ -63,14 +63,27 @@ async def serve(url):
             for field, envelope_key in ENVELOPE_FIELDS.items():
                 if field in args:
                     request[envelope_key] = args.pop(field)
-            response = await client.post("api/tools/call", json=request)
+            timeout = httpx.Timeout(5, read=None) if name == "capture_view" else client.timeout
+            response = await client.post("api/tools/call", json=request, timeout=timeout)
             if response.is_error and "application/json" not in response.headers.get("content-type", ""):
                 response.raise_for_status()
             payload = response.json()
+            failed = response.is_error or payload.get("status") != "ok"
+            content = []
+            if name == "capture_view" and not failed:
+                result = payload["result"]
+                labels = []
+                for index, image in enumerate(result["images"]):
+                    content.append(types.ImageContent(type="image", mimeType=image["mime_type"], data=image.pop("data")))
+                    image["content_index"] = index
+                    labels.append(f"{index} {image['view']}")
+                message = (f"Captured {result['branch']} step {result['step']} (world v{result['world_version']}). "
+                           f"Image blocks in zero-based order are {', '.join(labels)}.")
+            else:
+                message = json.dumps(payload, ensure_ascii=False)
+            content.append(types.TextContent(type="text", text=message))
             return types.CallToolResult(
-                content=[types.TextContent(type="text", text=json.dumps(payload, ensure_ascii=False))],
-                structuredContent=payload,
-                isError=response.is_error or payload.get("status") != "ok",
+                content=content, structuredContent=payload, isError=failed,
             )
 
         async with stdio_server() as (reader, writer):

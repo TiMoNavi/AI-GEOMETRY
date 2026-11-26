@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from typing import Callable, Union
 
 from .operations import generate_stack, select_ids, select_top, translate
+from .render import DEFAULT_IMAGE_SIZE, MAX_IMAGE_SIZE, MIN_IMAGE_SIZE, VIEW_NAMES
 
 
 def _generate(world, selection, **args):
@@ -47,6 +48,9 @@ class Tool:
 _integer = {"type": "integer", "minimum": 0}
 _branch = {"type": "string", "minLength": 1}
 _ids = {"type": "array", "items": {"type": "string"}, "uniqueItems": True}
+DEFAULT_VIEWS = ("front", "right", "top", "isometric")
+_dimension = {"type": "integer", "minimum": MIN_IMAGE_SIZE, "maximum": MAX_IMAGE_SIZE,
+              "default": DEFAULT_IMAGE_SIZE}
 
 TOOL_REGISTRY = {
     "generate_stack": Tool("Generate a cubic stack in an empty world.", _generate, "world_write",
@@ -67,6 +71,16 @@ TOOL_REGISTRY = {
                           "before_step": {"type": "integer", "minimum": 1,
                                           "description": "Exclusive end of the page."},
                           "include_record": {"type": "boolean", "default": False}}),
+    "capture_view": Tool("Render orthographic PNG views of a recorded world and its selection. "
+                         "Omit step to capture the saved editing position of the requested branch.",
+                         "_prepare_capture", "read",
+                         {"branch": _branch, "step": _integer, "width": _dimension, "height": _dimension,
+                          "views": {"type": "array", "minItems": 1, "maxItems": len(VIEW_NAMES),
+                                    "uniqueItems": True, "items": {"type": "string", "enum": list(VIEW_NAMES)},
+                                    "default": list(DEFAULT_VIEWS)}}),
+    "state_read": Tool("Read the world, selection and complete call at one historical step. "
+                       "Omit step to read the saved editing position of the requested branch.",
+                       "_read_state", "read", {"branch": _branch, "step": _integer}),
     "history_undo": Tool("Undo one geometry or selection change on the active branch.", "_undo", "session_write", {}),
     "history_redo": Tool("Restore the next recorded geometry or selection change.", "_redo", "session_write", {}),
     "history_switch": Tool("Switch to another branch at its saved editing position.", "_switch",

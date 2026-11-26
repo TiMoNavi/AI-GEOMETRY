@@ -1,0 +1,41 @@
+SQLite 长历史、分支与重启验收 | 2026-11-26
+
+Windows 11 22631，Python 3.12.4，SQLite 3.45.3。27 个实体，单个 HTTP 客户端，
+每次写一个方块。客户端用 Python urllib 启动新请求，所有操作经过 POST /api/tools/call。
+
+复现输入与请求
+1. 将 examples/m1/three_steps.json 复制为临时目录内的 seed.json。从仓库根目录启动
+   python -B -m angrid serve --db <临时目录>/history.sqlite3 --record <临时目录>/seed.json --port 0
+   用启动输出的 loopback URL。history_read(limit=0) 读取初始会话、分支、版本及修订号。
+2. 对 cube-2-0-2 连续执行 1200 次 translate。从 1 起算，第奇数次沿 X 移动 +0.03125 m，
+   第偶数次移动 -0.03125 m。实参使用 ids、delta、unit="m"、base_version=上次 state.world_version。
+   每次写传 tool_version=1、session_id、branch、expected_revision 及不同的 call_id="edit-N"。
+3. 第 1201 次写执行 history_undo，回到 main 的第 1202 步。第 1202 次写将同一方块沿 Z 移动
+   +0.5 m，产生 branch-1 的第 1203 步。第 1203 次写再次撤销，使新分支的游标停在 1202。
+4. 对 branch-1 请求 history_read(before_step=25,limit=20)，得到步骤 5..24，再用返回的
+   next_before_step 请求第二页，得到 1..4。state_read(step=31) 返回 world_version=30，
+   目标方块 translation_m 为 [0.5,0,1]。两分支各自的第 1203 步分别为
+   main [0.5,0,1] 和 branch-1 [0.53125,0,1.5]。
+5. 对两个分支的第 1203 步分别 capture_view，views=["front","isometric"]、width=192、
+   height=128。正常停止服务，将 seed.json 改名为 moved.json，以步骤 1 中的原命令重启。
+   新 session_id 与旧 ID 不同。两分支均恢复 head=1202、tip=1203。当前分支 branch-1，
+   revision=1203，world_version=1201。重读第 31 步及两个第 1203 步，完整 state_read.result
+   与重启前逐项相同。重新截取并按视图顺序对解码的 PNG 字节计算 SHA-256，四图均复现。
+
+实测计数与耗时
+1200 次串行平移用时 12.510 s（客户端墙钟）。停止服务后 history.sqlite3 为 3,981,312 字节。
+SELECT count(*) 分别得到 branches=2、steps=1204、checkpoints=38、receipts=1203。
+检查点从 0 至 1184，每 32 步一份。两个逻辑分支各有 1203 步，共享前 1202 步。
+首次启动进程完成写入与分叉后，每种查询预热 1 次，随后连续独立请求 21 次。用 perf_counter
+从发请求计至读完并解析 JSON，P95 取排序后第 20 个样本。旧页 20 条摘要中位数 1.541 ms，
+P95 1.806 ms。恢复第 31 步完整世界中位数 6.439 ms，P95 6.850 ms。
+用 psutil 6.1.1 读取服务子进程的 Windows 工作集（含解释器、本地库及 SQLite 缓存）。
+开始、600 次写后、1200 次写后的工作集依次为 24,993,792 / 27,455,488 / 27,459,584 字节。
+第 1200 次写后，系统记录的该进程累计峰值为 27,488,256 字节。重启后完成查询与截图时为
+25,427,968 字节。内存及延迟为上述 27 实体单机负载的一次观测。
+
+PNG SHA-256
+main     front     dd0d37f653c612dba4e80bed198d25e8017232f55249bafba45f8278012388ff
+main     isometric d189be2f43f060d499419fe2b1073294a2cb700568f50d069256e8f643c30e8d
+branch-1 front     9846d0a71585d62d4c9db2187d5aca94c337656e21ca2d1ea612d33fd4e541f5
+branch-1 isometric 28d5d567ffb67e234f55ee52dd5cf16c3a572a5de3a31cbc6552d5c3280bdc6f

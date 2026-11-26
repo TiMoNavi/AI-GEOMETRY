@@ -1,13 +1,19 @@
 """Execute cube operations, navigate editing history and replay saved results."""
 
 from copy import deepcopy
+from contextlib import contextmanager, nullcontext
 import json
 from threading import RLock
 from uuid import uuid4
 
 from .operations import WorldVersionConflict
-from .tools import TOOL_REGISTRY, tool_definitions
+from .render import DEFAULT_IMAGE_SIZE, MAX_IMAGE_SIZE, MIN_IMAGE_SIZE, VIEW_NAMES, render_views
+from .store import BranchStore
+from .tools import DEFAULT_VIEWS, TOOL_REGISTRY, tool_definitions
 from .world import WorldError, validate_world
+
+
+_OMITTED = object()
 
 
 class CallError(WorldError):
@@ -57,69 +63,96 @@ def _summary(step):
 
 
 class Session:
-    def __init__(self, initial_world):
-        validate_world(initial_world)
-        self.world = deepcopy(initial_world)
-        self.selection = []
-        self.branch = "main"
-        self.session_id = str(uuid4())
-        self.revision = 0
-        self._lock = RLock()
-        self._receipts = {}
-        self._records = {"main": {"record_format": 1, "branch": "main",
-                                  "initial_world": deepcopy(initial_world), "steps": []}}
-        self._heads = {"main": 0}
+    def __init__(self, initial_world, *, db_path=None):
+        self._open({"record_format": 1, "branch": "main", "initial_world": initial_world, "steps": []}, db_path)
 
     @classmethod
-    def from_record(cls, record):
-        """Open a format-1 archive at its last recorded step."""
-        world, selection = replay(record)
-        branch = record.get("branch")
-        if not isinstance(branch, str) or not branch:
-            raise WorldError("expected a branch name")
-        for step in record["steps"]:
-            if (not isinstance(step.get("tool"), str) or not isinstance(step.get("args"), dict)
-                    or not isinstance(step.get("source_message"), str)):
-                raise WorldError(f"invalid tool call metadata at step {step['step']}")
-        if not isinstance(record.get("attempts", []), list):
-            raise WorldError("attempts must be an array")
-        session = cls(record["initial_world"])
-        session.branch = branch
-        session._records = {branch: deepcopy(record)}
-        session._heads = {branch: len(record["steps"])}
-        session.world, session.selection = world, selection
+    def from_record(cls, record, *, db_path=None):
+        """Resume the database, or seed it from a format-1 archive or a zero-argument loader."""
+        session = cls.__new__(cls)
+        session._open(record, db_path)
         return session
+
+    def _open(self, record, db_path):
+        self._lock = RLock()
+        self.session_id = str(uuid4())
+        self._store = BranchStore(db_path)
+        try:
+            saved = self._store.load_state()
+            if saved is None:
+                if callable(record):
+                    record = record()
+                if not isinstance(record, dict) or not isinstance(record.get("steps"), list):
+                    raise WorldError("steps must be an array")
+                if type(record.get("record_format")) is not int or record["record_format"] != 1:
+                    raise WorldError("unsupported record format")
+                if not isinstance(record.get("branch"), str) or not record["branch"]:
+                    raise WorldError("expected a branch name")
+                if not isinstance(record.get("attempts", []), list):
+                    raise WorldError("attempts must be an array")
+                if "initial_world" not in record:
+                    raise WorldError("expected an initial world")
+                for step in record["steps"]:
+                    if (not isinstance(step, dict) or not isinstance(step.get("tool"), str)
+                            or not isinstance(step.get("args"), dict) or not isinstance(step.get("source_message"), str)):
+                        raise WorldError("invalid tool call metadata")
+                with self._store.atomic():
+                    self._store.import_record(record)
+                    saved = (record["branch"], 0)
+                    self._store.set_state(*saved)
+            self.branch, self.revision = saved
+            self.world, self.selection = self._store.snapshot(self.branch, self.head)
+        except BaseException:
+            self._store.close()
+            raise
+
+    def close(self):
+        with self._lock:
+            self._store.close()
+
+    @contextmanager
+    def _edit(self):
+        before = self.branch, self.revision, self.world, self.selection
+        try:
+            with self._store.atomic():
+                yield
+                if self.revision != before[1]:
+                    self._store.set_state(self.branch, self.revision)
+        except BaseException:
+            self.branch, self.revision, self.world, self.selection = before
+            raise
 
     @property
     def record(self):
-        return self._records[self.branch]
+        """Explicit full format-1 export of the active branch."""
+        with self._lock:
+            return self._store.export_record(self.branch)
 
     @property
     def head(self):
-        return self._heads[self.branch]
+        return self._store.head(self.branch)
 
     def _next_change(self, *, undo):
-        steps = self.record["steps"]
-        order = range(self.head - 1, -1, -1) if undo else range(self.head, len(steps))
-        return next((steps[i] for i in order if _changed(steps[i])), None)
+        return self._store.next_change(self.branch, self.head, undo=undo)
 
     def _state(self):
         undo_step = self._next_change(undo=True)
         redo_step = self._next_change(undo=False)
-        return {"session_id": self.session_id, "branch": self.branch, "head": self.head, "tip": len(self.record["steps"]),
+        return {"session_id": self.session_id, "branch": self.branch, "head": self.head, "tip": self._store.tip(self.branch),
                 "revision": self.revision, "world_version": self.world["version"],
-                "selection": self.selection.copy(), "branches": list(self._records),
-                "can_undo": undo_step is not None, "undo_step": _summary(undo_step) if undo_step else None,
-                "can_redo": redo_step is not None, "redo_step": _summary(redo_step) if redo_step else None}
+                "selection": self.selection.copy(), "branches": self._store.branches(),
+                "can_undo": undo_step is not None, "undo_step": undo_step,
+                "can_redo": redo_step is not None, "redo_step": redo_step}
 
     def invoke(self, tool, args, source_message="", expected_revision=None, *,
                call_id=None, tool_version=1, branch=None, session_id=None):
-        """Serialize tool calls and replay keyed writes for the lifetime of this session."""
-        with self._lock:
+        """Atomically commit writes and their receipts. Render bound snapshots outside the lock."""
+        entry = TOOL_REGISTRY.get(tool) if isinstance(tool, str) else None
+        with self._lock, (self._edit() if entry is not None and not entry.read_only else nullcontext()):
             response = {"status": "failed", "result": {}}
             receipt_key = None
+            deferred_read = None
             try:
-                entry = TOOL_REGISTRY.get(tool) if isinstance(tool, str) else None
                 if call_id is not None:
                     if not isinstance(call_id, str) or not call_id.strip():
                         raise CallError("invalid_request", "call_id must be a non-empty string")
@@ -132,10 +165,11 @@ class Session:
                 if call_id is not None:
                     key = _request_key(tool, entry, tool_version, session_id, branch, args, source_message,
                                        expected_revision)
-                    if call_id in self._receipts:
-                        previous_key, previous_response = self._receipts[call_id]
+                    receipt = self._store.get_receipt(call_id)
+                    if receipt is not None:
+                        previous_key, previous_response = receipt
                         if key == previous_key:
-                            return deepcopy(previous_response)
+                            return previous_response
                         raise CallError("call_id_conflict", "call_id was used for a different request")
                     if entry is not None and not entry.read_only:
                         receipt_key = key
@@ -163,22 +197,35 @@ class Session:
                     if error_code:
                         raise CallError(error_code, step["error"])
                 else:
-                    response["result"] = getattr(self, entry.handler)(**args)
+                    result = getattr(self, entry.handler)(**args)
+                    if entry.read_only and callable(result):
+                        deferred_read = result
+                    else:
+                        response["result"] = result
             except (WorldError, TypeError, KeyError) as exc:
                 response.update(error=str(exc), error_code=getattr(exc, "code", "invalid_arguments"))
             else:
                 response["status"] = "ok"
             response["state"] = self._state()
             if receipt_key is not None:
-                self._receipts[call_id] = (receipt_key, deepcopy(response))
-            return response
+                self._store.put_receipt(call_id, receipt_key, response)
+        # Expensive reads operate on their captured inputs after releasing the session lock.
+        if deferred_read is not None:
+            try:
+                response["result"] = deferred_read()
+            except (ValueError, ArithmeticError) as exc:
+                response.update(status="failed", error=str(exc), error_code="render_failed")
+        return response
 
     def call(self, tool, args, source_message):
         """Legacy callers receive raw geometry steps. History tools return the invoke envelope."""
+        entry = TOOL_REGISTRY.get(tool)
+        if entry is not None and entry.read_only:
+            return self.invoke(tool, args, source_message)
         with self._lock:
-            entry = TOOL_REGISTRY.get(tool)
             if entry is None:
-                step, _ = self._geometry_call(tool, args, source_message)
+                with self._edit():
+                    step, _ = self._geometry_call(tool, args, source_message)
                 return step
             response = self.invoke(tool, args, source_message, expected_revision=self.revision)
             return response["result"].get("step", response) if entry.geometry else response
@@ -205,21 +252,20 @@ class Session:
                        if e != original.get(e["id"])]
             step.update(status="ok", version_after=world["version"], hit_ids=hits.copy(),
                         changes=deepcopy(changes), selection_after=selection.copy())
-        if self.head < len(self.record["steps"]):
+        if self.head < self._store.tip(self.branch):
             if not _changed(step):
                 # An attempt from an old step has no place on its recorded future.
                 # Retain it beside the timeline for inspection, anchored to its parent.
                 if step["status"] == "ok":
                     step["version_after"] = before["version"]
                 step["attempt_only"] = True
-                self.record.setdefault("attempts", []).append(deepcopy(step))
+                self._store.add_attempt(self.branch, step)
                 self.revision += 1
                 return step, error_code
             self._fork()
         if step["status"] == "ok":
             self.world, self.selection = world, selection
-        self.record["steps"].append(deepcopy(step))
-        self._heads[self.branch] = step_id
+        self._store.append(self.branch, step, self.world, self.selection)
         self.revision += 1
         return step, error_code
 
@@ -230,20 +276,18 @@ class Session:
         return entry.handler(self.world, self.selection, **args)
 
     def _fork(self):
-        number = len(self._records)
-        while f"branch-{number}" in self._records:
+        branches = self._store.branches()
+        number = len(branches)
+        while f"branch-{number}" in branches:
             number += 1
         name = f"branch-{number}"
-        record = {"record_format": 1, "branch": name, "initial_world": deepcopy(self.record["initial_world"]),
-                  "steps": deepcopy(self.record["steps"][:self.head]),
-                  "parent_branch": self.branch, "fork_step": self.head}
-        self._records[name] = record
-        self._heads[name] = self.head
+        self._store.fork(self.branch, name, self.head)
         self.branch = name
 
     def _restore(self, branch, head):
-        world, selection = replay(self._records[branch], head)
-        self.branch, self._heads[branch] = branch, head
+        world, selection = self._store.snapshot(branch, head)
+        self._store.set_head(branch, head)
+        self.branch = branch
         self.world, self.selection = world, selection
         self.revision += 1
 
@@ -252,34 +296,30 @@ class Session:
         if step is None:
             raise WorldError("nothing to undo")
         self._restore(self.branch, step["step"] - 1)
-        return {"step": _summary(step)}
+        return {"step": step}
 
     def _redo(self):
-        steps = self.record["steps"]
         step = self._next_change(undo=False)
         if step is None:
             raise WorldError("nothing to redo")
         # Include trailing unchanged entries until the next undoable action.
-        head = step["step"]
-        while head < len(steps) and not _changed(steps[head]):
-            head += 1
+        following = self._store.next_change(self.branch, step["step"], undo=False)
+        head = following["step"] - 1 if following else self._store.tip(self.branch)
         self._restore(self.branch, head)
-        return {"step": _summary(step)}
+        return {"step": step}
 
     def _switch(self, branch):
-        if branch not in self._records:
+        if branch not in self._store.branches():
             raise WorldError(f"unknown branch: {branch}")
         if self.branch != branch:
-            self._restore(branch, self._heads[branch])
+            self._restore(branch, self._store.head(branch))
         return {"branch": branch}
 
     def _read(self, branch=None, step=None, limit=20, before_step=None, include_record=False):
         branch = self.branch if branch is None else branch
-        if branch not in self._records:
+        if branch not in self._store.branches():
             raise WorldError(f"unknown branch: {branch}")
-        record = self._records[branch]
-        steps = record["steps"]
-        tip = len(steps)
+        tip = self._store.tip(branch)
         if type(limit) is not int or not 0 <= limit <= 100:
             raise WorldError("limit must be between 0 and 100")
         if before_step is None:
@@ -289,17 +329,56 @@ class Session:
         if type(include_record) is not bool:
             raise WorldError("include_record must be a boolean")
         start = max(0, before_step - 1 - limit)
-        result = {"branch": branch, "head": self._heads[branch], "tip": tip,
-                  "attempt_count": len(record.get("attempts", [])),
-                  "steps": [_summary(s) for s in steps[start:before_step - 1]],
+        result = {"branch": branch, "head": self._store.head(branch), "tip": tip,
+                  "attempt_count": self._store.attempt_count(branch),
+                  "steps": self._store.page(branch, before_step, limit),
                   "next_before_step": start + 1 if start and limit else None}
         if step is not None:
             if type(step) is not int or not 0 <= step <= tip:
                 raise WorldError(f"step must be between 0 and {tip}")
-            result["step"] = deepcopy(steps[step - 1]) if step else None
+            result["step"] = self._store.get_step(branch, step) if step else None
         if include_record:
-            result["record"] = deepcopy(record)
+            result["record"] = self._store.export_record(branch)
         return result
+
+    def _snapshot(self, branch, step):
+        branch = self.branch if branch is _OMITTED else branch
+        if not isinstance(branch, str) or branch not in self._store.branches():
+            raise WorldError(f"unknown branch: {branch}")
+        step = self._store.head(branch) if step is _OMITTED else step
+        tip = self._store.tip(branch)
+        if type(step) is not int or not 0 <= step <= tip:
+            raise WorldError(f"step must be between 0 and {tip}")
+        if branch == self.branch and step == self.head:
+            world, selection = deepcopy(self.world), self.selection.copy()
+        else:
+            world, selection = self._store.snapshot(branch, step)
+        return branch, step, world, selection
+
+    def _read_state(self, *, branch=_OMITTED, step=_OMITTED):
+        branch, step, world, selection = self._snapshot(branch, step)
+        entry = self._store.get_step(branch, step) if step else None
+        return {"branch": branch, "step": step, "world_version": world["version"], "world": world,
+                "selection": selection, "entry": entry}
+
+    def _prepare_capture(self, *, branch=_OMITTED, step=_OMITTED, views=_OMITTED,
+                         width=DEFAULT_IMAGE_SIZE, height=DEFAULT_IMAGE_SIZE):
+        """Bind branch, historical world and selection together while holding the session lock."""
+        if views is _OMITTED:
+            views = list(DEFAULT_VIEWS)
+        if (not isinstance(views, list) or not 1 <= len(views) <= len(VIEW_NAMES)
+                or any(view not in VIEW_NAMES for view in views) or len(set(views)) != len(views)):
+            raise WorldError("views must be a non-empty array of distinct supported view names")
+        if any(type(n) is not int or not MIN_IMAGE_SIZE <= n <= MAX_IMAGE_SIZE for n in (width, height)):
+            raise WorldError(f"width and height must be integers between {MIN_IMAGE_SIZE} and {MAX_IMAGE_SIZE}")
+        views = views.copy()
+        branch, step, world, selection = self._snapshot(branch, step)
+
+        def capture():
+            images = render_views(world, selection, views, width, height)
+            return {"branch": branch, "step": step, "world_version": world["version"], "images": images}
+
+        return capture
 
 
 def run_demo(initial_world):

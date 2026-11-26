@@ -1,7 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
-from threading import Barrier
+from tempfile import TemporaryDirectory
+from threading import Barrier, Event
 import unittest
 from unittest.mock import patch
 
@@ -16,6 +17,7 @@ class HistoryTools(unittest.TestCase):
     def setUp(self):
         self.archive = read_json(EXAMPLES / "three_steps.json")
         self.session = Session.from_record(self.archive)
+        self.addCleanup(self.session.close)
 
     def write(self, name, **args):
         return self.session.invoke(name, args, expected_revision=self.session.revision)
@@ -23,8 +25,8 @@ class HistoryTools(unittest.TestCase):
     def test_read_pages_details_and_definitions_without_moving_head(self):
         tools = {tool["name"]: tool for tool in tool_definitions()}
         self.assertEqual({name for name, tool in tools.items() if tool["annotations"]["readOnlyHint"]},
-                         {"history_read"})
-        self.assertEqual(len(tools), 8)
+                         {"history_read", "capture_view", "state_read"})
+        self.assertEqual(len(tools), 10)
         newest = self.session.invoke("history_read", {"limit": 2})
         self.assertEqual([s["step"] for s in newest["result"]["steps"]], [2, 3])
         self.assertEqual(newest["state"]["revision"], 0)
@@ -198,3 +200,122 @@ class HistoryTools(unittest.TestCase):
             conflict = self.session.invoke("translate", {**args, **changed}, **envelope)
             self.assertEqual(conflict["error_code"], "call_id_conflict")
         self.assertEqual(self.session.revision, 1)
+
+    def test_capture_replays_edits_and_selection_across_steps_and_branches(self):
+        def capture(args=None, **envelope):
+            reply = self.session.invoke("capture_view", {"views": ["front"], "width": 112,
+                                                        "height": 96, **(args or {})}, **envelope)
+            self.assertEqual(reply["status"], "ok")
+            return reply["result"]
+
+        moved = capture()
+        self.assertEqual((moved["branch"], moved["step"], moved["world_version"]), ("main", 3, 2))
+        self.write("history_undo")
+        stacked = capture()
+        self.assertNotEqual(moved["images"][0]["data"], stacked["images"][0]["data"])
+        self.assertNotEqual(stacked["images"][0]["data"], capture({"step": 1})["images"][0]["data"])
+        self.assertEqual(capture({"step": 3}), moved)
+        self.write("history_redo")
+        self.assertEqual(capture(), moved)
+        self.write("history_undo")
+        self.write("translate", base_version=1, ids=self.session.selection, unit="m", delta=[.5, 0, 0])
+        fork = capture()
+        self.assertEqual((fork["step"], fork["world_version"]), (3, 2))
+        self.assertNotEqual(fork["branch"], "main")
+        self.assertNotEqual(fork["images"][0]["data"], moved["images"][0]["data"])
+        self.assertEqual(capture(branch="main"), stacked)
+        self.assertEqual(capture({"branch": "main", "step": 3}, branch="main"), moved)
+        self.assertEqual((self.session.branch, self.session.revision), (fork["branch"], 4))
+
+    def test_capture_defaults_and_invalid_inputs_leave_the_session_untouched(self):
+        state = self.session.invoke("history_read", {"limit": 0})["state"]
+        with patch("angrid.history.render_views", return_value=[]) as renderer:
+            reply = self.session.invoke("capture_view", {}, call_id="capture-defaults")
+            self.assertEqual((reply["state"], reply["call_id"]), (state, "capture-defaults"))
+            renderer.assert_called_once_with(self.session.world, self.session.selection,
+                                             ["front", "right", "top", "isometric"], 512, 512)
+            for invalid in ({"views": []}, {"views": ["front"] * 2}, {"views": ["user"]},
+                            {"views": "front"}, {"views": None}, {"width": 63}, {"height": 1025},
+                            {"width": True}, {"step": 4}, {"step": None}, {"step": False},
+                            {"branch": "gone"}, {"branch": None}, {"unexpected": 1}):
+                with self.subTest(args=invalid):
+                    failed = self.session.invoke("capture_view", invalid)
+                    self.assertEqual((failed["error_code"], failed["state"]), ("invalid_arguments", state))
+            conflict = self.session.invoke("capture_view", {"branch": "main"}, branch="different")
+            self.assertEqual(conflict["error_code"], "branch_conflict")
+            self.assertEqual(renderer.call_count, 1)
+        self.assertEqual(self.session.record, self.archive)
+
+    def test_capture_renders_a_bound_snapshot_while_another_client_edits(self):
+        rendering, finish = Event(), Event()
+
+        def slow_renderer(world, selection, views, width, height):
+            rendering.set()
+            self.assertTrue(finish.wait(timeout=5))
+            expected_world, expected_selection = replay(self.archive, 3)
+            self.assertEqual((world, selection), (expected_world, expected_selection))
+            return []
+
+        with patch("angrid.history.render_views", slow_renderer), ThreadPoolExecutor(max_workers=2) as pool:
+            capture = pool.submit(self.session.call, "capture_view", {}, "")
+            try:
+                self.assertTrue(rendering.wait(timeout=5))
+                edit = pool.submit(self.session.invoke, "history_undo", {}, expected_revision=0).result(timeout=5)
+                self.assertEqual(edit["state"]["head"], 2)
+            finally:
+                finish.set()
+            reply = capture.result(timeout=5)
+        self.assertEqual((reply["result"]["step"], reply["state"]["head"], reply["state"]["revision"]), (3, 3, 0))
+        self.assertEqual((self.session.head, self.session.revision), (2, 1))
+
+    def test_state_read_returns_detached_single_steps_and_uses_the_branch_cursor(self):
+        self.write("history_undo")
+        fork = self.write("translate", base_version=1, ids=self.session.selection, unit="m", delta=[.5, 0, 0])
+        with patch.object(self.session._store, "export_record", side_effect=AssertionError("loaded full archive")):
+            for args, expected in (({}, 2), ({"step": 0}, 0), ({"step": 3}, 3)):
+                reply = self.session.invoke("state_read", args, branch="main")
+                self.assertEqual(reply["state"], fork["state"])
+                result = reply["result"]
+                world, selection = replay(self.archive, expected)
+                self.assertEqual(result, {"branch": "main", "step": expected, "world": world,
+                                          "world_version": world["version"], "selection": selection,
+                                          "entry": self.archive["steps"][expected - 1] if expected else None})
+            current = self.session.invoke("state_read", {})["result"]
+            current["world"]["entities"].clear()
+            current["entry"]["changes"].clear()
+            current["selection"].clear()
+            again = self.session.invoke("state_read", {})["result"]
+            self.assertEqual((len(again["world"]["entities"]), len(again["entry"]["changes"]),
+                              len(again["selection"])), (27, 9, 9))
+
+    def test_database_reopens_failed_off_tip_receipt_without_duplicating_the_attempt(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "session.sqlite"
+            session = Session.from_record(self.archive, db_path=path)
+            try:
+                session.invoke("history_undo", {}, expected_revision=0)
+                failed = session.invoke("select_ids", {"ids": ["missing"]}, expected_revision=1, call_id="failure")
+            finally:
+                session.close()
+            restored = Session.from_record(None, db_path=path)
+            try:
+                self.assertEqual(restored.invoke("select_ids", {"ids": ["missing"]}, expected_revision=1,
+                                                 call_id="failure"), failed)
+                self.assertEqual(restored.revision, 2)
+                main = restored.invoke("history_read", {"limit": 0, "include_record": True}, branch="main")["result"]
+                self.assertEqual((main["head"], main["attempt_count"]), (2, 1))
+                self.assertEqual(main["record"]["steps"], self.archive["steps"])
+                self.assertEqual(main["record"]["attempts"][0]["call_id"], "failure")
+            finally:
+                restored.close()
+
+    def test_receipt_failure_rolls_back_fork_and_active_world(self):
+        self.write("history_undo")
+        args = {"base_version": 1, "ids": self.session.selection.copy(), "unit": "m", "delta": [.25, 0, 0]}
+        before = self.session.invoke("state_read", {})
+        with patch.object(self.session._store, "put_receipt", side_effect=OSError("disk unavailable")):
+            with self.assertRaises(OSError):
+                self.session.invoke("translate", args, expected_revision=1, call_id="move")
+        self.assertEqual(self.session.invoke("state_read", {}), before)
+        retry = self.session.invoke("translate", args, expected_revision=1, call_id="move")
+        self.assertEqual((retry["state"]["branches"], retry["state"]["revision"]), (["main", "branch-1"], 2))

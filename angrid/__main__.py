@@ -22,6 +22,7 @@ def main():
     play.add_argument("--output", help="write restored world and selection as JSON")
     service = commands.add_parser("serve", help="serve one local workbench tool session")
     service.add_argument("--record", help="initial record (default: bundled three-step demo)")
+    service.add_argument("--db", help="SQLite workspace to create or reopen (overrides ANGRID_DB)")
     service.add_argument("--port", type=int, default=8765, help="loopback port (0 = auto)")
     service.add_argument("--watch-stdin", action="store_true", help=argparse.SUPPRESS)
     args = parser.parse_args()
@@ -29,7 +30,7 @@ def main():
     try:
         if args.command == "serve":
             from .server import serve
-            serve(args.record, args.port, args.watch_stdin)
+            serve(args.record, args.port, args.watch_stdin, args.db)
             return 0
         if args.command == "generate":
             session = Session(load_world(args.initial))
