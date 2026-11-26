@@ -1,0 +1,21 @@
+M2 | 2026-11-26 | AnGrid
+Input: examples/m1/three_steps.json, local branch main, steps 1..3
+Node 24.19.0, Vite 7.3.8, Python 3.12.4, Chrome headless (SwiftShader)
+
+From web/: npm run build  -> passed TypeScript checks and production build
+From web/: npm test       -> 3 passed (timeline scrub, local offset, failed call)
+From project root: python -m unittest discover -s tests -v -> 5 passed
+
+Browser acceptance:
+  In web/: npm run preview -- --port 4175 --strictPort
+  In project root, with Python playwright installed:
+    python web/tests/acceptance.py --chrome "C:\Program Files\Google\Chrome\Application\chrome.exe"
+  With Playwright Chromium already installed, omit --chrome.
+
+Desktop (1440x900): picked cube-2-0-2. Narrow (390x844): picked cube-1-1-2.
+Both: 27 entities, 9 selected at the final step; point-picked IDs appear in the recorded edit.
+Top cube bottom Z at start, 50%, end: 0.5, 0.75, 1.0 m.
+History and tool links restore the same step, world, and selection.
+Camera orientation and zoom persist when returning to the same step.
+Pause/resume, step replay, sequence from step 1 and interruption by history click passed.
+Each viewport made 3 same-origin requests; no page errors or horizontal overflow.

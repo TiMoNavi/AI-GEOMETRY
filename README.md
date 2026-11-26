@@ -14,10 +14,25 @@
 | 了解模型如何运行，以及怎样分阶段搭建 | [运行与搭建](docs/运行与搭建.md) |
 | 规划网页中的 AI 对话、操作历史和逐步回放 | [AI 立方体工作台交互设计](docs/AI立方体工作台交互设计.md) |
 | 生成方块、移动顶层并离线恢复任一步 | [世界格式与命令行](docs/M1世界与回放.md) · [三步执行记录](examples/m1/three_steps.json) |
+| 在网页中查看历史、点选方块和播放移动过程 | [网页工作台](web/) · [三步存档](examples/m1/three_steps.json) |
 | 运行第一个几何实验 | [板、孔与球的 Python 原型](prototypes/voxel_demo.py) |
 | 在浏览器查看赛题和模型 | [离线预览页](competition/赛题预览.html) · [题目](competition/比赛题目.md) · [测量与提交要求](competition/比赛要求与说明.md) |
 | 找到赛题与安格操作的对应关系，或下载原始输入 | [十道赛题拆解](competition/安格十道赛题拆解.md) · [六种格式的附件说明](competition/AI-Geometry-Models/README.md) · [原始压缩包](competition/AI-Geometry-Models.zip) |
 | 查阅论文全文、方法出处与精读 | [九篇论文的索引](reference/README.md) |
+
+## 打开网页工作台
+
+使用 Node.js 24。从项目根目录执行以下命令，打开终端显示的本机地址。
+
+```powershell
+cd web
+npm ci
+npm run dev
+```
+
+页面打开时呈现三步记录的终态。点击“选中顶层”可查看移动前的 9 个选中实体。点击“移动顶层”，将进度拖到 50%，顶层方块的底面高度为 0.75 m。点选方块可以读取实体 ID 和三维坐标。
+
+工作台直接使用本地存档，首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
 
 ## 跑一次开孔实验
 
