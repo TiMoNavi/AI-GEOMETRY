@@ -1,0 +1,32 @@
+M1 | 2026-11-26 | AnGrid
+Python 3.12.4
+python -m unittest discover -s tests -v
+test_generate_select_and_move (test_m1.WorldAcceptance.test_generate_select_and_move) ... ok
+test_invalid_move_is_atomic_and_replayable (test_m1.WorldAcceptance.test_invalid_move_is_atomic_and_replayable) ... ok
+test_offline_replay_every_step (test_m1.WorldAcceptance.test_offline_replay_every_step) ... ok
+test_read_write_twice (test_m1.WorldAcceptance.test_read_write_twice) ... ok
+test_top_uses_world_coordinates (test_m1.WorldAcceptance.test_top_uses_world_coordinates) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.033s
+
+OK
+python -m angrid generate examples/m1/empty.json stack.json
+world v1  entities=27  cell=0.25 m  Z up
+python -m angrid demo examples/m1/empty.json run.json
+1 generate_stack ok  v0 -> v1  hits=27 changes=27
+2 select_top ok  v1 -> v1  hits=9 changes=0
+3 translate ok  v1 -> v2  hits=9 changes=9
+run.json SHA-256 = E24A79BF62054419EBA7E731A576F4A5EABA0BA486A0596C72CB7ABFEF621B1C
+python -m angrid replay run.json --step 0 --output restored.json
+selected=0 ids=
+world v0  entities=0  cell=0.25 m  Z up
+python -m angrid replay run.json --step 1 --output restored.json
+selected=0 ids=
+world v1  entities=27  cell=0.25 m  Z up
+python -m angrid replay run.json --step 2 --output restored.json
+selected=9 ids=cube-0-0-2,cube-1-0-2,cube-2-0-2,cube-0-1-2,cube-1-1-2,cube-2-1-2,cube-0-2-2,cube-1-2-2,cube-2-2-2
+world v1  entities=27  cell=0.25 m  Z up
+python -m angrid replay run.json --step 3 --output restored.json
+selected=9 ids=cube-0-0-2,cube-1-0-2,cube-2-0-2,cube-0-1-2,cube-1-1-2,cube-2-1-2,cube-0-2-2,cube-1-2-2,cube-2-2-2
+world v2  entities=27  cell=0.25 m  Z up
