@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Ruler } from "lucide-react";
 import type { Frame, Vec3 } from "./replay";
+import { worldPoint } from "./pose";
 import { queryCubeClearance, querySceneDistance, type CubeClearanceResult, type SceneDistanceResult } from "./session";
 
 type Result = CubeClearanceResult | SceneDistanceResult;
@@ -33,7 +34,10 @@ interface Props {
 
 export function defaultPoint(frame: Frame, cellSize: number, id: string): Vec3 {
   const cube = frame.cubes.find(item => item.id === id);
-  if (cube) return cube.corner.map(value => value + (cube.size ?? cellSize) / 2) as Vec3;
+  if (cube) {
+    const center = (cube.localCorner ?? cube.corner).map(v => v + (cube.size ?? cellSize) / 2) as Vec3;
+    return cube.worldPose ? worldPoint(cube.worldPose, center) : center;
+  }
   const selectedBounds = id ? frame.geometryBounds?.[id] : undefined;
   if (selectedBounds) return selectedBounds.min.map((value, axis) =>
     (value + selectedBounds.max[axis]) / 2) as Vec3;
@@ -139,6 +143,8 @@ export default function QueryPrecision({ sessionId, branch, step, cellSize, fram
         {result.met_tolerance ? "达到本次容差" : "未达到本次容差"} · {result.stop_reason}
         {"source_volume_classification" in result && result.source_volume_classification === "unknown_if_open_mesh"
           ? " · 开放网格的体内外分类未知" : ""}
+        {"source_volume_classification" in result && result.source_volume_classification === "unknown_volume"
+          ? " · 部分网格缺少可靠的材料体积证据" : ""}
         {"evidence" in result && "preprocessing_nodes" in result.evidence
           ? ` · 预处理 ${result.evidence.preprocessing_nodes} 个节点` : ""}</small>
     </div>}

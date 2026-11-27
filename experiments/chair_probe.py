@@ -144,10 +144,11 @@ def main():
         imported = call(session, "import_model", {
             "source_path": str(SOURCE), "part_ids": [PART], "voxel_size_m": PITCH_M,
         })
-        asset = session._store.get_asset(imported["asset_ref"])
+        asset = call(session, "read_geometry_asset", {"asset_ref": imported["asset_ref"]})
         if args.anonymous:
             asset = anonymize_asset(asset)
-            session._store.put_asset(asset["asset_ref"], asset)
+            with session.locked_store() as store, store.atomic():
+                store.put_asset(asset["asset_ref"], asset)
         entity_id = "anonymous-object" if args.anonymous else "object"
         part_id = ANONYMOUS_PART if args.anonymous else PART
         call(session, "instantiate_geometry_asset", {

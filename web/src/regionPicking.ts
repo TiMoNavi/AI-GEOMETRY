@@ -1,38 +1,39 @@
 import type { Cube, Vec3 } from "./replay";
+import { cubeBounds, isMatrix, type Pose } from "./pose.ts";
 
-export interface Bounds { min: Vec3; max: Vec3 }
+export interface Bounds { min: Vec3; max: Vec3; pose?: Pose }
 export interface RegionAddress {
   entity_id: string;
   part_id?: string;
   depth?: number;
   morton?: number;
 }
-export interface RegionPick extends RegionAddress { world_bounds_m: Bounds }
+export interface RegionPick extends RegionAddress { world_bounds_m: Bounds; outline?: Bounds }
 
 export function pickRegion(cube: Cube, cellSize: number, depth: number | null): RegionPick {
   const entity_id = cube.entityId ?? cube.id;
   const address = cube.cellAddress;
   let width = cube.size ?? cellSize;
+  const pose = cube.worldPose && isMatrix(cube.worldPose.axes) ? cube.worldPose : undefined;
   if (depth === null || !address || !cube.partId) {
-    return { entity_id, world_bounds_m: cube.entityBounds ?? {
-      min: cube.corner, max: cube.corner.map(value => value + width) as Vec3,
-    } };
+    const box = cube.entityLocalBounds ?? cubeBounds(undefined, cube.localCorner ?? cube.corner, width);
+    return { entity_id, ...(pose && {outline: {...box, pose}}), world_bounds_m: cube.entityBounds ??
+      cubeBounds(cube.worldPose, cube.localCorner ?? cube.corner, width) };
   }
 
   // Walk the stored leaf's ancestors. Number division keeps all 51 Morton bits at depth 17.
   const level = Math.min(address.depth, Math.max(0, Math.trunc(depth)));
-  const min: Vec3 = [...cube.corner];
+  const min: Vec3 = [...(cube.worldPose && cube.localCorner ? cube.localCorner : cube.corner)];
   let morton = address.morton;
   for (let i = address.depth; i > level; i--) {
     const octant = morton % 8;
-    for (let axis = 0; axis < 3; axis++) {
-      if (octant & (1 << axis)) min[axis] -= width;
-    }
+    for (let axis = 0; axis < 3; axis++) if (octant & (1 << axis)) min[axis] -= width;
     width *= 2;
     morton = Math.floor(morton / 8);
   }
   return { entity_id, part_id: cube.partId, depth: level, morton,
-    world_bounds_m: { min, max: min.map(value => value + width) as Vec3 } };
+    ...(pose && {outline: {...cubeBounds(undefined, min, width), pose}}),
+    world_bounds_m: cubeBounds(cube.worldPose, min, width) };
 }
 
 export function nextPickRegion(cube: Cube, cellSize: number, current: RegionAddress | null, targetDepth: number): RegionPick {

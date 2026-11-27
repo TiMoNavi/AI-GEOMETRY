@@ -39,7 +39,7 @@ def verify_view(page, url, narrow, shots):
     requests, errors, api_requests = [], [], []
     def observe_request(request):
         requests.append(request.url)
-        if request.url.endswith("/api/tools/call"):
+        if request.url.endswith("/api/documents/default/tools/call"):
             api_requests.append(request.post_data_json)
     page.on("request", observe_request)
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -54,7 +54,7 @@ def verify_view(page, url, narrow, shots):
             };
         });
     """)
-    page.goto(url)
+    page.goto(f"{url.rstrip('/')}/project/default/")
     expect(page.locator("canvas")).to_be_visible()
     expect(page.locator(".headline-stats b").nth(0)).to_have_text("27")
     expect(page.locator(".headline-stats b").nth(1)).to_have_text("9")
@@ -154,6 +154,8 @@ def verify_view(page, url, narrow, shots):
     button(page, "复位视角").click()
     button(page, "从头重播本步").click()
     button(page, "暂停播放").click()
+    expect(button(page, "播放本步")).to_be_visible()
+    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
     paused = int(slider.input_value())
     assert paused < 100
     page.wait_for_timeout(180)
@@ -188,13 +190,19 @@ def verify_view(page, url, narrow, shots):
 
     # Coarse display merges only complete, uniformly selected voxel blocks.
     # Changing the view level must not create a geometry or session edit.
-    async_state = """async () => {
-      const response = await fetch('/api/tools/call', {method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({tool:'history_read',args:{limit:0}})});
-      return (await response.json()).state;
-    }"""
-    before_lod = page.evaluate(async_state)
+    owner_id = next(call["owner_id"] for call in api_requests if call.get("owner_id"))
+
+    def read_state():
+        return page.evaluate("""async owner_id => {
+          const response = await fetch('/api/tools/call', {method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({tool:'history_read',args:{limit:0},owner_id})});
+          const reply = await response.json();
+          if (!response.ok || reply.status !== 'ok') throw new Error(JSON.stringify(reply));
+          return reply.state;
+        }""", owner_id)
+
+    before_lod = read_state()
     reads = {"history_read", "state_read", "capture_view", "resolve_region", "read_region_focus"}
     writes_start = len(api_requests)
     detail_slider = page.locator(".lod-control input")
@@ -209,7 +217,7 @@ def verify_view(page, url, narrow, shots):
     fine_lod = canvas.evaluate("(canvas) => ({count: canvas.dataset.displayProxyCount, level: canvas.dataset.displayLevel, pixels: canvas.dataset.screenCellPixels})")
     assert int(coarse_lod["count"]) < int(fine_lod["count"]), (coarse_lod, fine_lod)
     assert distant_coarse != distant_fine, (coarse_lod, fine_lod, "display detail changed proxy count but not visible pixels")
-    assert page.evaluate(async_state)["revision"] == before_lod["revision"]
+    assert read_state()["revision"] == before_lod["revision"]
     assert all(call["tool"] in reads for call in api_requests[writes_start:])
 
     # A click on the merged display proxy must still resolve to an original entity ID.
@@ -222,7 +230,7 @@ def verify_view(page, url, narrow, shots):
     entity_id = page.locator(".picked strong").inner_text()
     generated_ids = {change["after"]["id"] for change in archive["steps"][0]["changes"]}
     assert entity_id in generated_ids, entity_id
-    after_pick = page.evaluate(async_state)
+    after_pick = read_state()
     assert all(call["tool"] in reads | {"set_region_focus"} for call in api_requests[writes_start:])
     writes_start = len(api_requests)
 
@@ -245,7 +253,7 @@ def verify_view(page, url, narrow, shots):
         raise AssertionError(f"close view kept coarse display proxies or GPU pixels drifted at "
                              f"zoom {zoom}, cell CSS px {cell_pixels}")
 
-    after_lod = page.evaluate(async_state)
+    after_lod = read_state()
     for field in ("session_id", "branch", "head", "tip", "world_version", "selection"):
         assert after_lod[field] == before_lod[field], (field, before_lod[field], after_lod[field])
     assert after_lod["revision"] == after_pick["revision"]
@@ -273,7 +281,7 @@ def click_with_lost_response(page, control, tool, before, expected_position):
                 return
         route.continue_()
 
-    endpoint = "**/api/tools/call"
+    endpoint = "**/api/documents/default/tools/call"
     page.route(endpoint, lose_first_response)
     try:
         control.click()
@@ -292,7 +300,7 @@ def click_with_lost_response(page, control, tool, before, expected_position):
 def verify_session_replacement(page, before):
     # Model a service restart with identical branch, revision and archive.
     # Writes still reach the real service, which checks the session bound to the gesture.
-    endpoint = "**/api/tools/call"
+    endpoint = "**/api/documents/default/tools/call"
     position = page.locator(".step-count")
     viewed_id = "replaced-session-for-test"
     writes = []
@@ -338,7 +346,7 @@ def verify_shared_history(page, url):
         assert reply["status"] == "ok", reply
         return reply
 
-    page.goto(url)
+    page.goto(f"{url.rstrip('/')}/project/default/")
     position = page.locator(".step-count")
     selected = page.locator(".headline-stats b").nth(1)
     undo = button(page, "撤销")
@@ -413,7 +421,7 @@ def verify_shared_history(page, url):
         else:
             route.continue_()
 
-    endpoint = "**/api/tools/call"
+    endpoint = "**/api/documents/default/tools/call"
     page.route(endpoint, send_missing_target)
     try:
         page.get_by_role("spinbutton", name="X 位移（米）").fill("0.25")
@@ -433,7 +441,7 @@ def verify_shared_history(page, url):
         state = invoke("select_top", state=state)["state"]
     calls = []
     def record_call(request):
-        if request.url.endswith("/api/tools/call"):
+        if request.url.endswith("/api/documents/default/tools/call"):
             calls.append(request.post_data_json)
 
     page.on("request", record_call)

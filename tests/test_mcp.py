@@ -15,6 +15,7 @@ import unittest
 from urllib.request import Request, urlopen
 
 from angrid.history import replay
+from angrid.mcp import tool_endpoint
 from angrid.server import create_server
 from angrid.world import read_json
 
@@ -35,6 +36,18 @@ async def mcp_client(url, document=None):
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         await client.initialize()
         yield client
+
+
+async def call_operation(client, name, arguments):
+    return await client.call_tool("call_tool", {"name": name, "arguments": arguments})
+
+
+async def describe_operation(client, name):
+    reply = await client.call_tool("describe_tool", {"name": name})
+    if reply.isError:
+        raise AssertionError(reply.content)
+    from mcp.types import Tool
+    return Tool.model_validate(reply.structuredContent)
 
 
 def call_http(url, tool, args, **envelope):
@@ -58,6 +71,43 @@ class MCPAcceptance(unittest.TestCase):
     def test_stdio_and_http_share_one_session(self):
         asyncio.run(self.exercise(self.start_server()))
 
+    def test_skill_resources_are_discoverable_and_match_project_files(self):
+        async def verify():
+            async with mcp_client(self.start_server()) as client:
+                resources = {str(item.uri): item for item in (await client.list_resources()).resources}
+                for suffix, relative in (("angrid-geometry", ".agents/skills/angrid-geometry/SKILL.md"),
+                                         ("angrid-explore", "docs/skill工具调用研究草案/SKILL.md"),
+                                         ("angrid-explore/experience", "docs/skill工具调用研究草案/AI实现过程经历草案.md")):
+                    resource = resources[f"angrid://skills/{suffix}"]
+                    content, = (await client.read_resource(resource.uri)).contents
+                    self.assertEqual(resource.mimeType, "text/markdown")
+                    self.assertEqual(content.mimeType, resource.mimeType)
+                    self.assertEqual(content.text, (ROOT / relative).read_text(encoding="utf-8"))
+        asyncio.run(verify())
+
+    def test_native_mesh_resource_matches_http_snapshot(self):
+        url = self.start_server()
+        generated = call_http(url, "geometry-create-plate", {}, expected_revision=0)
+        state = generated["state"]
+        added = call_http(url, "instantiate_geometry_asset",
+                          {"entity_id": "plate", "base_version": state["world_version"],
+                           "asset_ref": generated["result"]["asset_ref"], "translation_m": [0, 0, 0]},
+                          expected_revision=state["revision"])
+        args = {"entity_ids": ["plate"], "surface": "exact", "step": added["state"]["head"]}
+        expected = call_http(url, "model-export-geometry", args)["result"]
+
+        async def verify():
+            async with mcp_client(url) as client:
+                reply = await call_operation(client, "model-export-geometry", args)
+                self.assertFalse(reply.isError)
+                actual = reply.structuredContent["result"]
+                resource = reply.content[actual["content_index"]].resource
+                self.assertEqual(resource.mimeType, "model/gltf-binary")
+                self.assertEqual(resource.blob, expected["content_base64"])
+                self.assertEqual(base64.b64decode(resource.blob)[:4], b"glTF")
+                self.assertEqual(actual["world_version"], added["state"]["world_version"])
+        asyncio.run(verify())
+
     def test_stdio_clients_edit_different_files(self):
         url = self.start_server()
         def new_document(name):
@@ -68,21 +118,71 @@ class MCPAcceptance(unittest.TestCase):
         left, right = new_document("left"), new_document("right")
 
         async def exercise():
-            async with mcp_client(url, left) as first, mcp_client(f"{url}/?document={right}") as second:
+            async with mcp_client(url, left) as first, mcp_client(f"{url}/project/{right}/") as second:
                 async def generate(client, size):
-                    state = (await client.call_tool("history_read", {"limit": 0})).structuredContent["state"]
-                    reply = await client.call_tool("generate_stack", {
+                    state = (await call_operation(client, "history_read", {"limit": 0})).structuredContent["state"]
+                    reply = await call_operation(client, "generate_stack", {
                         "size": size, "base_version": state["world_version"], "call_id": "same-id-in-each-file",
                         "session_id": state["session_id"], "expected_revision": state["revision"]})
                     self.assertFalse(reply.isError, reply.content)
                     return reply.structuredContent["state"]
                 a, b = await asyncio.gather(generate(first, 2), generate(second, 3))
                 self.assertNotEqual(a["session_id"], b["session_id"])
-                snapshots = await asyncio.gather(first.call_tool("state_read", {}), second.call_tool("state_read", {}))
+                snapshots = await asyncio.gather(call_operation(first, "state_read", {}),
+                                                 call_operation(second, "state_read", {}))
                 self.assertEqual([len(r.structuredContent["result"]["world"]["entities"]) for r in snapshots], [8, 27])
-                conflict = await second.call_tool("history_undo", {"session_id": a["session_id"],
+                conflict = await call_operation(second, "history_undo", {"session_id": a["session_id"],
                                                                     "expected_revision": b["revision"]})
                 self.assertEqual(conflict.structuredContent["error_code"], "session_conflict")
+        asyncio.run(exercise())
+
+    def test_mcp_resolves_project_path_and_legacy_query_links(self):
+        base = "http://127.0.0.1:5173"
+        document = "0123456789abcdef0123456789abcdef"
+        endpoint = f"{base}/api/documents/{document}/tools"
+        self.assertEqual(tool_endpoint(f"{base}/project/{document}/"), endpoint)
+        self.assertEqual(tool_endpoint(f"{base}/?document={document}"), endpoint)
+        self.assertEqual(tool_endpoint(f"{base}/project/default/"), f"{base}/api/tools")
+        with self.assertRaises(ValueError):
+            tool_endpoint(f"{base}/project/{document}/", "default")
+
+    def test_stdio_exposes_standard_project_creation_tools(self):
+        url = self.start_server()
+
+        async def exercise():
+            async with mcp_client(url) as client:
+                public = {tool.name for tool in (await client.list_tools()).tools}
+                self.assertEqual(public, {"search_tools", "describe_tool", "call_tool"})
+                catalog = {name: await describe_operation(client, name)
+                           for name in ("create_project", "branch_project")}
+                source = (await call_operation(client, "history_read", {"limit": 0})).structuredContent["state"]
+                for name in ("create_project", "branch_project"):
+                    self.assertIn("call_id", catalog[name].inputSchema["required"])
+                    missing = await call_operation(client, name, {"name": "project", "expected_revision": source["revision"]})
+                    self.assertTrue(missing.isError)
+                    self.assertEqual(missing.structuredContent["error_code"], "invalid_request")
+                create = await call_operation(client, "create_project", {
+                    "name": "MCP 空工程", "session_id": source["session_id"],
+                    "expected_revision": source["revision"], "call_id": "mcp-create-project",
+                })
+                self.assertFalse(create.isError, create.content)
+                created_id = create.structuredContent["result"]["document"]["id"]
+                self.assertTrue(catalog["create_project"].inputSchema["properties"]["name"])
+
+                branch = await call_operation(client, "branch_project", {
+                    "name": "MCP 第二步分支", "source_branch": "main", "step": 2,
+                    "session_id": source["session_id"], "expected_revision": source["revision"],
+                    "call_id": "mcp-branch-project",
+                })
+                self.assertFalse(branch.isError, branch.content)
+                branch_id = branch.structuredContent["result"]["document"]["id"]
+                async with mcp_client(url, branch_id) as branch_client:
+                    branched = (await call_operation(branch_client, "history_read", {"limit": 0})).structuredContent
+                self.assertEqual((branched["state"]["head"], branched["state"]["tip"]), (2, 3))
+                async with mcp_client(url, created_id) as created_client:
+                    empty = (await call_operation(created_client, "history_read", {"limit": 0})).structuredContent
+                self.assertEqual((empty["state"]["head"], empty["state"]["tip"]), (0, 0))
+
         asyncio.run(exercise())
 
     def test_capture_returns_native_images_for_shared_editing_position(self):
@@ -96,7 +196,7 @@ class MCPAcceptance(unittest.TestCase):
     async def import_cube(self, url):
         async with mcp_client(url) as client:
             state = call_http(url, "history_read", {})["state"]
-            imported = await client.call_tool("import_model", {
+            imported = await call_operation(client, "import_model", {
                 "source_path": "GLTF/AI_Geometry_Input.glb", "part_ids": ["A002"], "voxel_size_m": 1,
                 "expected_revision": state["revision"], "session_id": state["session_id"],
             })
@@ -104,14 +204,14 @@ class MCPAcceptance(unittest.TestCase):
             ref = imported.structuredContent["result"]["asset_ref"]
             state = imported.structuredContent["state"]
             self.assertEqual(state["head"], 0)
-            placed = await client.call_tool("instantiate_geometry_asset", {
+            placed = await call_operation(client, "instantiate_geometry_asset", {
                 "entity_id": "mcp-cube", "asset_ref": ref, "translation_m": [2, 3, 4],
                 "base_version": state["world_version"], "expected_revision": state["revision"],
                 "session_id": state["session_id"],
             })
             self.assertFalse(placed.isError, placed.content)
             args = {"branch": "main", "step": 1}
-            snapshot = await client.call_tool("state_read", args)
+            snapshot = await call_operation(client, "state_read", args)
             self.assertFalse(snapshot.isError, snapshot.content)
             self.assertEqual(snapshot.structuredContent, call_http(url, "state_read", args))
             result = snapshot.structuredContent["result"]
@@ -119,11 +219,107 @@ class MCPAcceptance(unittest.TestCase):
             entity, = result["world"]["entities"]
             self.assertEqual(entity["geometry_ref"], ref)
             self.assertEqual(entity["translation_m"], [2, 3, 4])
+            inventory_args = {"asset_ref": ref, "offset": 0, "limit": 1}
+            inventory = await call_operation(client, "list_geometry_parts", {**inventory_args, "request_branch": "main"})
+            self.assertFalse(inventory.isError, inventory.content)
+            self.assertEqual(inventory.structuredContent,
+                             call_http(url, "list_geometry_parts", inventory_args))
+            self.assertEqual(inventory.structuredContent["result"]["parts"][0]["part_id"], "A002")
+            self.assertEqual(inventory.structuredContent["result"]["next_offset"], None)
+            bounds_args = {"branch": "main", "step": 1, "entity_id": "mcp-cube", "part_id": "A002"}
+            bounds = await call_operation(client, "query_entity_bounds", bounds_args)
+            self.assertFalse(bounds.isError, bounds.content)
+            self.assertEqual(bounds.structuredContent, call_http(url, "query_entity_bounds", bounds_args))
+            self.assertEqual(bounds.structuredContent["result"]["branch"], "main")
+            self.assertNotEqual(
+                bounds.structuredContent["result"]["source_geometry_bounds_world_m"],
+                bounds.structuredContent["result"]["occupied_representation_bounds_world_m"],
+            )
+            components_args = {"asset_ref": ref, "part_id": "A002", "component_limit": 1}
+            components = await call_operation(client, "analyze_geometry_components", {**components_args, "request_branch": "main"})
+            self.assertFalse(components.isError, components.content)
+            self.assertEqual(components.structuredContent,
+                             call_http(url, "analyze_geometry_components", components_args))
+            for name, asset_args in (("list_geometry_parts", inventory_args), ("analyze_geometry_components", components_args)):
+                missing = await call_operation(client, name, {**asset_args, "request_branch": "missing"})
+                self.assertTrue(missing.isError)
+                self.assertIn("unknown branch", missing.structuredContent["error"])
+                self.assertEqual(missing.structuredContent, call_http(url, name, asset_args, branch="missing"))
+            component_result = components.structuredContent["result"]
+            self.assertTrue(component_result["complete_for_source_surface"])
+            self.assertEqual(component_result["candidate_coverage_status"], "conservative_complete")
+            component_id = component_result["components"][0]["component_id"]
+            posed_args = {"asset_ref": ref, "root_names": ["A002"], "pivot_m": [0, 0, 0],
+                          "axis": "z", "angle_deg": 35, "translation_m": [1, 2, 0]}
+            posed = await call_operation(client, "model-export-posed-glb", posed_args)
+            self.assertFalse(posed.isError, posed.content)
+            output = posed.structuredContent["result"]
+            self.assertEqual(posed.content[output["content_index"]].resource.blob,
+                             call_http(url, "model-export-posed-glb", posed_args)["result"]["content_base64"])
+            self.assertEqual(posed.structuredContent["state"]["head"], 1)
+            component_page_args = {"asset_ref": ref, "part_id": "A002",
+                                   "component_id": component_id, "face_limit": 1}
+            component_page = await call_operation(client, "analyze_geometry_components", component_page_args)
+            self.assertFalse(component_page.isError, component_page.content)
+            self.assertEqual(component_page.structuredContent,
+                             call_http(url, "analyze_geometry_components", component_page_args))
+            self.assertEqual(len(component_page.structuredContent["result"]["selected_component"]["face_ids"]), 1)
+            surface_query_args = {"branch": "main", "step": 1, "entity_id": "mcp-cube",
+                                  "part_id": "A002", "point_m": [2, 3, 4]}
+            surface_query = await call_operation(client, "query_point_to_part", surface_query_args)
+            self.assertFalse(surface_query.isError, surface_query.content)
+            self.assertEqual(surface_query.structuredContent,
+                             call_http(url, "query_point_to_part", surface_query_args))
+            self.assertTrue(surface_query.structuredContent["result"]["complete_for_source_surface"])
+            self.assertEqual(surface_query.structuredContent["result"]["geometry_basis"],
+                             "source_triangle_surface_candidates")
+            projection_args = {
+                "branch": "main", "step": 1, "entity_id": "mcp-cube", "part_id": "A002",
+                "gate_segment_m": [[2, 3], [3, 3]], "threshold_m": 0,
+            }
+            projection = await call_operation(client, "geometry-measure-projection-distance", projection_args)
+            self.assertFalse(projection.isError, projection.content)
+            self.assertEqual(projection.structuredContent,
+                             call_http(url, "geometry-measure-projection-distance", projection_args))
+            projection_result = projection.structuredContent["result"]
+            self.assertEqual(projection_result["distance_interval_m"], [0, 0])
+            self.assertTrue(projection_result["source_complete"])
+            self.assertEqual(projection_result["source_completeness_basis"],
+                             "hash_verified_source_mesh_all_faces")
+            self.assertEqual(projection_result["witness"]["part_id"], "A002")
+            area_args = {"branch": "main", "step": 1, "entity_id": "mcp-cube", "part_id": "A002"}
+            area = await call_operation(client, "geometry-measure-surface-area", area_args)
+            self.assertFalse(area.isError, area.content)
+            self.assertEqual(area.structuredContent, call_http(url, "geometry-measure-surface-area", area_args))
+            area_result = area.structuredContent["result"]
+            self.assertTrue(area_result["source_complete"])
+            self.assertEqual(area_result["source_completeness_basis"], "all_imported_part_triangles")
+            self.assertEqual(area_result["unit"], "m^2")
+            self.assertAlmostEqual(area_result["surface_area_m2"], 6 * 2.5 ** 2)
+            section_args = {**area_args, "plane_point_m": [2, 3, 5.25], "plane_normal": [0, 0, 1]}
+            section = await call_operation(client, "geometry-measure-section", section_args)
+            self.assertFalse(section.isError, section.content)
+            self.assertEqual(section.structuredContent, call_http(url, "geometry-measure-section", section_args))
+            self.assertEqual(section.structuredContent["result"]["area_status"], "determined")
+            self.assertAlmostEqual(section.structuredContent["result"]["section_area_m2"], 2.5 ** 2)
+            measures = [
+                ("geometry-measure-volume", area_args, "volume_m3", 2.5 ** 3),
+                ("geometry-measure-projection", {"entity_id": "mcp-cube", "branch": "main",
+                                                 "step": 1, "part_ids": ["A002"]},
+                 "projected_area_m2", 2.5 ** 2),
+                ("geometry-find-section", {**section_args, "offset_range_m": [0, .1],
+                                           "target_area_m2": 2.5 ** 2}, "offset_m", 0),
+            ]
+            for name, measure_args, field, expected in measures:
+                reply = await call_operation(client, name, measure_args)
+                self.assertFalse(reply.isError, reply.content)
+                self.assertEqual(reply.structuredContent, call_http(url, name, measure_args))
+                self.assertAlmostEqual(reply.structuredContent["result"][field], expected)
             part, = result["geometry_assets"][ref]["parts"]
             self.assertEqual(part["part_id"], "A002")
             self.assertGreater(part["octree"]["occupied_cells"], 0)
             node_args = {"asset_ref": ref, "part_id": "A002", "depth": 0, "morton": 0}
-            node = await client.call_tool("read_geometry_asset", node_args)
+            node = await call_operation(client, "read_geometry_asset", node_args)
             self.assertFalse(node.isError, node.content)
             self.assertEqual(node.structuredContent, call_http(url, "read_geometry_asset", node_args))
             self.assertEqual(node.structuredContent["result"]["node"]["state"], "branch")
@@ -131,10 +327,10 @@ class MCPAcceptance(unittest.TestCase):
             address = {"branch": "main", "step": 1, "entity_id": "mcp-cube",
                        "part_id": "A002", "depth": 0, "morton": 0}
             chosen = call_http(url, "set_region_focus", address, expected_revision=placed.structuredContent["state"]["revision"])
-            shared = (await client.call_tool("read_region_focus", args)).structuredContent["result"]
+            shared = (await call_operation(client, "read_region_focus", args)).structuredContent["result"]
             self.assertEqual(shared["focus"], chosen["result"]["focus"])
             child = next(c for c in shared["focus"]["children"] if c["stored"])
-            narrowed = await client.call_tool("set_region_focus", {
+            narrowed = await call_operation(client, "set_region_focus", {
                 **address, "depth": child["depth"], "morton": child["morton"],
                 "expected_revision": chosen["state"]["revision"], "request_branch": "main",
             })
@@ -153,7 +349,7 @@ class MCPAcceptance(unittest.TestCase):
             async def capture():
                 before = call_http(url, "history_read", {"include_record": True})
                 http = call_http(url, "capture_view", args)
-                reply = await client.call_tool("capture_view", args)
+                reply = await call_operation(client, "capture_view", args)
                 self.assertFalse(reply.isError)
                 self.assertEqual(reply.structuredContent["state"], before["state"])
                 result = reply.structuredContent["result"]
@@ -183,13 +379,13 @@ class MCPAcceptance(unittest.TestCase):
                               "point_m": [.125, .125, .125],
                               "query_options": {"epsilon_m": 1e-5, "max_cells": 3,
                                                 "source_policy": "exact_v1_cube"}}
-                measured = await client.call_tool("query_cube_clearance", {
+                measured = await call_operation(client, "query_cube_clearance", {
                     **query_args, "request_branch": "main", "session_id": before["state"]["session_id"]})
                 self.assertFalse(measured.isError)
                 self.assertEqual(measured.structuredContent["result"]["interval_m"], [-.125, -.125])
                 self.assertEqual(measured.structuredContent["result"]["query_options"]["max_cells"], 3)
                 self.assertEqual(call_http(url, "history_read", {"include_record": True}), before)
-                scene_measure = await client.call_tool("query_scene_distance", {
+                scene_measure = await call_operation(client, "query_scene_distance", {
                     "branch": "main", "step": before["state"]["head"], "point_m": [.125, .125, .125],
                     "query_options": {"epsilon_m": 1e-5, "max_cells": 1},
                     "request_branch": "main", "session_id": before["state"]["session_id"],
@@ -198,16 +394,25 @@ class MCPAcceptance(unittest.TestCase):
                 self.assertEqual(scene_measure.structuredContent["result"]["interval_m"], [0, 0])
                 self.assertEqual(scene_measure.structuredContent["result"]["source_policy"], "exact_v1_cube")
                 self.assertEqual(call_http(url, "history_read", {"include_record": True}), before)
+                relation = await call_operation(client, "query_entity_relation", {
+                    "branch": "main", "step": before["state"]["head"],
+                    "entity_a_id": "cube-0-0-0", "entity_b_id": "cube-1-0-0",
+                    "request_branch": "main", "session_id": before["state"]["session_id"],
+                })
+                self.assertFalse(relation.isError)
+                self.assertEqual(relation.structuredContent["result"]["relation"], "contact")
+                self.assertEqual(relation.structuredContent["result"]["distance_interval_m"], [0, 0])
+                self.assertEqual(call_http(url, "history_read", {"include_record": True}), before)
                 return pictures
 
             moved = await capture()
-            undo = await client.call_tool("history_undo", {"expected_revision": 0})
+            undo = await call_operation(client, "history_undo", {"expected_revision": 0})
             self.assertFalse(undo.isError)
             self.assertNotEqual((await capture())[0], moved[0])
-            redo = await client.call_tool("history_redo", {"expected_revision": 1})
+            redo = await call_operation(client, "history_redo", {"expected_revision": 1})
             self.assertFalse(redo.isError)
             self.assertEqual(await capture(), moved)
-            bad_view = await client.call_tool("capture_view", {"views": ["unknown"]})
+            bad_view = await call_operation(client, "capture_view", {"views": ["unknown"]})
             self.assertTrue(bad_view.isError)
             self.assertEqual([block.type for block in bad_view.content], ["text"])
             self.assertEqual(bad_view.structuredContent["status"], "failed")
@@ -215,46 +420,57 @@ class MCPAcceptance(unittest.TestCase):
     async def exercise(self, url):
         async with mcp_client(url) as client:
             catalog = {tool.name: tool for tool in (await client.list_tools()).tools}
+            self.assertEqual(set(catalog), {"search_tools", "describe_tool", "call_tool"})
             with urlopen(f"{url}/api/tools") as response:
                 definitions = {tool["name"]: tool for tool in json.load(response)["tools"]}
-            self.assertEqual(set(catalog), set(definitions))
+            catalog = {name: await describe_operation(client, name) for name in definitions}
             protocol_fields = {"call_id", "request_branch", "tool_version", "session_id"}
             for name, tool in catalog.items():
-                metadata = {key: definitions[name][key] for key in ("tool_version", "effect")}
+                metadata = {key: definitions[name][key]
+                            for key in ("tool_version", "effect", "scope", "tool_group", "octree_usage")}
                 self.assertEqual(tool.meta["angrid"], metadata)
+                self.assertEqual(tool.title, definitions[name]["title"])
                 self.assertTrue(protocol_fields <= tool.inputSchema["properties"].keys())
+                self.assertEqual(set(tool.inputSchema["required"]),
+                                 set(definitions[name]["inputSchema"]["required"]) | set(definitions[name]["required_envelope"]))
+                self.assertEqual(tool.inputSchema["properties"]["tool_version"]["enum"], [metadata["tool_version"]])
+            cube_options = catalog["query_cube_clearance"].inputSchema["properties"]["query_options"]
+            self.assertEqual(cube_options["properties"]["source_policy"]["enum"], ["exact_v1_cube"])
+            self.assertEqual(catalog["geometry-measure-surface-area"].meta["angrid"]["tool_group"], "geometry")
+            self.assertEqual(catalog["history_read"].meta["angrid"]["tool_group"], "history")
+            self.assertEqual(catalog["capture_view"].meta["angrid"]["tool_group"], "view")
             self.assertIn("branch", catalog["history_switch"].inputSchema["required"])
             self.assertIn("expected_revision", catalog["history_undo"].inputSchema["required"])
-            read = await client.call_tool("history_read", {"step": 3, "branch": "main", "request_branch": "main"})
+            read = await call_operation(client, "history_read", {"step": 3, "branch": "main", "request_branch": "main"})
             self.assertFalse(read.isError)
             observed = read.structuredContent["state"]
-            absent = await client.call_tool("history_read", {"branch": "absent", "request_branch": "main"})
+            absent = await call_operation(client, "history_read", {"branch": "absent", "request_branch": "main"})
             self.assertTrue(absent.isError)
             self.assertEqual(absent.structuredContent["error_code"], "branch_conflict")
             self.assertEqual(absent.structuredContent["state"], observed)
             options = {"tool_version": 1, "call_id": "undo-1", "expected_revision": observed["revision"],
                        "session_id": observed["session_id"]}
-            disconnected = await client.call_tool("history_undo", {**options, "session_id": "old-session"})
+            disconnected = await call_operation(client, "history_undo", {**options, "session_id": "old-session"})
             self.assertTrue(disconnected.isError)
             self.assertEqual(disconnected.structuredContent["error_code"], "session_conflict")
             self.assertEqual(disconnected.structuredContent["state"], observed)
-            undo = await client.call_tool("history_undo", {**options, "request_branch": "main"})
+            undo = await call_operation(client, "history_undo", {**options, "request_branch": "main"})
             self.assertFalse(undo.isError)
             self.assertEqual(undo.structuredContent["call_id"], "undo-1")
             self.assertEqual(undo.structuredContent["state"]["head"], 2)
             state = call_http(url, "history_read", {})["state"]
             self.assertEqual(state, undo.structuredContent["state"])
-            conflict = await client.call_tool("history_redo", {"expected_revision": observed["revision"]})
+            conflict = await call_operation(client, "history_redo", {"expected_revision": observed["revision"]})
             self.assertTrue(conflict.isError)
             self.assertEqual(conflict.structuredContent["state"], state)
             redo_options = {"call_id": "redo-1", "expected_revision": state["revision"]}
             redo = call_http(url, "history_redo", {}, branch="main", **redo_options)
             self.assertEqual(redo["state"]["head"], 3)
             self.assertEqual(call_http(url, "history_undo", {}, branch="main", **options), undo.structuredContent)
-            retried = await client.call_tool("history_redo", {"request_branch": "main", **redo_options})
+            retried = await call_operation(client, "history_redo", {"request_branch": "main", **redo_options})
             self.assertFalse(retried.isError)
             self.assertEqual(retried.structuredContent, redo)
-            changed = await client.call_tool("history_undo", {"request_branch": "main", **options,
+            changed = await call_operation(client, "history_undo", {"request_branch": "main", **options,
                                                              "expected_revision": redo["state"]["revision"]})
             self.assertTrue(changed.isError)
             self.assertEqual(changed.structuredContent["error_code"], "call_id_conflict")
@@ -276,7 +492,7 @@ class MCPAcceptance(unittest.TestCase):
                 name, args = step["tool"], step["args"]
                 options = {"expected_revision": step["step"] - 1, "call_id": f"demo-{step['step']}",
                            "tool_version": 1, "source_message": step["source_message"]}
-                reply = await client.call_tool(name, {**args, **options, "request_branch": "main"})
+                reply = await call_operation(client, name, {**args, **options, "request_branch": "main"})
                 self.assertFalse(reply.isError)
                 http = call_http(http_url, name, args, branch="main", **options)
                 self.assertEqual(http["status"], "ok")
@@ -291,7 +507,7 @@ class MCPAcceptance(unittest.TestCase):
                     "base_version": last_move["version_after"]}
             options = {"expected_revision": 3, "call_id": "invalid-target", "tool_version": 1,
                        "source_message": "移动一个有效方块和一个失效方块"}
-            rejected = await client.call_tool("translate", {**args, **options, "request_branch": "main"})
+            rejected = await call_operation(client, "translate", {**args, **options, "request_branch": "main"})
             self.assertTrue(rejected.isError)
             http = call_http(http_url, "translate", args, branch="main", **options)
             response = rejected.structuredContent

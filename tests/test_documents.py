@@ -3,6 +3,7 @@ from contextlib import closing, contextmanager
 from http.client import HTTPConnection
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
@@ -10,6 +11,7 @@ from threading import Thread
 import unittest
 
 from angrid.server import create_server
+from angrid.tools import tool_definitions
 
 
 @contextmanager
@@ -24,11 +26,13 @@ def serve(db_path):
             thread.join()
 
 
-def request(server, method, path, payload=None):
+def request(server, method, path, payload=None, extra_headers=None):
     binary = isinstance(payload, bytes)
     body = payload if binary or payload is None else json.dumps(payload)
+    headers = {"Content-Type": "application/octet-stream" if binary else "application/json"}
+    headers.update(extra_headers or {})
     with closing(HTTPConnection(*server.server_address, timeout=8)) as client:
-        client.request(method, path, body=body, headers={"Content-Type": "application/octet-stream" if binary else "application/json"})
+        client.request(method, path, body=body, headers=headers)
         response = client.getresponse()
         data = response.read()
         return response.status, (json.loads(data) if response.getheader("Content-Type").startswith("application/json") else data)
@@ -42,6 +46,94 @@ def call(server, doc_id, tool, args=None, **opts):
 
 
 class DocumentTests(unittest.TestCase):
+    def test_catalog_reports_persistent_file_locations(self):
+        with TemporaryDirectory(dir=".") as directory:
+            db = Path(directory).resolve() / "workspace.db"
+            with serve(os.path.relpath(db)) as server:
+                status, catalog = request(server, "GET", "/api/documents")
+                self.assertEqual(status, 200)
+                self.assertEqual(catalog["default_document_path"], str(db))
+                self.assertEqual(catalog["project_directory"], str(db) + ".documents")
+                doc = request(server, "POST", "/api/documents", {"name": "Test"})[1]["document"]
+                self.assertEqual(call(server, doc["id"], "state_read")["result"]["world"]["cell_size_m"], .1)
+                self.assertTrue((Path(catalog["project_directory"]) / (doc["id"] + ".angrid")).is_file())
+        with serve(":memory:") as server:
+            _, catalog = request(server, "GET", "/api/documents")
+            self.assertIsNone(catalog["project_directory"])
+            self.assertIsNone(catalog["default_document_path"])
+
+    def test_workspace_project_tools_create_and_branch_documents(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            state = call(server, "default", "history_read")["state"]
+            created = call(server, "default", "create_project", {"name": "工具创建工程"},
+                           session_id=state["session_id"], expected_revision=state["revision"],
+                           call_id="create-project-once")
+            created_id = created["result"]["document"]["id"]
+            self.assertEqual(created["result"]["document"]["name"], "工具创建工程")
+            self.assertEqual(created["state"]["revision"], state["revision"])
+            self.assertEqual(call(server, "default", "create_project", {"name": "工具创建工程"},
+                                  session_id=state["session_id"], expected_revision=state["revision"],
+                                  call_id="create-project-once")["result"], created["result"])
+            changed = call(server, "default", "create_project", {"name": "重复 ID 不同参数"},
+                           session_id=state["session_id"], expected_revision=state["revision"],
+                           call_id="create-project-once")
+            self.assertEqual(changed["error_code"], "call_id_conflict")
+
+            branched = call(server, "default", "branch_project",
+                            {"name": "从第二步分出", "source_branch": "main", "step": 2},
+                            session_id=state["session_id"], expected_revision=state["revision"],
+                            call_id="branch-project-once")
+            self.assertEqual(call(server, "default", "branch_project",
+                                  {"name": "从第二步分出", "source_branch": "main", "step": 2},
+                                  session_id=state["session_id"], expected_revision=state["revision"],
+                                  call_id="branch-project-once")["result"], branched["result"])
+            branch_id = branched["result"]["document"]["id"]
+            self.assertNotEqual(branch_id, created_id)
+            self.assertEqual(branched["result"]["source"],
+                             {"id": "default", "name": "默认工作台", "branch": "main", "step": 2})
+            branched_state = call(server, branch_id, "history_read", {"limit": 0})["state"]
+            self.assertEqual((branched_state["branch"], branched_state["head"], branched_state["tip"]),
+                             ("main", 2, 3))
+            self.assertNotEqual(branched_state["session_id"], state["session_id"])
+            self.assertEqual(call(server, "default", "history_read", {"limit": 0})["state"], state)
+            names = {tool["name"] for tool in request(server, "GET", "/api/tools")[1]["tools"]}
+            self.assertTrue({"create_project", "branch_project"} <= names)
+
+    def test_browser_editor_lease_excludes_other_pages(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            doc = request(server, "POST", "/api/documents", {"name": "独占工程"})[1]["document"]
+            path = f"/api/documents/{doc['id']}"
+            origin = {"Origin": f"http://127.0.0.1:{server.server_port}"}
+            first = {"owner_id": "page-one", "action": "acquire"}
+            second = {"owner_id": "page-two", "action": "acquire"}
+
+            self.assertEqual(request(server, "POST", path + "/lease", first, origin)[0], 200)
+            status, busy = request(server, "POST", path + "/lease", second, origin)
+            self.assertEqual((status, busy["error_code"]), (423, "document_in_use"))
+
+            tool_path = path + "/tools/call"
+            read = {"tool": "history_read", "args": {}, "owner_id": "page-one"}
+            self.assertEqual(request(server, "POST", tool_path, read, origin)[1]["status"], "ok")
+            for tool_name in ("state_read", "history_read"):
+                status, result = request(server, "POST", tool_path, {
+                    "tool": tool_name, "args": {}, "owner_id": "page-two"}, origin)
+                self.assertEqual((status, result["status"], result["state"]["head"]), (200, "ok", 0))
+            for tool_name in ("history_undo", "set_region_focus"):
+                status, denied = request(server, "POST", tool_path, {
+                    "tool": tool_name, "args": {}, "owner_id": "page-two"}, origin)
+                self.assertEqual((status, denied["error_code"]), (409, "editor_lease_lost"))
+            write = {"tool": "generate_stack", "args": {"size": 2, "base_version": 0},
+                     "expected_revision": 0, "owner_id": "page-two"}
+            status, blocked = request(server, "POST", tool_path, write, origin)
+            self.assertEqual((status, blocked["error_code"]), (409, "editor_lease_lost"))
+            write.pop("owner_id")
+            status, blocked = request(server, "POST", tool_path, write, origin)
+            self.assertEqual((status, blocked["error_code"]), (423, "document_in_use"))
+
+            self.assertEqual(request(server, "POST", path + "/lease",
+                                     {"owner_id": "page-one", "action": "release"}, origin)[0], 200)
+            self.assertEqual(request(server, "POST", path + "/lease", second, origin)[0], 200)
+
     def test_isolated_sessions_writes_and_reopen(self):
         with TemporaryDirectory() as directory:
             db = Path(directory) / "legacy.sqlite3"
@@ -106,6 +198,27 @@ class DocumentTests(unittest.TestCase):
             self.assertEqual(request(server, "POST", "/api/documents/import", corrupt.read_bytes())[0], 400)
             self.assertEqual(len(server.documents.catalog()["documents"]), 2)
 
+    def test_roundtrip_cursor_in_the_inherited_prefix_of_a_fork(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            state = call(server, "default", "history_undo", expected_revision=0)["state"]
+            state = call(server, "default", "translate", {
+                "base_version": state["world_version"], "ids": state["selection"],
+                "unit": "m", "delta": [.5, 0, 0],
+            }, expected_revision=state["revision"])["state"]
+            for _ in range(2):
+                state = call(server, "default", "history_undo", expected_revision=state["revision"])["state"]
+            self.assertNotEqual(state["branch"], "main")
+            self.assertEqual(state["head"], 1)
+            status, data = request(server, "GET", "/api/documents/default/file")
+            self.assertEqual(status, 200)
+            status, imported = request(server, "POST", "/api/documents/import", data)
+            self.assertEqual(status, 201, imported)
+            doc_id = imported["document"]["id"]
+            copied = call(server, doc_id, "history_read")["state"]
+            self.assertEqual((copied["branch"], copied["head"]), (state["branch"], 1))
+            redo = call(server, doc_id, "history_redo", expected_revision=copied["revision"])
+            self.assertEqual(redo["state"]["head"], 2)
+
     def test_legacy_workspace_import_migrates_known_optional_indexes(self):
         with TemporaryDirectory() as directory:
             source = Path(directory) / "pre-documents.db"
@@ -142,7 +255,8 @@ class DocumentTests(unittest.TestCase):
                 self.assertEqual(server.documents.catalog()["documents"], [
                     {"id": "default", "name": "默认工作台"}])
                 status, catalog = request(server, "GET", "/api/tools")
-                self.assertEqual((status, len(catalog["tools"])), (200, 19))
+                self.assertEqual(status, 200)
+                self.assertEqual(catalog["tools"], tool_definitions())
                 self.assertEqual(call(server, "default", "history_read")["status"], "ok")
 
     def test_native_import_rejects_missing_geometry_references(self):
@@ -159,6 +273,12 @@ class DocumentTests(unittest.TestCase):
             with server.documents.use("default") as session:
                 with session._lock, session._store.atomic():
                     session._store.db.execute("DELETE FROM octree_nodes WHERE part IN "
+                                              "(SELECT id FROM octree_parts WHERE asset_ref=?)", (asset_ref,))
+                    session._store.db.execute("DELETE FROM octree_surface_refs WHERE part IN "
+                                              "(SELECT id FROM octree_parts WHERE asset_ref=?)", (asset_ref,))
+                    session._store.db.execute("DELETE FROM octree_query_assets WHERE asset_ref=?",
+                                              (asset_ref,))
+                    session._store.db.execute("DELETE FROM octree_query_parts WHERE part IN "
                                               "(SELECT id FROM octree_parts WHERE asset_ref=?)", (asset_ref,))
                     session._store.db.execute("DELETE FROM octree_parts WHERE asset_ref=?", (asset_ref,))
                     session._store.db.execute("DELETE FROM assets WHERE id=?", (asset_ref,))

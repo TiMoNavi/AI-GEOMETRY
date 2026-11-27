@@ -2,6 +2,7 @@ import json
 import math
 import struct
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
@@ -111,6 +112,63 @@ class ModelImporterTests(unittest.TestCase):
                                 absent["morton"] << (3 * (tree["max_depth"] - 1)))
         self.assertEqual(leaf["node"], absent)
         self.assertEqual(leaf["children"], [])
+
+    def test_closed_but_intersecting_shells_keep_unknown_volume_semantics(self):
+        import trimesh
+
+        left = trimesh.creation.box(extents=[1, 1, 1])
+        right = trimesh.creation.box(extents=[1, 1, 1])
+        right.apply_translation([0.5, 0, 0])
+        overlapping = trimesh.util.concatenate([left, right])
+        path = MODEL_ROOT / f"_test_{uuid4().hex}.glb"
+        path.write_bytes(trimesh.Scene(overlapping).export(file_type="glb"))
+        try:
+            asset, _ = import_model(path.name, voxel_size_m=0.25)
+        finally:
+            path.unlink(missing_ok=True)
+
+        part = asset["parts"][0]
+        self.assertTrue(part["closed_mesh"])
+        self.assertFalse(part["solid_topology"]["volume_classifiable"])
+        self.assertEqual(part["solid_topology"]["reason"], "intersecting_or_unresolved_surfaces")
+        self.assertEqual(part["occupancy_semantics"], "unknown_volume")
+        self.assertEqual(part["octree"]["default_leaf_state"], "unknown")
+        self.assertEqual({state for _, state, _, _ in iter_asset_voxels(asset)}, {"boundary"})
+
+    def test_nested_closed_shells_preserve_an_empty_cavity_in_voxel_occupancy(self):
+        import trimesh
+
+        outer = trimesh.creation.box(extents=[2, 2, 2])
+        inner = trimesh.creation.box(extents=[0.5, 0.5, 0.5])
+        mesh = trimesh.util.concatenate([outer, inner])
+        path = MODEL_ROOT / f"_test_{uuid4().hex}.glb"
+        path.write_bytes(trimesh.Scene(mesh).export(file_type="glb"))
+        try:
+            # The outer box spans 17³ grid positions, including the inner air.
+            # Only occupied positions count towards the import budget.
+            with patch("angrid.importers.gltf.MAX_TOTAL_VOXELS", 17 ** 3 - 1):
+                asset, _ = import_model(path.name, voxel_size_m=0.125)
+        finally:
+            path.unlink(missing_ok=True)
+
+        part = asset["parts"][0]
+        self.assertTrue(part["solid_topology"]["volume_classifiable"])
+        self.assertEqual(part["solid_topology"]["shell_count"], 2)
+        self.assertEqual(part["occupancy_method"], "clear_component_shell_parity_v1")
+        self.assertEqual(part["octree"]["default_leaf_state"], "empty")
+        for part_id, state, lower, width in iter_asset_voxels(asset):
+            if part_id != part["part_id"]:
+                continue
+            center = [coordinate + width / 2 for coordinate in lower]
+            if state == "solid":
+                self.assertFalse(all(abs(coordinate - 1.0) < 0.25 for coordinate in center))
+        cavity = [state for _, state, lower, width in iter_asset_voxels(asset)
+                  if all(lower[axis] <= 1.0 < lower[axis] + width for axis in range(3))]
+        self.assertEqual(cavity, [])
+        material = [state for _, state, lower, width in iter_asset_voxels(asset)
+                    if all(lower[axis] <= point < lower[axis] + width
+                           for axis, point in enumerate([1.5, 1.0, 1.0]))]
+        self.assertEqual(material, ["solid"])
 
     def test_glb_container_blocks_external_resources_and_truncation(self):
         header = {"asset": {"version": "2.0"}, "accessors": [], "meshes": []}

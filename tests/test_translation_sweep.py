@@ -1,0 +1,90 @@
+from fractions import Fraction
+import unittest
+
+import trimesh
+
+from angrid.translation_sweep import _triangle_time, query_translation_sweep
+from tests.test_geometry_point import import_mesh
+from tests.test_geometry_relations import world_with_cubes
+
+
+def cubes(a, b, displacement, **options):
+    return query_translation_sweep(world_with_cubes(a, b), "a", "b", displacement, **options)
+
+
+class TranslationSweepTests(unittest.TestCase):
+    def test_non_quarter_turn_instance_keeps_continuous_end_contact(self):
+        from angrid.operations import rotate
+
+        mesh = trimesh.creation.box(extents=[1, 1, 1])
+        asset, blob, _ = import_mesh(mesh, voxel_size_m=.5)
+        world = world_with_cubes([0, 0, 2], [0, 0, 0])
+        world["format_version"] = 2
+        for entity in world["entities"]:
+            entity.update(geometry_ref=asset["asset_ref"], local_bounds_m=asset["voxel_bounds_m"])
+        world = rotate(world, world["version"], ["a"], [0, 0, 0], "z", 35)
+        result = query_translation_sweep(world, "a", "b", [0, 0, -1],
+                                         geometry_assets={asset["asset_ref"]: asset}, source_loader=lambda _: blob)
+        self.assertEqual(result["first_boundary_contact_t_exact"], "1")
+        self.assertIs(result["penetration"], False)
+        self.assertIs(result["end_support_contact"], True)
+
+    def test_terminal_area_contact_and_positive_gap(self):
+        result = cubes([0, 0, .25], [0, 0, 0], [0, 0, -1], start_offset_m=[0, 0, 1])
+        self.assertEqual(result["first_boundary_contact_t_exact"], "1")
+        self.assertIs(result["penetration"], False)
+        self.assertIs(result["end_support_contact"], True)
+        self.assertGreaterEqual(len(result["support_witness"]["polygon_m"]), 3)
+        gap = cubes([0, 0, .5], [0, 0, 0], [0, 0, -.125])
+        self.assertEqual((gap["penetration"], gap["end_support_contact"]), (False, False))
+
+    def test_disjoint_endpoints_can_hide_intermediate_penetration(self):
+        result = cubes([0, 0, 1], [0, 0, 0], [0, 0, -2])
+        self.assertEqual(result["first_boundary_contact_t_exact"], "3/8")
+        self.assertIs(result["penetration"], True)
+        self.assertIs(result["end_support_contact"], False)
+        self.assertIsNotNone(result["penetration_witness"])
+
+    def test_contained_start_without_boundary_crossing_stays_undetermined(self):
+        asset, blob, _ = import_mesh(trimesh.creation.box(extents=[2, 2, 2]), voxel_size_m=1)
+        world = world_with_cubes([.5] * 3, [0] * 3)
+        world["format_version"] = 2
+        world["entities"][1].update(geometry_ref=asset["asset_ref"], local_bounds_m=asset["voxel_bounds_m"])
+        result = query_translation_sweep(world, "a", "b", [0, 0, .125],
+                                         geometry_assets={asset["asset_ref"]: asset}, source_loader=lambda _: blob)
+        self.assertIsNone(result["first_boundary_witness"])
+        self.assertIsNone(result["penetration"])
+        self.assertEqual(result["stop_reason"], "initial_interiors_undetermined")
+
+    def test_partial_coverage_and_point_contact_cannot_certify_support(self):
+        partial = cubes([0, 0, 1], [0, 0, 0], [0, 0, -2], triangle_budget=1)
+        self.assertEqual(partial["stop_reason"], "triangle_budget_reached")
+        self.assertIsNone(partial["end_support_contact"])
+        self.assertIsNotNone(partial["next_pair"])
+        corner = cubes([.5] * 3, [0, 0, 0], [-.25] * 3)
+        self.assertEqual((corner["first_boundary_contact_t"], corner["end_support_contact"]), (1, False))
+
+    def test_open_source_can_certify_boundary_contact_but_not_solid_support(self):
+        # GLB is Y-up; this face is horizontal in the reconstructed Z-up world.
+        triangle = trimesh.Trimesh(vertices=[[0, 0, 0], [.5, 0, 0], [0, 0, .5]], faces=[[0, 1, 2]])
+        asset, blob, _ = import_mesh(triangle, voxel_size_m=.25)
+        world = world_with_cubes([0, 0, 1], [0, 0, 0])
+        world["format_version"] = 2
+        for entity in world["entities"]:
+            entity.update(geometry_ref=asset["asset_ref"], local_bounds_m=asset["voxel_bounds_m"])
+        result = query_translation_sweep(world, "a", "b", [0, 0, -1],
+                                         geometry_assets={asset["asset_ref"]: asset}, source_loader=lambda _: blob)
+        self.assertEqual(result["first_boundary_contact_t_exact"], "1")
+        self.assertIsNotNone(result["end_area_witness"])
+        self.assertIsNone(result["penetration"])
+        self.assertIsNone(result["end_support_contact"])
+
+    def test_coplanar_triangles_and_degenerate_segments(self):
+        def tri(points):
+            return tuple(tuple(map(Fraction, p)) for p in points)
+        a = tri([(0, 0, 0), (2, 0, 0), (0, 2, 0)])
+        b = tri([(2, 2, 0), (5, 2, 0), (2, 5, 0)])
+        self.assertIsNone(_triangle_time(a, b, tri([(1, 0, 0)])[0]))
+        b = tri([(3, 3, 3)] * 3)
+        a = tri([(0, 0, 0), (1, 1, 1), (2, 2, 2)])
+        self.assertEqual(_triangle_time(a, b, tri([(2, 2, 2)])[0]), (Fraction(1, 2), 1))

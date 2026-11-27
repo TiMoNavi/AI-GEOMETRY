@@ -6,178 +6,23 @@ from collections import OrderedDict
 from contextlib import closing, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-import json
-import re
 import sqlite3
 import tempfile
 from threading import Lock
-from uuid import uuid4
+from time import monotonic
+from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from .history import Session
-from .store import APPLICATION_ID
-from .world import WorldError, read_json, validate_world
+from .document_format import (
+    DOCUMENT_ID, default_document, document_metadata, identify_copy, valid_name,
+    validate_file, validate_geometry, validate_history,
+)
+from .world import WorldError, new_world
 
 
 EMPTY_WORLD = Path(__file__).resolve().parents[1] / "examples" / "m1" / "empty.json"
-DOCUMENT_VERSION = 1
-DOCUMENT_ID = re.compile(r"[0-9a-f]{32}")
 BLOCK = 1024 * 1024
-
-
-def valid_name(value):
-    if not isinstance(value, str) or not 0 < len(value.strip()) <= 120 or not value.strip().isprintable():
-        raise WorldError("document name must contain 1 to 120 printable characters")
-    return value.strip()
-
-
-def read_metadata(db):
-    row = db.execute("SELECT format_version,id,name FROM document WHERE singleton=1").fetchone()
-    if not row or row[0] != DOCUMENT_VERSION:
-        raise WorldError("unsupported AnGrid document version")
-    if not isinstance(row[1], str) or (row[1] != "default" and not DOCUMENT_ID.fullmatch(row[1])):
-        raise WorldError("invalid AnGrid document identity")
-    return {"id": row[1], "name": valid_name(row[2])}
-
-
-def stamp(db, doc_id, name):
-    db.execute("INSERT OR REPLACE INTO document VALUES(1,?,?,?)", (DOCUMENT_VERSION, doc_id, name))
-
-
-def open_readonly(path):
-    db = sqlite3.connect(path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
-    db.execute("PRAGMA trusted_schema=OFF")
-    return db
-
-
-def file_schema(db):
-    return {name: sql for name, sql in db.execute(
-        "SELECT name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")}
-
-
-def validate_file(path, expected_schema):
-    """Inspect a closed uploaded snapshot before allowing it to become an editable database."""
-    with closing(open_readonly(path)) as db:
-        if (db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID or
-                db.execute("PRAGMA user_version").fetchone()[0] != 1):
-            raise WorldError("expected a native AnGrid document")
-        present = file_schema(db)
-        required = {"branches", "session", "steps", "checkpoints", "attempts", "receipts", "assets",
-                    "geometry_blobs"}
-        if not required <= present.keys() or any(expected_schema.get(name) != sql for name, sql in present.items()):
-            raise WorldError("unsupported AnGrid document schema")
-        if "document" not in present:
-            document_metadata = {"name": "Imported document"}
-        else:
-            row = db.execute("SELECT format_version,id,name FROM document WHERE singleton=1").fetchone()
-            if row is None:
-                document_metadata = {"name": "Imported document"}
-            elif row[0] == DOCUMENT_VERSION:
-                document_metadata = read_metadata(db)
-            else:
-                raise WorldError("unsupported AnGrid document version")
-        if db.execute("PRAGMA quick_check").fetchone() != ("ok",) or db.execute("PRAGMA foreign_key_check").fetchone():
-            raise WorldError("damaged AnGrid document")
-        active = db.execute("SELECT branch,revision FROM session WHERE singleton=1").fetchone()
-        branch_rows = db.execute("SELECT name,parent,fork,head,tip,metadata FROM branches").fetchall()
-        branches = {name: (parent, fork, head, tip) for name, parent, fork, head, tip, _ in branch_rows}
-        if len(branches) != len(branch_rows):
-            raise WorldError("duplicate document branches")
-        for name, parent, fork, head, tip, raw_metadata in branch_rows:
-            branch_metadata = json.loads(raw_metadata)
-            if (not isinstance(branch_metadata, dict) or branch_metadata.get("record_format") != 1
-                    or branch_metadata.get("branch") != name or branch_metadata.get("parent_branch") != parent
-                    or branch_metadata.get("fork_step", 0) != fork or not 0 <= fork <= head <= tip):
-                raise WorldError(f"invalid metadata for document branch: {name}")
-        if not active or active[0] not in branches or type(active[1]) is not int or active[1] < 0:
-            raise WorldError("invalid document session")
-        # Snapshot reconstruction walks shared prefixes. Validate the graph before traversing it.
-        checked = set()
-        for name, (_, _, head, tip) in branches.items():
-            current, path_to_root = name, set()
-            while current is not None and current not in checked:
-                if current in path_to_root:
-                    raise WorldError("cyclic document branch ancestry")
-                path_to_root.add(current)
-                parent, fork, _, current_tip = branches[current]
-                if fork < 0 or (parent is None and fork != 0) or (parent and fork > branches[parent][3]):
-                    raise WorldError("invalid document branch ancestry")
-                count, first, last = db.execute("SELECT count(*),min(n),max(n) FROM steps WHERE branch=?",
-                                                (current,)).fetchone()
-                if count != current_tip - fork or (count and (first != fork + 1 or last != current_tip)):
-                    raise WorldError("document history contains missing steps")
-                current = parent
-            checked.update(path_to_root)
-    return document_metadata
-
-
-def validate_history(session):
-    """Replay every branch from its initial snapshot and compare saved checkpoints."""
-    from .history import _apply_step
-    store = session._store
-    for branch in store.branches():
-        world, selection = store.snapshot(branch, 0)
-        for index, step in enumerate(store._rows(branch, 1, store.tip(branch), "body"), 1):
-            world, selection = _apply_step(world, selection, step, index)
-            if index % 32 == 0:
-                saved_world, saved_selection = store.snapshot(branch, index)
-                if (saved_world, saved_selection) != (world, selection):
-                    raise WorldError(f"checkpoint differs from its history in branch {branch} at step {index}")
-        tip_world, tip_selection = store.snapshot(branch, store.tip(branch))
-        if (tip_world, tip_selection) != (world, selection):
-            raise WorldError(f"branch tip differs from its history: {branch}")
-        if branch == session.branch:
-            current, current_selection = store.snapshot(branch, store.head(branch))
-            if (current, current_selection) != (session.world, session.selection):
-                raise WorldError("active document snapshot differs from its session")
-    focus = store.region_focus()
-    if focus is not None:
-        try:
-            address = {"branch": focus["branch"], "step": focus["step"], "entity_id": focus["entity_id"]}
-            if focus.get("part_id") is not None:
-                address.update(part_id=focus["part_id"], depth=focus["depth"], morton=focus["morton"])
-            resolved = session.invoke("resolve_region", address)
-        except (KeyError, TypeError) as exc:
-            raise WorldError("invalid saved region focus") from exc
-        if resolved["status"] != "ok" or resolved["result"] != focus:
-            raise WorldError("saved region focus differs from its historical geometry")
-
-
-def validate_geometry(session):
-    """Check each referenced asset and its source blob before publishing a document copy."""
-    from hashlib import sha256
-    from .importers import validate_voxel_asset
-
-    checked = set()
-    for branch in session._store.branches():
-        world, _ = session._store.snapshot(branch, 0)
-        for entity in world["entities"]:
-            reference = entity.get("geometry_ref")
-            if reference:
-                check_entity_asset(session, entity, reference, checked, validate_voxel_asset)
-        for step in session._store._rows(branch, 1, session._store.tip(branch), "body"):
-            for change in step["changes"]:
-                entity = change.get("after")
-                if entity:
-                    reference = entity.get("geometry_ref")
-                    if reference:
-                        check_entity_asset(session, entity, reference, checked, validate_voxel_asset)
-    for reference in checked:
-        manifest = session._store.get_asset(reference)
-        blob_ref = manifest["source_blob_ref"]
-        body = session._store.get_geometry_blob(blob_ref)
-        if blob_ref != "sha256:" + sha256(body).hexdigest():
-            raise WorldError(f"geometry source digest does not match: {blob_ref}")
-
-
-def check_entity_asset(session, entity, reference, checked, validate):
-    if reference not in checked:
-        manifest = validate(session._store.get_asset(reference))
-        if manifest.get("asset_ref") != reference:
-            raise WorldError(f"geometry asset reference differs: {reference}")
-        checked.add(reference)
-    manifest = session._store.get_asset(reference)
-    if entity.get("local_bounds_m") != manifest.get("voxel_bounds_m"):
-        raise WorldError(f"{entity['id']}: bounds differ from its referenced asset")
+EDITOR_LEASE_SECONDS = 30
 
 
 @dataclass
@@ -200,35 +45,79 @@ class Documents:
         if db_path is None or str(db_path) == ":memory:":
             self._temporary = tempfile.TemporaryDirectory(prefix="angrid-docs-")
             self.directory = Path(self._temporary.name)
+            self.default_document_path = None
         else:
-            self.directory = Path(str(db_path) + ".documents")
+            self.default_document_path = Path(db_path).resolve()
+            self.directory = Path(str(db_path) + ".documents").resolve()
             self.directory.mkdir(parents=True, exist_ok=True)
         self._lock = Lock()
         self._warm = OrderedDict()
         self._documents = {}
-        db = default_session._store.db
-        self._schema = file_schema(db)
-        if db.execute("SELECT 1 FROM document").fetchone():
-            name = read_metadata(db)["name"]
-        else:
-            name = "默认工作台"
-            stamp(db, "default", name)
+        self._editor_leases = {}
+        with default_session.locked_store() as store:
+            self._schema, name = default_document(store)
         self._documents["default"] = Document("default", name, None, default_session)
         for path in sorted(self.directory.glob("*.angrid")):
             if DOCUMENT_ID.fullmatch(path.stem):
-                with closing(open_readonly(path)) as reader:
-                    meta = read_metadata(reader)
+                meta = document_metadata(path)
                 if meta["id"] != path.stem:
                     raise WorldError("document ID differs from its workspace filename")
                 self._documents[path.stem] = Document(path.stem, meta["name"], path)
 
     def catalog(self):
         with self._lock:
-            return {"default_document_id": "default", "documents": [d.descriptor() for d in self._documents.values()]}
+            return {
+                "default_document_id": "default",
+                "default_document_path": str(self.default_document_path) if self.default_document_path else None,
+                "project_directory": str(self.directory) if self._temporary is None else None,
+                "documents": [d.descriptor() for d in self._documents.values()],
+            }
 
     def get(self, doc_id):
         with self._lock:
             return self._documents[doc_id]
+
+    def acquire_editor(self, doc_id, owner_id):
+        """Claim one document for a browser page, or renew that page's claim."""
+        with self._lock:
+            self._documents[doc_id]
+            now = monotonic()
+            lease = self._editor_leases.get(doc_id)
+            if lease is not None and lease[1] <= now:
+                del self._editor_leases[doc_id]
+                lease = None
+            if lease is not None and lease[0] != owner_id:
+                return False
+            self._editor_leases[doc_id] = (owner_id, now + EDITOR_LEASE_SECONDS)
+            return True
+
+    def renew_editor(self, doc_id, owner_id):
+        with self._lock:
+            now = monotonic()
+            lease = self._editor_leases.get(doc_id)
+            if lease is None or lease[0] != owner_id or lease[1] <= now:
+                if lease is not None and lease[1] <= now:
+                    del self._editor_leases[doc_id]
+                return False
+            self._editor_leases[doc_id] = (owner_id, now + EDITOR_LEASE_SECONDS)
+            return True
+
+    def release_editor(self, doc_id, owner_id):
+        with self._lock:
+            lease = self._editor_leases.get(doc_id)
+            if lease is not None and lease[0] == owner_id:
+                del self._editor_leases[doc_id]
+
+    def browser_editor_allowed(self, doc_id, owner_id):
+        """Fence stale browser pages after their lease expires or changes owner."""
+        with self._lock:
+            lease = self._editor_leases.get(doc_id)
+            if lease is None:
+                return owner_id is None
+            if lease[1] <= monotonic():
+                del self._editor_leases[doc_id]
+                return False
+            return owner_id is not None and lease[0] == owner_id
 
     @contextmanager
     def use(self, doc_id):
@@ -272,13 +161,60 @@ class Documents:
             self._documents[doc.id] = doc
         return doc.descriptor()
 
-    def create(self, name):
+    def create(self, name, *, doc_id=None, operation=None):
         name = valid_name(name)
-        doc_id = uuid4().hex
+        doc_id = doc_id or uuid4().hex
         with self.staging_file() as path:
-            with closing(Session(read_json(EMPTY_WORLD), db_path=path)) as session:
-                stamp(session._store.db, doc_id, name)
+            with closing(Session(new_world(), db_path=path)) as session:
+                with session.locked_store() as store:
+                    identify_copy(store, doc_id, name, operation=operation)
             return self._publish(path, doc_id, name)
+
+    def workspace_tool(self, source_id, source_session, tool, args, call_id, request_key):
+        if tool not in ("create_project", "branch_project"):
+            raise WorldError(f"unknown workspace tool: {tool}")
+        allowed = {"name"} if tool == "create_project" else {"name", "source_branch", "step"}
+        if set(args) - allowed:
+            raise WorldError("workspace tool received unsupported arguments")
+        doc_id = uuid5(NAMESPACE_URL, f"angrid:{source_id}:{tool}:{call_id}").hex
+        operation_id = f"workspace:{tool}:{call_id}"
+        name = valid_name(args.get("name"))
+        result = {"document": {"id": doc_id, "name": name}, "url": f"/project/{doc_id}/"}
+        if tool == "branch_project":
+            with source_session.locked_store() as store:
+                source_branch = args.get("source_branch", source_session.branch)
+                if not isinstance(source_branch, str) or source_branch not in store.branches():
+                    raise WorldError(f"unknown source branch: {source_branch}")
+                step = args.get("step", store.head(source_branch))
+                if type(step) is not int or not 0 <= step <= store.tip(source_branch):
+                    raise WorldError("step is outside the source branch history")
+            source_name = self.get(source_id).name
+            result["source"] = {"id": source_id, "name": source_name,
+                                "branch": source_branch, "step": step}
+
+        try:
+            self.get(doc_id)
+        except KeyError:
+            pass
+        else:
+            with self.use(doc_id) as existing, existing.locked_store() as store:
+                receipt = store.get_receipt(operation_id)
+            if receipt is None or receipt[0] != request_key:
+                raise WorldError("call_id_conflict: this workspace operation already created another project")
+            return receipt[1]
+
+        receipt = (operation_id, request_key, result)
+        if tool == "create_project":
+            self.create(name, doc_id=doc_id, operation=receipt)
+            return result
+
+        with self.staging_file() as path:
+            with source_session.locked_store() as source:
+                source.backup_to(path)
+            with closing(Session.from_record(None, db_path=path)) as forked, forked.locked_store() as store:
+                identify_copy(store, doc_id, name, operation=receipt, position=(source_branch, step))
+            self._publish(path, doc_id, name)
+        return result
 
     def import_file(self, stream, length):
         doc_id = uuid4().hex
@@ -292,13 +228,10 @@ class Documents:
                     length -= len(chunk)
             try:
                 name = validate_file(path, self._schema)["name"]
-                with closing(Session.from_record(None, db_path=path)) as session:
-                    validate_history(session)
-                    validate_geometry(session)
-                    with session._store.atomic():
-                        stamp(session._store.db, doc_id, name)
-                        # Imported copies form a new editing lineage for request retries.
-                        session._store.db.execute("DELETE FROM receipts")
+                with closing(Session.from_record(None, db_path=path)) as session, session.locked_store() as store:
+                    validate_history(session, store)
+                    validate_geometry(store)
+                    identify_copy(store, doc_id, name)
             except (sqlite3.DatabaseError, ValueError, KeyError, IndexError, TypeError, StopIteration) as exc:
                 raise WorldError(f"invalid AnGrid document: {exc}") from exc
             return self._publish(path, doc_id, name)
@@ -306,8 +239,8 @@ class Documents:
     @contextmanager
     def export_file(self, doc_id):
         with self.staging_file() as path:
-            with self.use(doc_id) as session, session._lock, closing(sqlite3.connect(path)) as destination:
-                session._store.db.backup(destination)
+            with self.use(doc_id) as session, session.locked_store() as store:
+                store.backup_to(path)
             yield path
 
     def close(self):

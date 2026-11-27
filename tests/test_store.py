@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from angrid.history import _apply_step, replay
+from angrid.records import apply_step, replay
 from angrid.store import BranchStore, CHECKPOINT_INTERVAL
 from angrid.world import WorldError, read_json
 
@@ -40,7 +40,7 @@ class BranchStoreTests(unittest.TestCase):
             self.assertEqual([s["step"] for s in backend.page(name, end + 1, 5)], list(range(end - 4, end + 1)))
             self.assertEqual(backend.export_record(name)["steps"], archive["steps"][:end])
             expected = replay(archive, end)
-            with patch("angrid.history._apply_step", wraps=_apply_step) as apply:
+            with patch("angrid.store.apply_step", wraps=apply_step) as apply:
                 self.assertEqual(backend.snapshot(name, end), expected)
                 self.assertEqual(apply.call_count, end % CHECKPOINT_INTERVAL)
             self.assertEqual(backend.next_change(name, end, True)["step"], 3)

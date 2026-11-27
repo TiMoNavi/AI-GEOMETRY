@@ -8,6 +8,7 @@
 
 | 目的 | 入口 |
 | --- | --- |
+| 查看实际调用路径、模块依赖、已复现的工具偏差及当前能力边界 | [当前架构图（SVG）](docs/architecture.svg) · [架构与能力核查](docs/架构与能力核查.md) |
 | 理解世界里存什么，物体跨格移动时如何保持身份 | [方块、物体与状态](docs/安格世界模型核心设计.md) |
 | 了解球、自由曲面和薄壳怎样写进立方格，以及如何测距和跨格连接 | [立方体世界模型中的曲面描述](docs/立方体世界模型中的曲面描述.md) |
 | 理解当前 25 cm 方块、动态显示粒度与计算精度，以及干涉查询如何递归 | [方块粒度与自适应细化专题调查](docs/方块粒度与自适应细化专题调查.md) |
@@ -15,6 +16,8 @@
 | 将 GLB 模型导入世界、递归八叉树字段和闭合／开放网格语义 | [GLB 几何导入与立方体递归表示专题](docs/GLB几何导入与立方体递归表示专题.md) |
 | 查看匿名椅子几何数据能支持什么结构推断 | [椅子几何结构盲测](docs/椅子几何结构盲测.md) |
 | 对照 AI 工具的输入输出、局部递归、计算精度与视图副作用 | [几何工具调用与原子操作专题调查](docs/几何工具调用与原子操作专题调查.md) |
+| 让 AI 把自然语言几何问题编排成有范围、有尺度、有停止条件的工具调用 | [AnGrid geometry Skill](.agents/skills/angrid-geometry/SKILL.md) |
+| 用现有规则试做十道题，积累 AI 选择工具、改变策略和复核的实际经历 | [解题探索 Skill](docs/skill工具调用研究草案/SKILL.md) · [AI 实现过程经历草案](docs/skill工具调用研究草案/AI实现过程经历草案.md) |
 | 看三个命题、精度边界和对照实验 | [立方体世界模型研究方案](docs/安格立方体世界模型研究方案.md) |
 | 了解模型如何运行，以及怎样分阶段搭建 | [运行与搭建](docs/运行与搭建.md) |
 | 规划网页中的 AI 对话、操作历史和逐步回放 | [AI 立方体工作台交互设计](docs/AI立方体工作台交互设计.md) |
@@ -28,7 +31,7 @@
 
 ## 打开网页工作台
 
-使用 Node.js 24 和 Python 3.9 或更高版本。从项目根目录执行以下命令，打开终端显示的本机地址。
+使用 Node.js 24 和 Python 3.10 或更高版本。本次工作台复核使用 Python 3.12。从项目根目录执行以下命令，打开终端显示的本机地址。
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -37,17 +40,23 @@ npm ci
 npm run dev
 ```
 
-页面打开时呈现三步记录的终态。在历史列表点击第二步可回看移动前的 9 个选中实体。回放第三步并将进度拖到 50%，顶层方块的底面高度为 0.75 m。
+浏览器首页列出工程和本机工程目录。选择「默认工作台」可打开演示场景，首次启动时它位于三步记录的终态。已有工程打开时恢复上次的执行游标。在演示工程的历史列表点击第二步可回看移动前的 9 个选中实体。回放第三步并将进度拖到 50%，顶层方块的底面高度为 0.75 m。
 
 想试一次分支编辑，可以先点“撤销”回到第 2 步，在“几何编辑”中把 X 位移设为 `0.25` 米，点击“移动选区”。新分支的 9 块沿世界 X 轴右移。切回 `main` 并点“重做”，可以看到原方案沿 Z 轴上移 0.5 米。撤销至初始空场景后，面板还可以生成 3×3×3 方块堆、选中顶层，再按 XYZ 三轴输入位移。
 
-开发和生产预览都会启动本机 Python 服务。首次启动用三步演示初始化项目根目录的 `.angrid/workbench.sqlite3`。此后同一文件保存各分支、修改步骤、选区及编辑位置，关闭工作台再打开即可继续。设置 `ANGRID_DB` 可以切换文件，独立运行时也可用 `python -m angrid serve --db 路径`。同一文件由一个服务打开，网页与 AI 连接到该服务。首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
+**看 AI 和网页怎样执行同一项任务。** 在同一个工程打开右侧「调用记录」，窄屏点场景上方的调用记录按钮。选中一次调用可看浏览器、MCP 或 HTTP 来源、运行阶段、处理函数、耗时、输入和结果摘要、错误及前后游标。长查询运行时也会出现在列表。点击游标可回看相应快照。左侧「操作历史」按分支保存可回放步骤，撤销和重做移动该分支的执行位置。
 
-**工程文件**位于工具栏的“工程文件”菜单。.angrid 是保存完整场景的单体 SQLite 文件，包含该场景的物体、位置、资产、历史与分支。可新建空白工程，重新打开列表中的工程，或在新标签页并行工作。选取本机 .angrid 会导入为工作区中的独立副本，编辑保存到该副本；用“下载当前工程文件”导出最新版本。一个标签页固定一份工程，GLB 导入只会把模型加入当前工程。[工程格式、API 与并发边界](docs/工程文件格式与并发编辑专题.md)
+网页一次创建模型并加入场景会记录两次关联调用。AI 可给同一任务的多次调用传相同 `trace_id`，在右栏按链路顺序展开。每次写入仍单独使用 `call_id`。原始 HTTP 客户端可发送 `X-AnGrid-Trace-Id`，通过 `GET /api/documents/{id}/calls?trace_id=…&order=asc` 分页读取。执行记录自新版服务启用起保存在本机工作区，既有历史步仍可回放。工程文件携带世界与分支历史，工作区调用日志单独存储。[执行记录实现](angrid/call_log.py) · [浏览器与真实 MCP 验收](web/tests/call_trace_acceptance.py)
+
+开发和生产预览都会启动本机 Python 服务。首次启动用三步演示初始化项目根目录的 `.angrid/geometry-workbench.sqlite3`。此后同一文件保存各分支、修改步骤、选区及编辑位置，关闭工作台再打开即可继续。设置 `ANGRID_DB` 可以切换文件，独立运行时也可用 `python -m angrid serve --db 路径`。同一文件由一个服务打开，网页与 AI 连接到该服务。首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
+
+**工程文件**可以从首页选择，也可以在工作台工具栏打开。新建和导入的工程默认保存在项目根目录下的 `.angrid/geometry-workbench.sqlite3.documents/`，每份工程对应一个 `.angrid` 文件，内含物体、位置、资产、历史与分支。默认工作台保存在相邻的 `.angrid/geometry-workbench.sqlite3`。可在不同标签页打开多个工程。选取本机 `.angrid` 会导入为工作区中的独立副本，后续编辑保存到该副本。用“下载当前工程文件”可导出最新版本。GLB 导入只会把模型加入当前工程。[工程格式、API 与并发边界](docs/工程文件格式与并发编辑专题.md)
+
+多个独立工作台前端要连接同一个后端时，先启动一次 `python -m angrid serve --port 8765`。然后在每个 `web/` 终端中设置 `$env:ANGRID_API_URL = 'http://127.0.0.1:8765'` 并运行 `npm run dev -- --port 5173`，其他前端使用不同端口。工程链接按 `/project/<工程ID>/` 区分，例如 `http://127.0.0.1:5173/project/<工程ID>/`，多个工程可以共用同一前端端口。同一工程可在多个页面查看场景、回放历史和跟踪调用。一个页面持有编辑权，可以修改场景、撤销和重做。其余页面显示「只读」，编辑页关闭后会自动争取编辑权。异常退出的编辑占用会在 30 秒内过期。不要让多个 Vite 实例各自启动后端并同时打开同一工作库。
 
 ### 导入 GLB 场景
 
-网页“几何编辑”面板可以从项目工作树导入 GLB 并加入场景。默认样例路径为 `competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb`，部件 ID `A002` 是已知尺寸立方体，体素边长默认为 0.2 m。清空部件 ID 可选择整份 GLB。导入先保存不可变几何资产，再创建历史记录中的场景实体。场景显示精度滑块只控制网页画面，不改变导入体素格宽或查询参数。闭合网格会生成体素实心与边界格，开放网格仅记录观测表面，其余仍为未知。
+网页“几何编辑”面板可以从项目工作树导入 GLB 并加入场景。默认样例路径为 `competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb`，部件 ID `A002` 是已知尺寸立方体，新建工程的世界格宽与 GLB 导入格宽均默认为 0.1 m。HTTP、MCP 和 Python 调用省略 `voxel_size_m` 时也采用 0.1 m，可显式传入其他格宽。已有工程与回放按存档中的格宽读取。清空部件 ID 可选择整份 GLB。导入先保存不可变几何资产，再创建历史记录中的场景实体。场景显示精度滑块只控制网页画面，不改变导入体素格宽或查询参数。导入器在壳层拓扑和区域分类通过后才填充材料体积。开放、相交或方向异常的部件可能只获得边界格，其余体积仍为未知。`list_geometry_parts` 给出按当前证据统计的实心、仅表面及缺少证明的部件数。用 `read_geometry_asset` 回看旧资产时，原清单继续用于校验哈希，若统计不同，回执顶层另附 `effective_import_report`。[几何证据核查](docs/架构与能力核查.md)
 
 外部 AI 通过同一工具目录调用 `import_model` 和 `instantiate_geometry_asset`。前者需要服务端可读取且位于白名单目录中的 `source_path`，后者使用前一步返回的 `asset_ref` 和当前 `world_version`。两次写入分别使用最新响应中的 `revision`、分支和独立 `call_id`。模型实体可使用现有移动、撤销重做、指定历史状态、距离查询和多视角截图接口。[统一工具契约](docs/几何工具调用与原子操作专题调查.md) · [资产与八叉树字段](docs/GLB几何导入与立方体递归表示专题.md)
 
@@ -59,7 +68,15 @@ npm run dev
 python -m angrid.mcp --url http://127.0.0.1:5173
 ```
 
+AnGrid MCP 的 `tools/list` 只列出三个入口。`search_tools` 用中英文关键词或命令名搜索当前工程的操作，候选带有用途、副作用和八叉树标记。`describe_tool` 返回选中操作的完整参数。`call_tool` 用名称和 `arguments` 执行，返回原操作的回执。例如先搜索 `家具占地边缘到门洞的距离`，再查看 `geometry-measure-projection-distance` 的定义。执行写操作时，将会话、版本和重试字段也放在 `arguments` 中。
+
+多个客户端可以同时连接同一工作台。所有 AnGrid MCP 客户端均使用按需发现工具目录。
+
+日常操作使用项目 skill `$angrid-geometry`，MCP 客户端可读取 `angrid://skills/angrid-geometry`。观察、测量与编辑的详细工作流在 `angrid://skills/angrid-geometry/workflows`。做解法对照或复现实验时，主 skill 指向原有研究指南 `angrid://skills/angrid-explore` 和经历记录 `angrid://skills/angrid-explore/experience`。[编辑器操作指南](.agents/skills/angrid-geometry/SKILL.md) · [解题试验指南](docs/skill工具调用研究草案/SKILL.md)
+
 连接后可以让 AI “查看上一次移动影响了哪些方块”，或“撤销刚才的上移，把同一批方块向右移一格”。MCP 和 HTTP 都从同一份[工具注册表](angrid/tools.py)发现生成、选择、平移、读历史、撤销、重做和切换分支的工具。
+
+工作台和 MCP 的工具显示名用 `[非八叉树]` 标记完全不使用空间八叉树的工具，例如 `geometry-measure-surface-area [非八叉树]`。调用时使用目录中的 `name`。HTTP 的 `octree_usage` 和 MCP 的 `_meta.angrid.octree_usage` 可用于筛选。`none` 表示无八叉树操作，`used` 表示使用树，`conditional` 表示依输入或模式选择。截面、投影距、平面切割和网格导出还在回执中返回 `search_method`，可在执行详情查看本次实际路径。切割的路径指定位待裁三角面的方法。
 
 程序直接接入时，通过 `GET /api/tools` 读取每个工具的参数模式、版本和副作用，通过 `POST /api/tools/call` 调用。下面的 PowerShell 示例在刚启动的演示会话中提交两次相同的撤销请求。两次返回相同的调用 ID、步骤 2 和修订号 1。
 
@@ -86,13 +103,13 @@ $undo = @{
 
 一次编辑分配一个 `call_id`。丢失响应时原样重发，服务从同一运行会话返回首次执行的结果。复用 ID 并更改内容会返回 `call_id_conflict`。其他客户端可能已经继续编辑，所以查看最新位置要另调 `history_read`。服务重启会创建新的 `session_id`，网页会刷新状态，引用旧会话的写请求会收到 `session_conflict`。
 
-写操作传 `state.revision` 作为 `expected_revision`，生成和平移还需在 `args.base_version` 传入 `state.world_version`。MCP 客户端用 `request_branch` 指定执行分支，用工具参数 `branch` 指定 `history_switch` 的切换目标。仅运行工具服务时，可执行 `python -m angrid serve --port 8765`。用 `--record path/to/input.json` 初始化其他 v1 记录时，默认数据库为 `path/to/input.json.angrid.sqlite3`。[工具协议及错误语义](docs/几何工具调用与原子操作专题调查.md#统一调用接口)
+写操作传 `state.revision` 作为 `expected_revision`，生成和平移还需在 `args.base_version` 传入 `state.world_version`。工程写工具 `create_project` 和 `branch_project` 还必填 `call_id`。HTTP 工具目录在每项的 `required_envelope` 中列出所需外层字段。MCP 客户端用 `request_branch` 指定执行分支，用工具参数 `branch` 指定 `history_switch` 的切换目标。仅运行工具服务时，可执行 `python -m angrid serve --port 8765`。用 `--record path/to/input.json` 初始化其他 v1 记录时，默认数据库为 `path/to/input.json.angrid.sqlite3`。[工具协议及错误语义](docs/几何工具调用与原子操作专题调查.md#统一调用接口)
 
 ## 用光标和 AI 指认同一个区域
 
 在画面上方调“选区粒度”，控制下一次点选可以到达的层级。首次点选指定整个物体，再在模型上点两次，分别定位光标下较粗的局部和目标层级。想一次指认一片细格，把选区粒度调粗即可；画面仍可用细档观察。悬停轮廓预览下一次命中的范围，“返回上一级选区”放大已选区域。原生单方块支持整块选择，导入模型可沿部件八叉树下钻到已存叶格。
 
-AI 调用 `read_region_focus` 取回该工作台当前共享的目标，核对 `matches_snapshot`，按 `world_bounds_m` 获取世界范围。目标还带有分支、步骤、实体、部件、深度和 Morton 地址。`resolve_region` 解析一个地址并列出直属子格，`set_region_focus` 让网页显示 AI 选定的区域。共享目标保存在 SQLite；平移仍操作显式选中的整个实体。局部几何写入属于后续工具。[区域工具与调用示例](docs/几何工具调用与原子操作专题调查.md#共享一个局部区域)
+AI 调用 `read_region_focus` 取回该工作台当前共享的目标，核对 `matches_snapshot`，按 `world_bounds_m` 获取世界范围。目标还带有分支、步骤、实体、部件、深度和 Morton 地址。`resolve_region` 解析一个地址并列出直属子格，`set_region_focus` 让网页显示 AI 选定的区域。共享目标保存在 SQLite；平移仍操作显式选中的整个实体。原生矩形板已有专用通孔预览和编辑工具，导入模型的任意局部修形仍待接入。[区域工具与调用示例](docs/几何工具调用与原子操作专题调查.md#共享一个局部区域)
 
 ## 让网页和 AI 看同一步
 
@@ -130,7 +147,7 @@ $measurement.result.interval_m
 
 上例的 v1 方块是边长 0.25 m 的轴对齐立方体。测点位于中心时返回 [-0.125, -0.125] m，访问 1 个节点。导入模型在同一世界中保有各自的体素格宽。网页按投影大小和视锥选择显示代理，近景可展开至已保存的几何叶格。[显示粒度验收](docs/方块粒度与自适应细化专题调查.md)
 
-要查询点到整个场景实体并集的距离，调用 `query_scene_distance`，无需提供实体 ID。它返回非负距离区间、搜索节点数和见证实体。预算在本次查询中生效；低预算时区间可能较宽，但仍覆盖真值。
+`query_scene_distance` 计算点到场景中原生方块与模型已存占据盒并集的非负距离，返回区间、搜索节点数和见证实体。低预算时区间可能较宽。这个界限对应存储的盒子，原始 GLB 表面可以与盒边界相距一段距离。
 
 ```powershell
 $sceneDistance = Invoke-AnGridTool @{
@@ -148,7 +165,23 @@ $sceneDistance.result.interval_m
 
 场景求解会为指定世界重建 AABB 层次，并检查每个方块是否包含测点；这些预处理另行报告，不计入 `max_cells`。当前还没有按几何版本缓存层次，大场景的预处理成本需单独评估。渲染显示树的视锥裁剪只遍历视野相交区域，视图档和缩放均不会改变场景查询结果。
 
-参数化椅子生成器可由相同工具入口调用。它将独立资产存入 SQLite，并提供稳定部件 ID、米制构造盒和紧凑占用编码。资产引用可以取回清单，但暂时不会创建 v1 世界实体。
+### 按问题选择几何精度
+
+检查两个实体的原始表面是否至少相距 5 mm，可以通过 HTTP 或 MCP 调用 `query_entity_relation`。把示例中的实体 ID 替换为工程里的 ID。
+
+```json
+{"entity_a_id":"chair","entity_b_id":"wall","query_options":{"source_policy":"source_surface","threshold_m":0.005,"max_cells":128,"triangle_budget":64}}
+```
+
+引擎按距离下界访问候选格对，能用包围盒作出判定时即可停止。需要表面证据时才读取候选源三角形。结果给出 `meets_threshold`、米制距离区间和可用的见证点。阈值包含等号。两层表面互相包围也可以有正的表面间距；需要判断已存体素是否重叠时，可使用默认的占据盒关系查询。`query_point_to_part` 支持在顶层实参传入同样的阈值、节点预算和面测试预算。
+
+上述实体关系、点到部件查询在支持续查的搜索阶段用尽预算时，会返回 `continuation_ref`。可调用 `resume_geometry_query` 并传入该引用、追加的 `max_cells` 和可选的 `triangle_budget`。续查沿用原分支和步骤、候选队列及已检查的几何。每个活动工程会话在内存保留最近 8 份待续查结果，每个引用可使用一次。模型无需在消息里传回八叉树或整份面片列表。
+
+`geometry-measure-surface-area` 返回一个部件的全部源三角面面积之和，单位 m²。`geometry-measure-section` 返回所选平面的交线，并在拓扑与截面证据充分时报告材料面积。`query_entity_bounds` 分别提供源几何与占据盒的边界，支持几何实体、部件和装配后代。对 0.25 m 格宽的 A002，源边长是 2.5 m，默认占据外壳导出后边长是 2.75 m。按用途选择测量依据。[工具核查与样例](docs/架构与能力核查.md)
+
+### 参数化椅子
+
+参数化椅子生成器将独立候选资产存入 SQLite，提供稳定部件 ID、米制构造盒和紧凑占用编码。将返回的 `asset_ref` 传给 `instantiate_geometry_asset` 可在指定位置放置椅子，服务会把候选转成带六个部件的八叉树资产。
 
 ```powershell
 $state = Invoke-AnGridTool @{ tool = 'history_read'; args = @{ limit = 0 } }
@@ -165,7 +198,23 @@ $asset = Invoke-AnGridTool @{ tool = 'read_geometry_asset'; args = @{ asset_ref 
 $asset.result.parts.part_id
 ```
 
-默认椅子在 25 mm 精度下有 1,216 个占用格。把 `voxel_size_m` 改为 0.0125 m 得到同一物理结构的 9,728 个占用格。资产工具写 SQLite，世界中没有椅子实体，世界版本和几何步骤不变。[参数化生成器与占用数据](angrid/generators/README.md)
+默认椅子在 25 mm 精度下有 1,216 个占用格，12.5 mm 下有 9,728 个。单独生成资产时世界版本和几何步骤不变，随后提交实例化会创建实体和历史步骤。[参数化生成器与占用数据](angrid/generators/README.md)
+
+### 在工作台装配、改孔和导出三角网格
+
+在左侧「操作历史」展开 **建模、装配与网格导出**。网页从公共工具目录读取椅子、平板和孔的尺寸定义，长度以米输入。网页、HTTP 和 MCP 调用同一个执行器。
+
+1. 选择「生成平板」，按默认尺寸分别创建 A、B。两者共用同一资产，可先将 B 沿 X 移开，便于观察。选择「编辑平板通孔」，目标选 A，孔宽填 `0.03125`，孔深留空即得到方孔。「预览通孔」显示板与孔的俯视图，点击「提交预览」才写入历史。以后仍可选 A 调整孔心或尺寸，撤销、重做或从旧步骤复测。
+2. 选择「创建装配」建立父节点，再用「更改父部件」挂入 A、B。默认保留子件的世界姿态。「绕枢轴旋转」可带动整个装配。枢轴用世界坐标（米），轴可选 X、Y、Z 或输入非零方向向量，例如 `[1,2,3]`。角度按右手定则取正负，可直接输入 `35`、`20` 或 `-12.5` 度。旋转后可沿原八叉树地址复查同一块几何。
+3. 选择「导出三角网格」，指定整个场景、一个实体或装配，下载当前浏览步骤的 GLB。「保留独立部件」保留各自的接触面，适合拆件。「整件并集外壳」移除接触处的内部面，适合交付整件外形。默认椅子可以导出六个有名字的闭壳，也可以导出一个整椅闭壳。在「只导出部件」选择 `seat` 可单独下载座面。
+
+赛题 01 可将模型 C 的 14 个部件作为一个 `room` 实例导入。在其初始朝向，右、后、上分别沿世界 +X、+Y、+Z。用 `query_entity_bounds` 读地板 C001 的 `source_geometry_bounds_world_m`，取 `[minX, minY, maxZ]` 为地板上表面前左角。向 `geometry-rotate` 提交 `ids=["room"]`、该点的 `pivot_m`、`axis="z"`、`angle_deg=90` 和当前 `base_version`。从旧步骤和新步骤查询同一部件、深度、Morton 地址，即可比较同一立方格的世界边界。距离复测用 `query_entity_relation` 的 `source_policy="source_surface"`。[赛题回归用例](tests/test_pivot_rotation.py)
+
+AI 可用 `geometry-create-plate` 和 `instantiate_geometry_asset` 建立实例，用 `geometry-preview-plate-hole` 获取 `preview_ref`，再将它与相同尺寸、目标、`base_version` 交给 `geometry-edit-plate-hole`。孔心是板局部 XY 坐标，新孔默认居中，调参时省略孔心会沿用原位置。当前特征为沿板局部 Z 贯穿的单个矩形孔。
+
+`model-export-geometry` 接受 `branch`、`step`、`entity_ids` 及单实体的 `part_ids`。用 `mode=parts` 保留部件，`mode=assembly` 求并集。用 `surface=exact` 输出方块及原生几何的解析边界，`surface=voxel` 输出实心格和边界格的外壳、略过未知格。`auto` 对原生部件采用解析边界，对导入模型采用占据格。回执逐部件注明表面依据、资产引用和几何版本，HTTP 返回 `content_base64`，MCP 返回 GLB 资源。文件使用米和 glTF 的 Y 向上坐标。[工具定义](angrid/tools.py) · [端到端测试](tests/test_geometry_authoring.py) · [浏览器验收](web/tests/native_geometry_acceptance.py)
+
+若要保留导入曲面及切割封口，指定 `surface=source`，多个部件选择 `mode=parts`。工作台的「逐层观察立方格」可从根格走到边界叶，查看格内源面并提交单格细化。运行 `python -m experiments.platform_recursive_document` 可生成包含火箭与独立发射台的可打开工程，第 2 至 4 步记录同一台面的三种局部观察尺度。[样例生成与重开验证](experiments/platform_recursive_document.py)
 
 ## 跑一次开孔实验
 

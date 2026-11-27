@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { maxProxyLevel } from "./lod.ts";
-import { buildDisplayTree, pickDisplayLeaf, visibleProxies } from "./visibleLod.ts";
+import { Group, Object3D, Ray, Vector3 } from "three";
+import { pickSurfaceCut } from "./surfaceCutMeshes.ts";
+import { maxProxyLevel, surfaceDisplayLevel } from "./lod.ts";
+import { buildDisplayTree, pickDisplayLeaf, storedResolution, visibleProxies } from "./visibleLod.ts";
 import { nextPickRegion, pickRegion } from "./regionPicking.ts";
 import type { Cube } from "./replay";
 
@@ -27,6 +29,42 @@ test("screen-space threshold responds monotonically to zoom and user detail", ()
   assert.equal(maxProxyLevel(3, 12), 2);
   assert.equal(maxProxyLevel(3, 96), 5);
   assert.equal(maxProxyLevel(24, 4), 0);
+});
+
+test("stored resolution uses occupied leaf addresses instead of the declared tree limit", () => {
+  function leaf(partId: string, depth: number, morton: number, x: number, interior = false): Cube {
+    return { id: `${partId}-${morton}`, entityId: "object", partId, maxDepth: 6,
+      cellAddress: { depth, morton }, corner: [x, 0, 0], localCorner: [x, 0, 0],
+      size: 1 / 2 ** depth, selected: true, interior };
+  }
+  const leaves = [leaf("a", 1, 0, 0), leaf("a", 3, 64, .5), leaf("a", 3, 65, .625),
+    leaf("a", 3, 66, .5, true), leaf("b", 3, 64, .5)];
+  assert.deepEqual(storedResolution(leaves, 1), { depth: 3, finest: .125, roots: {min: 1, max: 1} });
+});
+
+test("the refined surface picker preserves an aperture between drawn runs and selects the nearer part", () => {
+  const group = new Group();
+  const rim = new Object3D(), behind = new Object3D();
+  rim.userData = {partKey: "rim", boxes: new Float32Array([
+    0, 0, 0, 4, 1, 1, 0, 3, 0, 4, 1, 1, 0, 1, 0, 1, 2, 1, 3, 1, 0, 1, 2, 1])};
+  behind.userData = {partKey: "back", boxes: new Float32Array([0, 0, -2, 4, 4, .5])};
+  group.add(rim);
+  const down = new Vector3(0, 0, -1);
+  const through = new Ray(new Vector3(2, 2, 3), down);
+  assert.equal(pickSurfaceCut(group, through, 0, 10), null);
+  group.add(behind);
+  assert.deepEqual(pickSurfaceCut(group, through, 0, 10), {key: "back", distance: 4.5});
+  assert.deepEqual(pickSurfaceCut(group, new Ray(new Vector3(.5, 2, 3), down), 0, 10), {key: "rim", distance: 2});
+});
+
+test("surface detail zero through six uses each part's original D6 to D12 grid", () => {
+  const roots = {min: .8, max: 6.4};
+  assert.deepEqual(surfaceDisplayLevel(roots, 0, new URLSearchParams()),
+    {level: 0, depth: 6, min: .0125, max: .1});
+  assert.deepEqual(surfaceDisplayLevel(roots, null, new URLSearchParams("detail=6")),
+    {level: 6, depth: 12, min: .8 / 4096, max: 6.4 / 4096});
+  assert.equal(surfaceDisplayLevel({min: .8, max: 12.8}, null, new URLSearchParams()).level, 0);
+  assert.equal(surfaceDisplayLevel(roots, null, new URLSearchParams("cell_m=.0125")).level, 3);
 });
 
 test("only dense, aligned, uniformly selected blocks become display proxies", () => {

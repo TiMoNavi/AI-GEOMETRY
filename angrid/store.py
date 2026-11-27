@@ -1,11 +1,15 @@
 """SQLite storage for branch-local steps, shared history prefixes and replay checkpoints."""
 
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from base64 import b64decode, b64encode
 from hashlib import sha256
+from functools import lru_cache
 import json
 import sqlite3
 
+from .adaptive import IndexedAsset
+from .records import apply_step, step_changed, step_summary
+from .voxel_assets import resolve_octree_address, validate_voxel_asset
 from .world import WorldError, validate_world
 
 
@@ -55,6 +59,7 @@ class BranchStore:
     """One connection owned by a Session. Its lock serializes access from HTTP threads."""
 
     def __init__(self, path=None):
+        self._cached_node = lru_cache(maxsize=2048)(self._indexed_node)
         try:
             self.db = sqlite3.connect(":memory:" if path is None else path, isolation_level=None,
                                       check_same_thread=False, timeout=0)
@@ -82,6 +87,9 @@ class BranchStore:
                     self.db.execute("CREATE TABLE IF NOT EXISTS geometry_blobs (id TEXT PRIMARY KEY, body BLOB NOT NULL)")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS region_focus (
                     singleton INTEGER PRIMARY KEY CHECK(singleton=1), target TEXT NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS project_findings (
+                    branch TEXT NOT NULL REFERENCES branches(name), step INTEGER NOT NULL,
+                    id TEXT NOT NULL, body TEXT NOT NULL, PRIMARY KEY(branch, step, id))""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS octree_parts (
                     id INTEGER PRIMARY KEY, asset_ref TEXT NOT NULL REFERENCES assets(id),
                     part_id TEXT NOT NULL, tree TEXT NOT NULL, UNIQUE(asset_ref, part_id))""")
@@ -89,6 +97,14 @@ class BranchStore:
                     part INTEGER NOT NULL REFERENCES octree_parts(id), depth INTEGER NOT NULL,
                     morton INTEGER NOT NULL, state TEXT, child_mask INTEGER,
                     PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_surface_refs (
+                    part INTEGER NOT NULL REFERENCES octree_parts(id), depth INTEGER NOT NULL,
+                    morton INTEGER NOT NULL, face_ids TEXT NOT NULL,
+                    PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_query_assets (
+                    asset_ref TEXT PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE, metadata TEXT NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_query_parts (
+                    part INTEGER PRIMARY KEY REFERENCES octree_parts(id) ON DELETE CASCADE, metadata TEXT NOT NULL)""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS document (
                     singleton INTEGER PRIMARY KEY CHECK(singleton=1), format_version INTEGER NOT NULL,
                     id TEXT NOT NULL, name TEXT NOT NULL)""")
@@ -109,7 +125,12 @@ class BranchStore:
             raise
 
     def close(self):
+        self._cached_node.cache_clear()
         self.db.close()
+
+    def backup_to(self, path):
+        with closing(sqlite3.connect(path)) as destination:
+            self.db.backup(destination)
 
     def load_state(self):
         return self.db.execute("SELECT branch,revision FROM session WHERE singleton=1").fetchone()
@@ -163,6 +184,10 @@ class BranchStore:
             for (body,) in rows:
                 yield json.loads(body)
 
+    def iter_steps(self, branch):
+        """Yield this branch's full logical history, including inherited steps."""
+        return self._rows(branch, 1, self.tip(branch), "body")
+
     def get_step(self, branch, n):
         return next(self._rows(branch, n, n, "body")) if n else None
 
@@ -183,7 +208,6 @@ class BranchStore:
         return None
 
     def append(self, branch, step, world, selection):
-        from .history import _changed, _summary
 
         n = step["step"]
         cursor = self.db.execute("UPDATE branches SET head=?,tip=? WHERE name=? AND head=tip AND tip=?",
@@ -191,12 +215,11 @@ class BranchStore:
         if cursor.rowcount != 1:
             raise WorldError("step must extend the branch tip")
         self.db.execute("INSERT INTO steps VALUES (?,?,?,?,?)",
-                        (branch, n, _changed(step), _dump(_summary(step)), _dump(step)))
+                        (branch, n, step_changed(step), _dump(step_summary(step)), _dump(step)))
         if n % CHECKPOINT_INTERVAL == 0:
             self.db.execute("INSERT INTO checkpoints VALUES (?,?,?,?)", (branch, n, _dump(world), _dump(selection)))
 
     def snapshot(self, branch, step):
-        from .history import _apply_step
 
         if not 0 <= step <= self.tip(branch):
             raise WorldError(f"step outside branch: {step}")
@@ -206,7 +229,7 @@ class BranchStore:
                                            (owner, checkpoint)).fetchone()
         world, selection = json.loads(world), json.loads(selection)
         for i, saved in enumerate(self._rows(branch, checkpoint + 1, step, "body"), checkpoint + 1):
-            world, selection = _apply_step(world, selection, saved, i)
+            world, selection = apply_step(world, selection, saved, i)
         return world, selection
 
     def add_attempt(self, branch, step):
@@ -238,10 +261,84 @@ class BranchStore:
                 (cursor.lastrowid, node["depth"], node["morton"], node.get("state"), node.get("child_mask"))
                 for node in tree["nodes"]
             ))
+            self.db.executemany("INSERT INTO octree_surface_refs VALUES (?,?,?,?)", (
+                (cursor.lastrowid, node["depth"], node["morton"], _dump(node["surface_refs"]))
+                for node in tree["nodes"] if "surface_refs" in node
+            ))
+        self._index_query_metadata(manifest)
+
+    def _index_query_metadata(self, manifest):
+        # Compute evidence coverage once, when the complete manifest is already in memory.
+        header = {key: manifest[key] for key in
+                  ("asset_ref", "kind", "voxel_size_m", "source", "source_blob_ref") if key in manifest}
+        ids = dict(self.db.execute("SELECT part_id,id FROM octree_parts WHERE asset_ref=?",
+                                   (manifest["asset_ref"],)))
+        for part in manifest["parts"]:
+            tree = part["octree"]
+            summary = {key: value for key, value in part.items() if key != "octree"}
+            summary["octree"] = {key: value for key, value in tree.items() if key != "nodes"}
+            summary["indexed_surface_face_count"] = len({
+                face for node in tree["nodes"] for face in node.get("surface_refs", ())
+            })
+            summary["indexed_occupied_leaf_count"] = sum(
+                node.get("state") in ("solid", "boundary") for node in tree["nodes"]
+            )
+            self.db.execute("INSERT OR REPLACE INTO octree_query_parts VALUES (?,?)",
+                            (ids[part["part_id"]], _dump(summary)))
+        self.db.execute("INSERT OR IGNORE INTO octree_query_assets VALUES (?,?)",
+                        (manifest["asset_ref"], _dump(header)))
+
+    def _indexed_node(self, part, depth, morton, include_surface):
+        # Only immutable, committed assets are queried. Include the lookup mode in the
+        # cache key so an occupancy-only read never needs the triangle reference list.
+        if include_surface:
+            row = self.db.execute(
+                """SELECT n.state,n.child_mask,r.face_ids FROM octree_nodes n
+                   LEFT JOIN octree_surface_refs r USING(part,depth,morton)
+                   WHERE n.part=? AND n.depth=? AND n.morton=?""", (part, depth, morton)
+            ).fetchone()
+        else:
+            row = self.db.execute("SELECT state,child_mask,NULL FROM octree_nodes "
+                                  "WHERE part=? AND depth=? AND morton=?",
+                                  (part, depth, morton)).fetchone()
+        if row is None:
+            return None
+        result = {"state": row[0]} if row[0] is not None else {"child_mask": row[1]}
+        if row[2] is not None:
+            result["surface_refs"] = json.loads(row[2])
+        return result
+
+    def indexed_asset(self, asset_ref, lock, *, part_ids=None, include_surface=False):
+        """Capture immutable headers. Deferred workers lock only for indexed I/O."""
+        self._ensure_octree_index(asset_ref)
+        row = self.db.execute("SELECT metadata FROM octree_query_assets WHERE asset_ref=?",
+                              (asset_ref,)).fetchone()
+        if row is None:
+            # Older databases already have an octree index but lack the query header.
+            self._index_query_metadata(self.get_asset(asset_ref))
+            row = self.db.execute("SELECT metadata FROM octree_query_assets WHERE asset_ref=?",
+                                  (asset_ref,)).fetchone()
+        sql = ("SELECT p.part_id,p.id,q.metadata FROM octree_parts p JOIN octree_query_parts q "
+               "ON p.id=q.part WHERE p.asset_ref=?")
+        params = [asset_ref]
+        if part_ids is not None:
+            names = sorted(set(part_ids))
+            sql += " AND p.part_id IN (" + ",".join("?" for _ in names) + ")"
+            params.extend(names)
+        metadata = json.loads(row[0])
+        metadata["parts"] = []
+        ids = {}
+        for name, part_key, header in self.db.execute(sql + " ORDER BY p.id", params):
+            ids[name] = part_key
+            metadata["parts"].append(json.loads(header))
+
+        def read_node(part_id, depth, morton):
+            with lock:
+                return self._cached_node(ids[part_id], depth, morton, include_surface)
+
+        return IndexedAsset(metadata, read_node)
 
     def _ensure_octree_index(self, asset_ref):
-        from .importers import validate_voxel_asset
-
         if not isinstance(asset_ref, str) or not asset_ref:
             raise WorldError("asset_ref must be a non-empty string")
         if self.db.execute("SELECT 1 FROM octree_parts WHERE asset_ref=? LIMIT 1", (asset_ref,)).fetchone():
@@ -271,11 +368,18 @@ class BranchStore:
             parts.append({"part_id": name, "max_depth": tree["max_depth"], "root_size_m": tree["root_size_m"]})
         return parts
 
-    def read_octree_node(self, asset_ref, part_id, depth, morton):
-        from .importers.gltf import resolve_octree_address
+    def read_octree_node(self, asset_ref, part_id, depth, morton, *, include_surface=False,
+                         surface_offset=0, surface_limit=64):
+        from .source_mesh import MAX_SURFACE_PAGE_SIZE, read_source_triangle_candidates
 
         if not isinstance(part_id, str) or not part_id:
             raise WorldError("part_id must be a non-empty string")
+        if type(include_surface) is not bool:
+            raise WorldError("include_surface must be a boolean")
+        if type(surface_offset) is not int or surface_offset < 0:
+            raise WorldError("surface_offset must be a non-negative integer")
+        if type(surface_limit) is not int or not 1 <= surface_limit <= MAX_SURFACE_PAGE_SIZE:
+            raise WorldError(f"surface_limit must be between 1 and {MAX_SURFACE_PAGE_SIZE}")
         self._ensure_octree_index(asset_ref)
         row = self.db.execute("SELECT id,tree FROM octree_parts WHERE asset_ref=? AND part_id=?",
                               (asset_ref, part_id)).fetchone()
@@ -288,9 +392,26 @@ class BranchStore:
                                    (part, *address)).fetchone()
             if node is None:
                 return None
-            return {"state": node[0]} if node[0] is not None else {"child_mask": node[1]}
+            record = {"state": node[0]} if node[0] is not None else {"child_mask": node[1]}
+            if include_surface:
+                refs = self.db.execute(
+                    "SELECT face_ids FROM octree_surface_refs WHERE part=? AND depth=? AND morton=?",
+                    (part, *address),
+                ).fetchone()
+                if refs is not None:
+                    record["surface_refs"] = json.loads(refs[0])
+            return record
 
-        return resolve_octree_address(asset_ref, part_id, json.loads(raw), lookup, depth, morton)
+        result = resolve_octree_address(asset_ref, part_id, json.loads(raw), lookup, depth, morton)
+        refs = result["node"].get("surface_refs")
+        if include_surface and refs:
+            result["node"].pop("surface_refs", None)
+            manifest = self.get_asset(asset_ref)
+            source_bytes = self.surface_bytes(manifest)
+            result["node"]["surface"] = read_source_triangle_candidates(
+                source_bytes, manifest, part_id, refs, surface_offset, surface_limit
+            )
+        return result
 
     def get_asset(self, asset_ref):
         if not isinstance(asset_ref, str) or not asset_ref:
@@ -303,6 +424,11 @@ class BranchStore:
     def put_geometry_blob(self, blob_ref, body):
         self.db.execute("INSERT OR IGNORE INTO geometry_blobs VALUES (?,?)", (blob_ref, sqlite3.Binary(body)))
 
+    def surface_bytes(self, manifest):
+        if manifest.get("source", {}).get("format") == "angrid_native":
+            return b""
+        return self.get_geometry_blob(manifest.get("source_blob_ref"))
+
     def get_geometry_blob(self, blob_ref):
         row = self.db.execute("SELECT body FROM geometry_blobs WHERE id=?", (blob_ref,)).fetchone()
         if row is None:
@@ -310,9 +436,6 @@ class BranchStore:
         return bytes(row[0])
 
     def import_record(self, record):
-        from .history import _apply_step
-        from .importers import validate_voxel_asset
-
         if type(record.get("record_format")) is not int or record["record_format"] != 1:
             raise WorldError("unsupported record format")
         branch = record.get("branch")
@@ -340,9 +463,10 @@ class BranchStore:
             self.put_geometry_blob(blob_ref, body)
         for asset_ref, manifest in geometry_assets.items():
             source_ref = manifest.get("source_blob_ref")
-            if (not isinstance(source_ref, str) or source_ref not in geometry_blobs
-                    or source_ref != "sha256:" + str(manifest.get("source", {}).get("sha256"))):
-                raise WorldError(f"missing source blob for geometry asset: {asset_ref}")
+            if manifest.get("source", {}).get("format") != "angrid_native":
+                if (not isinstance(source_ref, str) or source_ref not in geometry_blobs
+                        or source_ref != "sha256:" + str(manifest.get("source", {}).get("sha256"))):
+                    raise WorldError(f"missing source blob for geometry asset: {asset_ref}")
             self.put_asset(asset_ref, manifest)
         world, selection = record.get("initial_world"), []
         validate_world(world)
@@ -359,7 +483,7 @@ class BranchStore:
         self.db.execute("INSERT INTO checkpoints VALUES (?,0,?,?)", (branch, _dump(world), "[]"))
         for i, step in enumerate(record["steps"], 1):
             try:
-                world, selection = _apply_step(world, selection, step, i)
+                world, selection = apply_step(world, selection, step, i)
                 self.append(branch, step, world, selection)
             except (WorldError, KeyError, TypeError) as exc:
                 raise WorldError(f"step {i}: {exc}") from exc

@@ -6,9 +6,11 @@ import heapq
 from itertools import count
 import math
 
-from .queries import cube_bounds, distance_interval, precision_options, query_point
-from .importers import iter_asset_voxels
-from .world import WorldError, validate_world
+from .oriented_box import BoxFrame, closest_pair
+from .queries import cube_bounds, distance_interval, oriented_cube, precision_options, query_point
+from .voxel_assets import iter_asset_voxels
+from .volume import part_volume_status, source_volume_status
+from .world import WorldError, geometry_world
 
 
 @dataclass
@@ -32,7 +34,10 @@ def _build(items):
     return _Node((lower, upper), left.representative, (left, right))
 
 
-def _nearest(point, bounds):
+def _nearest(point, bounds, box=None):
+    if box is not None:
+        squared, nearest, _ = closest_pair(box, point)
+        return squared, nearest
     corner = tuple(min(max(p, low), high) for p, low, high in zip(point, *bounds))
     return sum((p - c) ** 2 for p, c in zip(point, corner)), corner
 
@@ -51,7 +56,7 @@ def query_scene_distance(world, point_m, query_options=None, *, geometry_assets=
     max_cells counts nodes whose boxes are evaluated during best-first search,
     including the root. A split evaluates both children together.
     """
-    validate_world(world)
+    world = geometry_world(world)
     geometry_assets = geometry_assets or {}
     has_voxels = any(entity.get("geometry_ref") for entity in world["entities"])
     epsilon, budget, source = precision_options(query_options, has_voxels=has_voxels)
@@ -65,29 +70,35 @@ def query_scene_distance(world, point_m, query_options=None, *, geometry_assets=
             asset = geometry_assets.get(asset_ref)
             if asset is None:
                 raise WorldError(f"missing geometry asset: {asset_ref}")
+            frame = BoxFrame(entity)
             for part_id, state, corner, width, depth, morton in iter_asset_voxels(
                     asset, include_address=True):
-                lower = tuple(Fraction(entity["translation_m"][axis]) + Fraction(corner[axis])
-                              for axis in range(3))
-                bounds = (lower, tuple(value + Fraction(width) for value in lower))
+                upper = tuple(Fraction(x) + Fraction(width) for x in corner)
+                bounds = frame.bounds(corner, upper)
+                box = None if frame.aligned else frame.cube(corner, width)
                 cell = {"part_id": part_id, "state": state, "depth": depth, "morton": morton,
-                        "corner_m": [float(value) for value in lower], "cell_size_m": width}
-                candidate = (entity["id"], bounds, cell)
+                        "corner_m": list(map(float, bounds[0] if box is None else box.origin)), "cell_size_m": width}
+                if box is not None:
+                    cell["rotation_axes"] = entity["rotation_axes"]
+                candidate = (entity["id"], bounds, cell, box)
                 items.append(candidate)
-                if all(low <= coordinate <= high for coordinate, low, high in zip(point, *bounds)):
+                if (all(low <= coordinate <= high for coordinate, low, high in zip(point, *bounds))
+                        and (box is None or box.point_side(point)[0] != "outside")):
                     containing.append(candidate)
             continue
         bounds = cube_bounds(size, entity)
-        candidate = (entity["id"], bounds, None)
+        box = oriented_cube(size, entity)
+        candidate = (entity["id"], bounds, None, box)
         items.append(candidate)
-        if all(low <= coordinate <= high for coordinate, low, high in zip(point, *bounds)):
+        if (all(low <= coordinate <= high for coordinate, low, high in zip(point, *bounds))
+                and (box is None or box.point_side(point)[0] != "outside")):
             containing.append(candidate)
     evidence = {"source": source, "method": "point_location_then_best_first_aabb", "point_m": list(point_m),
                 "preprocessing_entities": len(world["entities"]), "preprocessing_nodes": 0,
                 "point_location_tests": len(items),
                 "witness_entity_id": None, "witness_point_m": None}
-    open_mesh_present = any(
-        not part["closed_mesh"]
+    classification = source_volume_status(
+        part_volume_status(part)
         for entity in world["entities"] if entity.get("geometry_ref")
         for part in geometry_assets[entity["geometry_ref"]]["parts"]
     )
@@ -95,7 +106,7 @@ def query_scene_distance(world, point_m, query_options=None, *, geometry_assets=
               "metric": "point_to_occupied_union_distance" if has_voxels else "point_to_solid_union_distance",
               "unit": "m",
               "source_policy": source,
-              "source_volume_classification": "unknown_if_open_mesh" if open_mesh_present else "solid_for_closed_meshes",
+              "source_volume_classification": classification,
               "query_options": {"epsilon_m": epsilon, "max_cells": budget, "source_policy": source},
               "interval_m": None, "interval_width_m": None, "met_tolerance": False, "visited_nodes": 0,
               "verdict": "empty", "stop_reason": "empty_world", "evidence": evidence}
@@ -115,8 +126,8 @@ def query_scene_distance(world, point_m, query_options=None, *, geometry_assets=
     evidence["preprocessing_nodes"] = max(0, 2 * len(items) - 1)
     serials = count()
     root_lower, _ = _nearest(point, root.bounds)
-    witness, witness_bounds, witness_cell = root.representative
-    best, witness_point = _nearest(point, witness_bounds)
+    witness, witness_bounds, witness_cell, box = root.representative
+    best, witness_point = _nearest(point, witness_bounds, box)
     frontier = [(root_lower, next(serials), root)]
     visited = 1
     epsilon_sq = Fraction(epsilon) ** 2
@@ -138,8 +149,8 @@ def query_scene_distance(world, point_m, query_options=None, *, geometry_assets=
         _, _, node = heapq.heappop(frontier)
         for child in node.children:
             visited += 1
-            entity_id, entity_bounds, cell = child.representative
-            upper, candidate = _nearest(point, entity_bounds)
+            entity_id, entity_bounds, cell, box = child.representative
+            upper, candidate = _nearest(point, entity_bounds, box)
             if upper < best or (upper == best and entity_id < witness):
                 best, witness, witness_point, witness_cell = upper, entity_id, candidate, cell
             if child.children:

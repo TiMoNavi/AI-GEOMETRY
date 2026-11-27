@@ -7,7 +7,8 @@ import math
 import struct
 import zlib
 
-from .world import WorldError, cell_corner_m, validate_world
+from .rotation import IDENTITY, is_lattice_rotation, rotate_cube_corner, rotate_vector, rotation_matrix
+from .world import WorldError, cube_local_bounds_m, geometry_world, subtree_entity_ids
 
 
 MIN_IMAGE_SIZE, MAX_IMAGE_SIZE, DEFAULT_IMAGE_SIZE = 64, 1024, 512
@@ -81,14 +82,19 @@ def _render(cubes, origin, view, width, height, empty_cell_size):
     # Project cube centres and expand by each cell's support radius on each axis.
     # A cube hidden behind another along the viewing ray does not change the image scale.
     basis = (right, up, near)
-    projected = [tuple(_dot(corner, axis) + size * (sum(axis) / 2) for axis in basis)
-                 for corner, _, size in cubes]
+    local_bases = {axes: tuple(rotate_vector(tuple(zip(*axes)), axis) for axis in basis)
+                   for axes in {cube[3] for cube in cubes}}
+    projected = [tuple(_dot(center, axis) for axis in basis) for center, _, _, _ in cubes]
+    radii = {axes: tuple(sum(map(abs, axis)) / 2 for axis in local_basis)
+             for axes, local_basis in local_bases.items()}
     midpoint, span = [], []
     for axis_index, axis in enumerate(basis):
         half_width = sum(map(abs, axis)) * 0.5
-        low = min((p[axis_index] - size * half_width for p, (_, _, size) in zip(projected, cubes)),
+        low = min((p[axis_index] - size * radii[axes][axis_index]
+                   for p, (_, _, size, axes) in zip(projected, cubes)),
                   default=-empty_cell_size * half_width)
-        high = max((p[axis_index] + size * half_width for p, (_, _, size) in zip(projected, cubes)),
+        high = max((p[axis_index] + size * radii[axes][axis_index]
+                    for p, (_, _, size, axes) in zip(projected, cubes)),
                    default=empty_cell_size * half_width)
         midpoint.append(low * 0.5 + high * 0.5)
         span.append(high - low)
@@ -101,24 +107,26 @@ def _render(cubes, origin, view, width, height, empty_cell_size):
 
     # The eight relative offsets depend on each voxel's stored width.
     signs = list(product((-1, 1), repeat=3))
-    visible = []
-    for axis, towards in enumerate(near):
-        if towards:
-            indices = [i for i, sign in enumerate(signs) if sign[axis] * towards > 0]
-            a, b, c, d = indices
-            visible.append((axis, (a, b, d, c), -scale * right[axis] / towards,
-                            scale * up[axis] / towards))
+    visible = {}
+    for axes, (local_right, local_up, local_near) in local_bases.items():
+        faces_toward_camera = []
+        for axis, towards in enumerate(local_near):
+            if abs(towards) > 1e-15:
+                a, b, c, d = [i for i, sign in enumerate(signs) if sign[axis] * towards > 0]
+                faces_toward_camera.append((axis, (a, b, d, c), -scale * local_right[axis] / towards,
+                                            scale * local_up[axis] / towards))
+        visible[axes] = faces_toward_camera
     faces = array("I", [0]) * (width * height)
     depths = array("d", [-math.inf]) * (width * height)
     colors = bytearray([0])
-    offsets_by_size = {size: [tuple((_dot(sign, axis) / 2) * size for axis in basis) for sign in signs]
-                       for size in {cube[2] for cube in cubes}}
-    for (_, selected, size), (cx, cy, cz) in zip(cubes, projected):
-        offsets = offsets_by_size[size]
+    offsets_by_pose = {(size, axes): [tuple((_dot(sign, axis) / 2) * size for axis in local_bases[axes])
+                                      for sign in signs] for size, axes in {cube[2:] for cube in cubes}}
+    for (_, selected, size, axes), (cx, cy, cz) in zip(cubes, projected):
+        offsets = offsets_by_pose[size, axes]
         vertices = [(width / 2 + ((cx - midpoint[0]) + dx) / scale,
                      height / 2 - ((cy - midpoint[1]) + dy) / scale,
                      (cz - midpoint[2]) + dz) for dx, dy, dz in offsets]
-        for axis, indices, depth_dx, depth_dy in visible:
+        for axis, indices, depth_dx, depth_dy in visible[axes]:
             colors.append(2 + axis + (3 if selected else 0))
             _draw_face([vertices[i] for i in indices], depth_dx, depth_dy,
                        len(colors) - 1, width, height, depths, faces)
@@ -139,7 +147,8 @@ def render_views(world, selection, views, width=DEFAULT_IMAGE_SIZE, height=DEFAU
     """Return images in request order. The world point center_m maps to (width/2, height/2)
     from the image's top left, with pixel (i, j) sampled at (i + 0.5, j + 0.5).
     """
-    validate_world(world)
+    raw_world = world
+    world = geometry_world(raw_world)
     if any(type(n) is not int or not MIN_IMAGE_SIZE <= n <= MAX_IMAGE_SIZE for n in (width, height)):
         raise WorldError(f"width and height must be integers from {MIN_IMAGE_SIZE} to {MAX_IMAGE_SIZE}")
     if (not isinstance(views, (list, tuple)) or not 1 <= len(views) <= len(VIEW_NAMES)
@@ -147,27 +156,30 @@ def render_views(world, selection, views, width=DEFAULT_IMAGE_SIZE, height=DEFAU
             or len(set(views)) != len(views)):
         raise WorldError("views must contain one or more distinct supported view names")
 
-    from .importers import iter_asset_voxels
+    from .voxel_assets import iter_asset_voxels
 
-    selected = set(selection)
+    selected = subtree_entity_ids(raw_world, selection) if raw_world["format_version"] >= 3 else set(selection)
     geometry_assets = geometry_assets or {}
     cubes = []
-    for entity in sorted(world["entities"], key=lambda item: item["id"]):
+    entities = sorted(world["entities"], key=lambda item: item["id"])
+    origin = entities[0]["translation_m"] if entities else (0, 0, 0)
+    for entity in entities:
+        axes = entity.get("rotation_axes", IDENTITY)
+        lattice = is_lattice_rotation(axes)
+        matrix = tuple(map(tuple, rotation_matrix(IDENTITY if lattice else axes)))
+        shift = tuple(x - base for x, base in zip(entity["translation_m"], origin))
         if entity.get("geometry_ref"):
             asset = geometry_assets.get(entity["geometry_ref"])
             if asset is None:
                 raise WorldError(f"missing geometry asset: {entity['geometry_ref']}")
-            for _, _state, corner, size in iter_asset_voxels(asset):
-                translated = tuple(corner[axis] + entity["translation_m"][axis] for axis in range(3))
-                cubes.append((translated, entity["id"] in selected, size))
+            cells = ((corner, size) for _, _, corner, size in iter_asset_voxels(asset))
         else:
-            cubes.append((cell_corner_m(world, entity), entity["id"] in selected, world["cell_size_m"]))
-    if cubes:
-        minimum = tuple(min(corner[axis] for corner, _, _ in cubes) for axis in range(3))
-        maximum = tuple(max(corner[axis] + size for corner, _, size in cubes) for axis in range(3))
-        origin = tuple(low * 0.5 + high * 0.5 for low, high in zip(minimum, maximum))
-    else:
-        origin = (0, 0, 0)
-    rebased = [(tuple(value - base for value, base in zip(corner, origin)), marked, size)
-               for corner, marked, size in cubes]
-    return [_render(rebased, origin, view, width, height, world["cell_size_m"]) for view in views]
+            cells = [(cube_local_bounds_m(world, entity)["min"], world["cell_size_m"])]
+        for corner, size in cells:
+            if lattice:
+                center = tuple(value + size / 2 for value in rotate_cube_corner(axes, corner, size))
+            else:
+                center = rotate_vector(axes, tuple(value + size / 2 for value in corner))
+            cubes.append((tuple(x + delta for x, delta in zip(center, shift)),
+                          entity["id"] in selected, size, matrix))
+    return [_render(cubes, origin, view, width, height, world["cell_size_m"]) for view in views]

@@ -37,6 +37,22 @@ def decode(image):
 
 
 class RenderTests(unittest.TestCase):
+    def test_rotated_cube_top_view_has_rigid_square_silhouette(self):
+        world = scene((3, 2, 1))
+        world["format_version"] = 5
+        angle = math.radians(35)
+        co, si = math.cos(angle), math.sin(angle)
+        world["entities"][0]["rotation_axes"] = [[co, -si, 0], [si, co, 0], [0, 0, 1]]
+        world["entities"][0]["local_cell"] = [2, 3, 4]
+        top, = render_views(world, [], ["top"], 96, 96)
+        rows = decode(top)
+        self.assertEqual(rows[12][12], 0)
+        self.assertEqual(rows[48][48], 4)
+        self.assertAlmostEqual(top["camera"]["center_m"][0], 3 + 2.5 * co - 3.5 * si)
+        self.assertAlmostEqual(top["camera"]["center_m"][1], 2 + 2.5 * si + 3.5 * co)
+        area = sum(value > 0 for row in rows for value in row) * top["camera"]["meters_per_pixel"] ** 2
+        self.assertAlmostEqual(area, 1., delta=.02)
+
     def test_empty(self):
         images = render_views(scene(), [], ["isometric", "front"], 64, 89)
         self.assertEqual([i["view"] for i in images], ["isometric", "front"])

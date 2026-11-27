@@ -1,10 +1,12 @@
-"""Precision-bounded queries over the exact v1 axis-aligned cube representation."""
+"""Precision-bounded queries over placed cube primitives."""
 
 from decimal import Decimal, localcontext
 from fractions import Fraction
 import math
 
-from .world import WorldError, finite_number, validate_world
+from .oriented_box import BoxFrame, closest_pair
+from .rotation import IDENTITY, is_lattice_rotation
+from .world import WorldError, finite_number, geometry_world
 
 
 DEFAULT_EPSILON_M = 0.001
@@ -22,9 +24,19 @@ def query_point(point_m):
 
 def cube_bounds(size, entity):
     """Compute physical corners from the exact input parameters before rounding for JSON."""
+    if "rotation_axes" in entity:
+        lower = tuple(size * cell for cell in entity["local_cell"])
+        return BoxFrame(entity).bounds(lower, tuple(value + size for value in lower))
     lower = tuple(size * cell + Fraction(translation)
                   for cell, translation in zip(entity["local_cell"], entity["translation_m"]))
     return lower, tuple(value + size for value in lower)
+
+
+def oriented_cube(size, entity):
+    axes = entity.get("rotation_axes", IDENTITY)
+    if is_lattice_rotation(axes):
+        return None
+    return BoxFrame(entity).cube(tuple(size * i for i in entity["local_cell"]), size)
 
 
 def _float_enclosure(value):
@@ -82,10 +94,9 @@ def query_cube_clearance(world, entity_id, point_m, query_options=None):
 
     A negative result means the point is inside the cube, zero means it lies on
     its surface, and a positive result means it is outside. Computation uses the
-    exact axis-aligned cube bounds, so changing epsilon or display detail never
-    edits or refines the world.
+    stored pose and cube dimensions, including the oriented faces.
     """
-    validate_world(world)
+    world = geometry_world(world)
     epsilon, budget, source = precision_options(query_options)
     if not isinstance(entity_id, str) or not entity_id.strip():
         raise WorldError("entity_id must be a non-empty entity ID")
@@ -96,15 +107,25 @@ def query_cube_clearance(world, entity_id, point_m, query_options=None):
     if entity.get("geometry_ref"):
         raise WorldError("query_cube_clearance accepts one legacy cube entity; use query_scene_distance")
 
-    lower, upper = cube_bounds(Fraction(world["cell_size_m"]), entity)
-    offsets = tuple(max(a - p, Fraction(0), p - b) for a, b, p in zip(lower, upper, point))
-    if any(offsets):
-        low, high = distance_interval(sum(offset * offset for offset in offsets))
-        verdict = "outside"
+    size = Fraction(world["cell_size_m"])
+    lower, upper = cube_bounds(size, entity)
+    box = oriented_cube(size, entity)
+    if box is not None:
+        verdict, squared = box.point_side(point)
+        if verdict == "outside":
+            squared, _, _ = closest_pair(box, point)
+        low, high = distance_interval(squared)
+        if verdict == "inside":
+            low, high = -high, -low
     else:
-        nearest_face = min(min(p - a, b - p) for a, b, p in zip(lower, upper, point))
-        low, high = _float_enclosure(-nearest_face)
-        verdict = "surface" if nearest_face == 0 else "inside"
+        offsets = tuple(max(a - p, Fraction(0), p - b) for a, b, p in zip(lower, upper, point))
+        if any(offsets):
+            low, high = distance_interval(sum(offset * offset for offset in offsets))
+            verdict = "outside"
+        else:
+            nearest_face = min(min(p - a, b - p) for a, b, p in zip(lower, upper, point))
+            low, high = _float_enclosure(-nearest_face)
+            verdict = "surface" if nearest_face == 0 else "inside"
 
     interval_width = high - low
     meets_tolerance = interval_width <= epsilon
@@ -127,7 +148,7 @@ def query_cube_clearance(world, entity_id, point_m, query_options=None):
         "stop_reason": "exact_geometry" if meets_tolerance else "float_output_precision",
         "met_tolerance": meets_tolerance,
         "evidence": {
-            "method": "analytic_axis_aligned_cube",
+            "method": "oriented_cube" if box is not None else "analytic_axis_aligned_cube",
             "point_m": list(point_m),
             "bounds_m": [[float(value) for value in lower], [float(value) for value in upper]],
             "source": "v1_entity_cube",

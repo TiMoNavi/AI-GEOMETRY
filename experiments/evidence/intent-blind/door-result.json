@@ -1,0 +1,116 @@
+{
+  "input_sha256": "db7d7dca8e04b5a3f1c9f141b2a345bb183835abde618dfe6c1541a39a449c55",
+  "frozen_segmentation_sha256": "7a47162e00a8ccb1fc6484f7c13d865fe71b25825abc8cef3d0437f26759c21c",
+  "supplemental_direction_input": "Left wall is the one containing the doorway. Front is the floor edge at that wall end closer to the doorway.",
+  "direction_basis": {
+    "left_wall": "O03",
+    "inner_x_m": -3.369999885559082,
+    "floor_front_z_m": -4.2230000495910645,
+    "inward_unit_xz": [
+      -1,
+      0
+    ],
+    "closed_leaf_direction_xz": [
+      0,
+      1
+    ]
+  },
+  "second_pose_assumption": "Pure horizontal translation, keeping orientation and height. Occupancy center is center of XZ projection; the projection is a rectangle.",
+  "components_used": {
+    "leaf": "O05",
+    "knob": "O06",
+    "chair": "O14",
+    "floor": "O01",
+    "wall": "O03"
+  },
+  "hinge_vertical_line_xz_m": [
+    -3.4049997329711914,
+    -3.712999939918518
+  ],
+  "leaf_y_extents_m": [
+    1.9049999713897705,
+    3.934999942779541
+  ],
+  "mesh_leaf_open_degrees": 65.0000115567173,
+  "free_end_midpoint_xz_m": [
+    -4.202550888061523,
+    -3.3410959243774414
+  ],
+  "knob_bottom_y_m": 2.859999895095825,
+  "chair_top_y_m": 2.7950000762939453,
+  "invariant_knob_chair_vertical_clearance_m": 0.06499981880187988,
+  "seat_slice_verified_at_y_m": 2.3,
+  "seat_slice_equals_total_projection": true,
+  "seat_slab_info": [
+    {
+      "y_m": 2.29,
+      "section_area_m2": 0.21790006837841247,
+      "fraction_of_envelope": 0.9473915230797966
+    },
+    {
+      "y_m": 2.345,
+      "section_area_m2": 0.22395003061296848,
+      "fraction_of_envelope": 0.9736957045269424
+    }
+  ],
+  "method": "All door corners versus the four extended chair edge lines and all chair corners versus the four rotating extended door edge lines yield trigonometric event equations. All roots over [0,90] partition the domain. Check positive polygon intersection in each open interval, plus each event angle for tangency. A seat interior cross-section fills the entire chair outline and is strictly inside leaf height, making this test exact for the modeled volumes. Leaf xz footprint is computed from its original four hull corners retaining float precision. Knob rotates rigidly about the same vertical axis and has positive vertical separation at every angle. For clearance minima, include all vertex/edge and vertex/vertex stationary distance candidates.",
+  "layout1": {
+    "center_xz_m": [
+      -4.069999694824219,
+      -2.6029999256134033
+    ],
+    "translation_xz_m": [
+      0.0,
+      0.0
+    ],
+    "angle_event_count": 18,
+    "positive_volume_overlap_intervals_degrees": [],
+    "isolated_tangent_angles_degrees": [],
+    "first_contact_degrees": null,
+    "leaf_to_chair_minimum_distance_m": 0.0835281546270678,
+    "angle_of_minimum_clearance_degrees": 25.528960349416995,
+    "leaf_radial_clearance_lower_bound_m": 0.08352815462706786,
+    "gap_at_0_m": 0.4149998367452003,
+    "gap_at_90_m": 0.8399999082707738,
+    "cross_section_intersection_area_at_90_m2": 0.0,
+    "boundaries_check": []
+  },
+  "layout2": {
+    "center_xz_m": [
+      -3.919999885559082,
+      -3.2730000495910643
+    ],
+    "translation_xz_m": [
+      0.1499998092651369,
+      -0.670000123977661
+    ],
+    "angle_event_count": 20,
+    "positive_volume_overlap_intervals_degrees": [
+      [
+        20.90761078930714,
+        77.18326345576408
+      ]
+    ],
+    "isolated_tangent_angles_degrees": [],
+    "first_contact_degrees": 20.90761078930714,
+    "leaf_to_chair_minimum_distance_m": 0.0,
+    "angle_of_minimum_clearance_degrees": 20.90761078930714,
+    "leaf_radial_clearance_lower_bound_m": -0.5377000853186398,
+    "gap_at_0_m": 0.26500005080698835,
+    "gap_at_90_m": 0.1699998008674813,
+    "cross_section_intersection_area_at_90_m2": 0.0,
+    "boundaries_check": [
+      {
+        "angle_degrees": 20.90761078930714,
+        "area_m2": 1.7286222734446523e-28,
+        "gap_m": 0.0
+      },
+      {
+        "angle_degrees": 77.18326345576408,
+        "area_m2": 8.92626929136685e-28,
+        "gap_m": 0.0
+      }
+    ]
+  },
+  "scope": "Mesh geometry and numeric root solution. Positive-area intersection at a tested seat-interior height represents positive-volume overlap. Endpoints with zero area are first/last boundary touches."
+}

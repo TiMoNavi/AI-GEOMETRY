@@ -5,7 +5,30 @@ import { defineConfig } from "vite";
 
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
 
+function connectApiProxy(server, options, target) {
+  server.middlewares.use("/api", (request, response, next) => {
+    const address = request.socket.remoteAddress;
+    if (address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1") {
+      next();
+      return;
+    }
+    response.writeHead(403, { "Content-Type": "application/json" });
+    response.end(JSON.stringify({ status: "failed", error: "a loopback client is required" }));
+  });
+  options.proxy = { ...options.proxy, "/api": { target, changeOrigin: false } };
+}
+
 async function connectTools(server, options) {
+  const configuredTarget = process.env.ANGRID_API_URL;
+  if (configuredTarget) {
+    const target = new URL(configuredTarget);
+    if (!new Set(["http:", "https:"]).has(target.protocol) || target.pathname !== "/" || target.search || target.hash) {
+      throw new Error("ANGRID_API_URL must be a base HTTP(S) URL without a path");
+    }
+    connectApiProxy(server, options, target.origin);
+    return;
+  }
+
   const python = process.env.PYTHON || (process.platform === "win32" ? "python" : "python3");
   const child = spawn(python, ["-m", "angrid", "serve", "--port", "0", "--watch-stdin"], {
     cwd: projectRoot,
@@ -31,16 +54,7 @@ async function connectTools(server, options) {
   } finally {
     lines.close();
   }
-  server.middlewares.use("/api", (request, response, next) => {
-    const address = request.socket.remoteAddress;
-    if (address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1") {
-      next();
-      return;
-    }
-    response.writeHead(403, { "Content-Type": "application/json" });
-    response.end(JSON.stringify({ status: "failed", error: "a loopback client is required" }));
-  });
-  options.proxy = { ...options.proxy, "/api": { target, changeOrigin: false } };
+  connectApiProxy(server, options, target);
 }
 
 export default defineConfig({

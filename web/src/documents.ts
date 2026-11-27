@@ -3,10 +3,21 @@ export interface WorkspaceDocument {
   name: string;
 }
 
+export interface DocumentLibrary {
+  documents: WorkspaceDocument[];
+  project_directory?: string | null;
+  default_document_path?: string | null;
+}
+
 // Each tab opens one document. Navigating to another starts a new page, so even
 // pending retries from the old editor remain bound to their original document.
-const requestedId = new URL(window.location.href).searchParams.get("document");
-export const documentId = requestedId ?? "default";
+const pageUrl = new URL(window.location.href);
+const pathDocument = pageUrl.pathname.match(/^\/project\/(default|[0-9a-f]{32})\/?$/)?.[1] ?? null;
+export const invalidProjectPath = pageUrl.pathname.startsWith("/project/") && pathDocument === null;
+const requestedId = pathDocument ?? pageUrl.searchParams.get("document");
+export const isLibraryPage = pageUrl.pathname === "/" && requestedId === null;
+export const documentId = invalidProjectPath ? "" : requestedId ?? "default";
+export const editorOwnerId = crypto.randomUUID();
 const libraryUrl = "/api/documents";
 
 export function documentToolsUrl() {
@@ -15,9 +26,14 @@ export function documentToolsUrl() {
   return `${libraryUrl}/${encodeURIComponent(documentId)}/tools/call`;
 }
 
+export function documentLeaseUrl() {
+  return `${libraryUrl}/${encodeURIComponent(documentId)}/lease`;
+}
+
 export function openDocumentUrl(id: string) {
   const url = new URL(window.location.href);
-  url.searchParams.set("document", id);
+  url.pathname = `/project/${encodeURIComponent(id)}/`;
+  url.search = "";
   return url.href;
 }
 
@@ -34,10 +50,10 @@ async function readResponse<T>(response: Response): Promise<T> {
   return result;
 }
 
-export async function listDocuments(): Promise<WorkspaceDocument[] | null> {
+export async function listDocuments(): Promise<DocumentLibrary | null> {
   const response = await fetch(libraryUrl, { cache: "no-store" });
   if (response.status === 404) return null; // Earlier services expose only /api/tools.
-  return (await readResponse<{ documents: WorkspaceDocument[] }>(response)).documents;
+  return readResponse<DocumentLibrary>(response);
 }
 
 export async function createDocument(name: string): Promise<WorkspaceDocument> {

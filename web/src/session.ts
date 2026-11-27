@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadStepView, type StepView } from "./replay";
-import { documentToolsUrl } from "./documents";
+import { documentToolsUrl, editorOwnerId, invalidProjectPath } from "./documents";
+import { syncWhileOpen } from "./workspaceSync";
 import type { Bounds, RegionAddress, RegionPick } from "./regionPicking";
 
 export interface SharedRegion {
@@ -13,7 +14,8 @@ export interface SharedRegion {
   depth: number | null;
   morton: number | null;
   world_bounds_m: Bounds;
-  node: { state: string } | null;
+  local_bounds_m: Bounds;
+  node: { state: string; size_m: number } | null;
   parts: { part_id: string; max_depth: number; root_size_m: number }[];
 }
 
@@ -35,6 +37,8 @@ interface SessionState {
   selection: string[];
   can_undo: boolean;
   can_redo: boolean;
+  undo_step?: Summary | null;
+  redo_step?: Summary | null;
   region_focus?: SharedRegion | null;
 }
 
@@ -50,7 +54,11 @@ export interface Summary {
 }
 
 type HistoryAction = "history_undo" | "history_redo" | "history_switch";
-export type ToolAction = HistoryAction | "generate_stack" | "select_top" | "translate" | "select_ids";
+export type ToolAction = HistoryAction | "generate_stack" | "select_top" | "translate" | "select_ids"
+  | "geometry-create-assembly" | "geometry-reparent-entity" | "geometry-edit-plate-hole"
+  | "geometry-rotate"
+  | "geometry-edit-parametric-parts"
+  | "geometry-extract-part" | "geometry-split-part" | "geometry-refine-region";
 type ToolArgs = Record<string, unknown>;
 interface ToolReply<Result> {
   status: string;
@@ -67,20 +75,34 @@ interface Envelope {
   branch?: string;
   expected_revision?: number;
   source_message?: string;
+  traceId?: string;
+  backgroundSync?: boolean;
+  canWrite?: () => boolean;
 }
 
-async function callTool<Result = unknown>(tool: string, args: ToolArgs, envelope: Envelope = {}, timeoutMs = 10000) {
+const browserClientId = crypto.randomUUID();
+
+export async function callTool<Result = unknown>(tool: string, args: ToolArgs, envelope: Envelope = {}, timeoutMs = 10000) {
   const url = documentToolsUrl();
-  const body = JSON.stringify({ tool, args, ...envelope });
+  const { traceId, backgroundSync, canWrite, ...fields } = envelope;
+  const body = JSON.stringify({ tool, args, owner_id: editorOwnerId, ...fields });
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    "X-AnGrid-Client": "browser",
+    "X-AnGrid-Client-Id": browserClientId,
+  };
+  if (traceId) headers["X-AnGrid-Trace-Id"] = traceId;
+  if (backgroundSync) headers["X-AnGrid-Background"] = "sync";
   let canRetry = envelope.call_id !== undefined;
   for (;;) {
+    if (canWrite && !canWrite()) throw new Error("当前页面为只读浏览。");
     let response: Response | undefined;
     let content: string;
     try {
       response = await fetch(url, {
         method: "POST",
         signal: AbortSignal.timeout(timeoutMs),
-        headers: { "Content-Type": "application/json" },
+        headers,
         body,
       });
       content = await response.text();
@@ -140,7 +162,7 @@ export interface SceneDistanceResult {
   world_version: number;
   metric: string;
   source_policy: "exact_v1_cube" | "voxel_only";
-  source_volume_classification: "unknown_if_open_mesh" | "solid_for_closed_meshes";
+  source_volume_classification: "exact_v1_cube" | "solid_for_closed_meshes" | "unknown_if_open_mesh" | "unknown_volume";
   interval_m: [number, number] | null;
   interval_width_m: number | null;
   verdict: "inside_or_surface" | "outside" | "undetermined" | "empty";
@@ -212,7 +234,7 @@ export function useHistoryView(sessionId: string, branch: string, step: number, 
   useEffect(() => {
     let active = true;
     let timer: number;
-    const envelope = { session_id: sessionId, branch };
+    const envelope = { session_id: sessionId, branch, backgroundSync: true };
     async function read() {
       const previous = cache.current;
       try {
@@ -247,7 +269,7 @@ export function useHistoryView(sessionId: string, branch: string, step: number, 
       loaded.page.end === pageEnd && !error };
 }
 
-export function useSession() {
+export function useSession(writable: boolean) {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [connectionError, setConnectionError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -258,11 +280,18 @@ export function useSession() {
   const writing = useRef(false);
   const lastState = useRef<SessionState | null>(null);
   const request = useRef(0);
+  // A retry or the second half of an import can outlive this render's lease.
+  const writeAccess = useRef(writable);
+  useLayoutEffect(() => {
+    writeAccess.current = writable;
+    return () => { writeAccess.current = false; };
+  }, [writable]);
+  const canWrite = () => writeAccess.current;
 
   const refresh = useCallback(async () => {
     const id = ++request.current;
     try {
-      const { state } = await callTool("history_read", { limit: 0 });
+      const { state } = await callTool("history_read", { limit: 0 }, { backgroundSync: true });
       if (id !== request.current) return;
       if (typeof state.session_id !== "string" || !state.session_id) {
         throw new Error("本地服务未返回工作会话 ID。");
@@ -284,34 +313,35 @@ export function useSession() {
   }, []);
 
   useEffect(() => {
-    let active = true;
-    let timer: number;
-    async function poll() {
+    if (invalidProjectPath) return;
+    const stop = syncWhileOpen(async () => {
       if (!writing.current) await refresh();
-      if (active) timer = window.setTimeout(poll, 1200);
-    }
-    void poll();
-    return () => { active = false; ++request.current; window.clearTimeout(timer); };
+    }, 1200);
+    return () => { stop(); ++request.current; };
   }, [refresh]);
 
-  async function act(tool: ToolAction, args: ToolArgs = {}, sourceMessage?: string) {
-    if (writing.current || !snapshot) return;
+  async function writeTool(tool: string, args: ToolArgs, sourceMessage?: string, traceId?: string, version = 1) {
+    if (writing.current || !snapshot) throw new Error("正在提交另一项操作。");
     writing.current = true;
     ++request.current;
     setBusy(true);
     setActionError("");
     try {
       const { branch, session_id, revision } = snapshot.state;
-      await callTool(tool, args, { tool_version: 1, call_id: crypto.randomUUID(), branch, session_id,
-        expected_revision: revision, source_message: sourceMessage });
-    } catch (error) {
-      setActionError(message(error));
+      return await callTool(tool, args, { tool_version: version, call_id: crypto.randomUUID(), branch, session_id,
+        expected_revision: revision, source_message: sourceMessage, traceId, canWrite }, 300000);
     } finally {
       // Also fetch the actual state after a conflict or an interrupted response.
       await refresh();
       writing.current = false;
       setBusy(false);
     }
+  }
+
+  async function act(tool: ToolAction, args: ToolArgs = {}, sourceMessage?: string, traceId?: string) {
+    if (writing.current || !snapshot) return;
+    try { await writeTool(tool, args, sourceMessage, traceId); }
+    catch (error) { setActionError(message(error)); }
   }
 
   async function focusRegion(requested: RegionRequest) {
@@ -333,7 +363,7 @@ export function useSession() {
         queuedFocus.current = null;
         const args = { branch: next.branch, step: next.step, ...(next.address ?? { clear: true }) };
         const reply = await callTool("set_region_focus", args, { tool_version: 1, branch: current.branch,
-          session_id: current.session_id, expected_revision: current.revision, call_id: crypto.randomUUID() });
+          session_id: current.session_id, expected_revision: current.revision, call_id: crypto.randomUUID(), canWrite });
         current = reply.state;
         lastState.current = current;
         setSnapshot({ state: current });
@@ -351,24 +381,21 @@ export function useSession() {
     }
   }
 
-  async function importModel(sourcePath: string, voxelSize: number, partIds: string[], entityId: string) {
+  async function addModel(tool: string, args: ToolArgs, entityId: string, description: string) {
     if (writing.current || !snapshot) return;
     writing.current = true;
     ++request.current;
     setBusy(true);
     setActionError("");
     let assetImported = false;
+    const traceId = crypto.randomUUID();
     try {
       const current = snapshot.state;
       const imported = await callTool<{
         asset_ref: string;
-      }>("import_model", {
-        source_path: sourcePath,
-        voxel_size_m: voxelSize,
-        ...(partIds.length ? { part_ids: partIds } : {}),
-      }, { tool_version: 1, call_id: crypto.randomUUID(), branch: current.branch,
+      }>(tool, args, { tool_version: 1, call_id: crypto.randomUUID(), branch: current.branch,
         session_id: current.session_id, expected_revision: current.revision,
-        source_message: `导入 GLB ${sourcePath}` }, 300000);
+        source_message: description, traceId, canWrite }, 300000);
       assetImported = true;
       await callTool("instantiate_geometry_asset", {
         base_version: imported.state.world_version,
@@ -377,10 +404,10 @@ export function useSession() {
         translation_m: [0, 0, 0],
       }, { tool_version: 1, call_id: crypto.randomUUID(), branch: current.branch,
         session_id: current.session_id, expected_revision: imported.state.revision,
-        source_message: `将 GLB ${sourcePath} 实例化到场景` });
+        source_message: `将 ${entityId} 加入场景`, traceId, canWrite }, 300000);
     } catch (error) {
       setActionError(assetImported
-        ? `模型资产已导入，但加入场景失败：${message(error)}`
+        ? `模型资产已保存，加入场景失败：${message(error)}`
         : message(error));
     } finally {
       await refresh();
@@ -388,5 +415,9 @@ export function useSession() {
       setBusy(false);
     }
   }
-  return { snapshot, connectionError, actionError, busy, act, importModel, regionDraft, focusRegion };
+  function importModel(sourcePath: string, voxelSize: number, partIds: string[], entityId: string) {
+    return addModel("import_model", { source_path: sourcePath, voxel_size_m: voxelSize,
+      ...(partIds.length ? { part_ids: partIds } : {}) }, entityId, `导入 GLB ${sourcePath}`);
+  }
+  return { snapshot, connectionError, actionError, busy, act, writeTool, addModel, importModel, regionDraft, focusRegion };
 }

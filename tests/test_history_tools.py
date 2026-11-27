@@ -22,13 +22,45 @@ class HistoryTools(unittest.TestCase):
     def write(self, name, **args):
         return self.session.invoke(name, args, expected_revision=self.session.revision)
 
+    def test_finding_retry_preserves_freeform_measurements_and_snapshot(self):
+        args = {"id": "fit", "title": "Fit", "summary": "Contact", "evidence_call_ids": ["12"],
+                "details": {"measurements": [{"centre_m": [3.0, 0.1]}]}}
+        first = self.session.invoke("project-save-finding", args, call_id="save-fit", expected_revision=0)
+        self.assertEqual(first["status"], "ok", first)
+        self.assertEqual(first["result"]["step"], 3)
+        self.assertEqual(self.session.invoke("project-save-finding", args, call_id="save-fit",
+                                             expected_revision=0), first)
+        self.assertEqual(self.session.invoke("project-list-findings", {})["result"]["findings"], [first["result"]])
+
     def test_read_pages_details_and_definitions_without_moving_head(self):
         tools = {tool["name"]: tool for tool in tool_definitions()}
+        for name, definition in tools.items():
+            self.assertIn(definition["octree_usage"], {"none", "conditional", "used"})
+            self.assertEqual(definition["title"].endswith(" [非八叉树]"), definition["octree_usage"] == "none", name)
+        self.assertEqual(tools["geometry-measure-surface-area"]["title"], "geometry-measure-surface-area [非八叉树]")
+        self.assertEqual(tools["geometry-split-part"]["octree_usage"], "conditional")
+        self.assertEqual(tools["geometry-observe-cells"]["octree_usage"], "used")
+        self.assertTrue(all(tool["tool_group"] in {"model", "geometry", "motion", "project", "history", "view"}
+                            for tool in tools.values()))
+        self.assertEqual(tools["geometry-measure-surface-area"]["tool_group"], "geometry")
+        self.assertEqual(tools["geometry-rotate"]["effect"], "world_write")
+        self.assertEqual(tools["create_project"]["tool_group"], "project")
         self.assertEqual({name for name, tool in tools.items() if tool["annotations"]["readOnlyHint"]},
-                         {"history_read", "capture_view", "state_read", "query_cube_clearance",
-                          "query_scene_distance",
+                         {"history_read", "capture_view", "state_read", "project-list-findings", "query_cube_clearance",
+                          "query_scene_distance", "query_entity_relation",
+                          "list_geometry_parts", "query_entity_bounds", "analyze_geometry_components",
+                          "query_point_to_part", "geometry-measure-projection-distance",
+                          "geometry-measure-projection", "geometry-measure-volume", "geometry-find-section",
+                          "geometry-derive-equal-area-profile", "geometry-query-projection-containment",
+                          "geometry-inspect-planar-patch", "geometry-analyze-recesses", "geometry-survey-surface-levels",
+                          "geometry-match-planar-landmarks", "motion-check-translation", "motion-check-rotation",
+                          "resume_geometry_query", "geometry-measure-section",
+                          "geometry-measure-surface-area", "geometry-observe-cells", "geometry-read-cell-surface",
+                          "geometry-measure-plane-angle", "geometry-inspect-surface-region",
+                          "model-export-geometry", "model-export-posed-glb", "geometry-list-children", "geometry-preview-plate-hole",
                           "read_geometry_asset", "resolve_region", "read_region_focus"})
-        self.assertEqual(len(tools), 19)
+        self.assertTrue({"geometry-edit-plate-hole", "geometry-create-assembly", "geometry-reparent-entity",
+                         "geometry-create-plate"} <= tools.keys())
         newest = self.session.invoke("history_read", {"limit": 2})
         self.assertEqual([s["step"] for s in newest["result"]["steps"]], [2, 3])
         self.assertEqual(newest["state"]["revision"], 0)
