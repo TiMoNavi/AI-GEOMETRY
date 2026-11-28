@@ -5,16 +5,16 @@ import unittest
 import shapely
 import trimesh
 
-from angrid.geometry_footprint import measure_projection, project_surface, projection_containment
-from angrid.importers.gltf import voxelize_glb
-from angrid.native_geometry import generate_plate_asset, set_plate_hole
-from angrid.voxel_assets import _asset_digest
-from angrid.world import WorldError
+from angrid.geometry.queries.geometry_footprint import measure_projection, project_surface, projection_containment
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.assets.native_geometry import generate_plate_asset, set_plate_hole
+from angrid.geometry.assets.voxel_assets import _asset_digest
+from angrid.core.errors import WorldError
 
 
 class GeometryFootprintTests(unittest.TestCase):
     def test_selected_component_and_faces_separate_an_occluding_surface(self):
-        from angrid.geometry_components import analyze_connected_components
+        from angrid.geometry.queries.geometry_components import analyze_connected_components
 
         first = trimesh.creation.box(extents=[1, 1, 1])
         second = first.copy()

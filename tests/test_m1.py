@@ -5,9 +5,11 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from angrid.history import Session, replay, run_demo
-from angrid.operations import generate_stack, select_ids, select_top, translate
-from angrid.world import WorldError, cell_corner_m, load_world, read_json, save_world, write_json
+from angrid.application.session import Session, run_demo
+from angrid.persistence.records import replay
+from angrid.geometry.editing.operations import generate_stack, select_ids, select_top, translate
+from angrid.core.errors import WorldError
+from angrid.core.world import cell_corner_m, load_world, read_json, save_world, write_json
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "m1"
@@ -85,7 +87,7 @@ class WorldAcceptance(unittest.TestCase):
             path = Path(temp) / "record.json"
             write_json(path, record)
             archive = read_json(path)
-        with patch("angrid.history.Session._execute", side_effect=AssertionError("re-executed")):
+        with patch("angrid.application.session.Session._execute", side_effect=AssertionError("re-executed")):
             for index, state in enumerate([(self.empty, []), (stack, []), (stack, ids), (moved, ids)]):
                 self.assertEqual(replay(archive, index), state)
         self.assertEqual([len(s["changes"]) for s in archive["steps"]], [27, 0, 9])

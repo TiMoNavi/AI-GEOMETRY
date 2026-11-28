@@ -5,8 +5,8 @@ import struct
 import unittest
 import zlib
 
-from angrid.render import VIEW_NAMES, render_views
-from angrid.world import cell_corner_m
+from angrid.visualization.render import VIEW_NAMES, render_views
+from angrid.core.world import cell_corner_m
 
 
 def scene(*positions):

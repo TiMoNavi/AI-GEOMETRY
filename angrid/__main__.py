@@ -3,8 +3,10 @@
 import argparse
 import sys
 
-from .history import Session, replay, run_demo
-from .world import WorldError, load_world, read_json, save_world, write_json
+from .application.session import Session, run_demo
+from .persistence.records import replay
+from .core.errors import WorldError
+from .core.world import load_world, read_json, save_world, write_json
 
 
 def main():
@@ -29,7 +31,7 @@ def main():
 
     try:
         if args.command == "serve":
-            from .server import serve
+            from .transport.server import serve
             serve(args.record, args.port, args.watch_stdin, args.db)
             return 0
         if args.command == "generate":

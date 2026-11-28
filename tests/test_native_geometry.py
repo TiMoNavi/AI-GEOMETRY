@@ -2,15 +2,15 @@ from copy import deepcopy
 import unittest
 
 from angrid.generators.chair import generate_chair_asset
-from angrid.geometry_point import query_point_to_part
-from angrid.importers.gltf import _asset_digest, _cell_bounds, validate_voxel_asset
-from angrid.importers.leaf_surface import read_leaf_surface_patches
-from angrid.importers.refinement import refine_region
-from angrid.dependencies import ParameterDependencyGraph
-from angrid.native_geometry import (
+from angrid.geometry.queries.geometry_point import query_point_to_part
+from angrid.geometry.assets.voxel_assets import _asset_digest, _cell_bounds, validate_voxel_asset
+from angrid.geometry.queries.leaf_surface import read_leaf_surface_patches
+from angrid.geometry.editing.refinement import refine_region
+from angrid.geometry.assets.dependencies import ParameterDependencyGraph
+from angrid.geometry.assets.native_geometry import (
     _plate, chair_to_voxel_asset, generate_plate_asset, native_part_mesh, plate_hole_changes, set_plate_hole,
 )
-from angrid.world import WorldError
+from angrid.core.errors import WorldError
 
 
 class NativeGeometryTests(unittest.TestCase):

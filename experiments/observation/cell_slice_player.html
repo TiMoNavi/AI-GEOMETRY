@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AnGrid · 立方格截面回放</title>
+<style>
+  :root{color-scheme:light;--bg:#f4f5f1;--paper:#fff;--ink:#172b29;--muted:#53665f;--line:#d5ded7;--accent:#14644d}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,"Microsoft YaHei",sans-serif}
+  main{max-width:1180px;margin:auto;padding:clamp(16px,3vw,40px)}
+  header, .heading,.tools,.legend,.seek{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header{justify-content:space-between;margin-bottom:22px}
+  header div{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+  .wordmark{font-weight:750;color:var(--accent);letter-spacing:-.03em}
+  h1,h2,h3,p,dl,dd{margin:0}
+  h1{font-size:clamp(22px,3vw,34px);letter-spacing:-.045em}
+  h2{font-size:18px}
+  h3{font-size:15px}
+  label,.minor,.legend,dt,figcaption{color:var(--muted);font-size:13px}
+  select,button{font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 9px;max-width:100%}
+  button{cursor:pointer}
+  button:disabled{opacity:.4;cursor:default}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #8e58a0;outline-offset:2px}
+  .primary{background:var(--accent);color:white;border-color:var(--accent);min-width:5.6em}
+  .case{display:flex;align-items:center;gap:8px;min-width:0;max-width:100%}
+  .case label{white-space:nowrap}
+  article{background:var(--paper);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .panes{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(250px,1fr)}
+  figure{margin:0;padding:18px clamp(12px,2.2vw,28px)}
+  .heading{justify-content:space-between}
+  .plot{background:#f7f9f7;border:1px solid #e0e7e2;border-radius:5px;margin:14px 0 10px;text-align:center}
+  canvas{width:100%;max-width:480px;height:auto;display:block;margin:auto}
+  .legend{gap:5px 14px}
+  .legend span{display:flex;align-items:center;gap:5px}
+  .swatch{width:12px;height:12px;border-radius:2px;background:var(--color)}
+  .outline{border:2px solid #752e88;background:transparent}
+  .stripe{background:repeating-linear-gradient(135deg,#eac484 0 3px,#795a2a 4px,#eac484 5px)}
+  aside{padding:18px clamp(14px,2.2vw,28px);border-left:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+  .metric{font:600 clamp(20px,2.4vw,30px)/1.3 Inter,"Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;color:var(--accent);overflow-wrap:anywhere}
+  .unit{font-size:14px;color:var(--muted)}
+  .evidence,.inspector{border-top:1px solid var(--line);padding-top:12px}
+  #outcome{color:var(--accent);font-weight:600;margin-top:4px}
+  .action{display:flex;align-items:baseline;gap:7px}
+  code{font:12px/1.5 "IBM Plex Mono",Consolas,monospace;color:var(--muted)}
+  dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin-top:9px}
+  dd{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  #reason{margin-top:5px}
+  #side{max-width:240px}
+  .controls{border-top:1px solid var(--line);padding:16px clamp(14px,2.2vw,28px)}
+  .seek input{flex:1;min-width:80px;accent-color:var(--accent);cursor:pointer}
+  #count{font-variant-numeric:tabular-nums}
+  .tools{gap:8px;margin-top:12px}
+  .tools label{display:flex;align-items:center;gap:4px}
+  .tools .jump{margin-left:auto}
+  .tools select{font-size:13px}
+  @media(max-width:740px){
+    .panes{grid-template-columns:1fr}
+    aside{border-left:0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr}
+    #side{max-width:180px;margin-left:0}
+    .tools .jump{margin-left:0}
+  }
+</style>
+<main>
+  <header><div><span class="wordmark">AnGrid</span><h1>立方格截面回放</h1></div>
+    <div class="case"><label for="cases">截面</label><select id="cases"></select></div>
+  </header>
+  <article>
+    <div class="panes">
+      <figure>
+        <div class="heading"><h2 id="view-title"></h2><span class="minor" id="plane"></span></div>
+        <div class="plot"><canvas id="section" width="640" height="570" aria-label="已访问立方格在切面内的分布"></canvas></div>
+        <figcaption class="legend">
+          <span><i class="swatch" style="--color:#459b83"></i>实体</span>
+          <span><i class="swatch stripe"></i>边界或未知</span>
+          <span><i class="swatch" style="--color:#dae1de"></i>已证实为空</span>
+          <span><i class="swatch outline"></i>当前格投影</span>
+        </figcaption>
+      </figure>
+      <aside>
+        <div><h2>全截面面积区间</h2><p class="metric"><span id="interval"></span> <span class="unit">m²</span></p>
+          <p class="minor">上界包含尚待访问、可能贡献面积的区域。</p><p id="outcome"></p>
+        </div>
+        <section class="evidence"><div class="action"><h2 id="action"></h2><code id="operation"></code></div><p id="reason"></p><p id="effect" class="minor"></p>
+          <dl><dt>深度 / Morton 编码</dt><dd id="address"></dd>
+            <dt>格原点 (x, y, z)</dt><dd id="origin"></dd>
+            <dt>格边长</dt><dd id="size"></dd>
+            <dt>已访问格累计区间</dt><dd id="accumulated"></dd></dl>
+        </section>
+        <section class="inspector"><h3 id="side-title">格与切面的位置</h3>
+          <canvas id="side" width="360" height="130" aria-label="当前格在切面法线上的范围"></canvas>
+        </section>
+      </aside>
+    </div>
+    <section class="controls" aria-label="回放控制">
+      <div class="seek"><label for="progress">步骤</label><input id="progress" type="range" min="0" value="0" step="1"><output id="count" for="progress"></output></div>
+      <div class="tools">
+        <button id="play" class="primary" type="button">从头播放</button>
+        <button id="previous" type="button">上一步</button><button id="next" type="button">下一步</button>
+        <label>每秒 <select id="speed" aria-label="播放速度"><option value="2">2 步</option><option value="12" selected>12 步</option><option value="120">120 步</option></select></label>
+        <label class="jump">定位操作 <select id="operation-type" aria-label="定位操作"></select></label>
+        <button id="jump" type="button">跳转</button>
+      </div>
+    </section>
+  </article>
+</main>
+<script type="application/json" id="trace">__CELL_SLICE_TRACE__</script>
+<script>
+"use strict";
+const payload = JSON.parse(document.getElementById("trace").textContent);
+const cases = payload.cases || [payload];
+const byId = id => document.getElementById(id);
+const progress = byId("progress");
+const format = new Intl.NumberFormat("zh-CN", {maximumFractionDigits: 8, useGrouping:false});
+const number = x => format.format(x);
+const interval = pair => "[" + pair.join(", ") + "]";
+const tick = n => Number(n.toFixed(2)).toString();
+const axes = ["x","y","z"];
+const labels = {expand:"展开分支", prune:"剪去格子", solid:"累计实体", uncertain:"保留不确定面积", empty:"排除空格"};
+const descriptions = {
+  expand:"当前格是分支，继续访问它的子格。",
+  prune:"当前格在切面之外，跳过它及其后代。",
+  solid:"整个立方格已确认为实体，截面方块的面积同时计入下界和上界。",
+  uncertain:"格内实体所占比例未知，截面方块的面积只计入上界。",
+  empty:"该格已确认为空，截面面积贡献为零。"
+};
+const states = {branch:"分支", solid:"实体", boundary:"边界", empty:"空", unknown:"未知", unread:"未读取"};
+const colors = {solid:"#459b83", uncertain:"#eac484", empty:"#dae1de"};
+const plot = byId("section");
+const field = document.createElement("canvas");
+field.width = plot.width;
+field.height = plot.height;
+const layer = field.getContext("2d");
+const ctx = plot.getContext("2d");
+const side = byId("side").getContext("2d");
+const frame = {left:60, top:20, size:496};
+let selected,root,normalAxis,u,v,index,painted,timer = null;
+
+function fillOptions(select, entries) {
+  select.replaceChildren();
+  for (const [value,label] of entries) select.add(new Option(label,value));
+}
+fillOptions(byId("cases"), cases.map((item,i) => [i,item.title]));
+fillOptions(byId("operation-type"), Object.entries(labels));
+
+function box(e) {
+  const scale = frame.size / root.size_m;
+  return [
+    frame.left + (e.origin_m[u] - root.origin_m[u]) * scale,
+    frame.top + frame.size - (e.origin_m[v] - root.origin_m[v] + e.size_m) * scale,
+    e.size_m * scale
+  ];
+}
+function resetField() {
+  layer.clearRect(0,0,field.width,field.height);
+  layer.fillStyle = "#fff";
+  layer.fillRect(frame.left,frame.top,frame.size,frame.size);
+  layer.strokeStyle = "#96a9a2";
+  layer.strokeRect(frame.left,frame.top,frame.size,frame.size);
+  layer.fillStyle = "#49605a";
+  layer.font = "14px Consolas, sans-serif";
+  for(let i=0;i<=4;i++) {
+    const offset = i*frame.size/4;
+    layer.textAlign = "center";
+    layer.fillText(tick(root.origin_m[u]+i*root.size_m/4),frame.left+offset,frame.top+frame.size+23);
+    layer.textAlign = "right";
+    layer.fillText(tick(root.origin_m[v]+i*root.size_m/4),frame.left-8,frame.top+frame.size-offset+4);
+  }
+  layer.textAlign = "left";
+  layer.fillText(axes[u]+" (m)",frame.left+frame.size+14,frame.top+frame.size);
+  layer.fillText(axes[v]+" (m)",frame.left,15);
+  painted = -1;
+}
+function paintProcessed(e) {
+  if (!colors[e.op] || e.on_slice === false) return;
+  const [x,y,w] = box(e);
+  layer.fillStyle = colors[e.op];
+  layer.fillRect(x,y,w,w);
+  if (e.op === "uncertain" && w >= 3) {
+    layer.save();
+    layer.beginPath();
+    layer.rect(x,y,w,w);
+    layer.clip();
+    layer.strokeStyle = "#9d763d";
+    layer.lineWidth = .8;
+    layer.beginPath();
+    for(let q=-w;q<w;q+=6) {
+      layer.moveTo(x+q,y+w);
+      layer.lineTo(x+q+w,y);
+    }
+    layer.stroke();
+    layer.restore();
+  }
+  if (w >= 5) {
+    layer.strokeStyle="rgba(38,74,61,.18)";
+    layer.lineWidth=.75;
+    layer.strokeRect(x,y,w,w);
+  }
+}
+function paintSection(e) {
+  if(index < painted) resetField();
+  while(painted < index) paintProcessed(selected.events[++painted]);
+  ctx.clearRect(0,0,plot.width,plot.height);
+  ctx.drawImage(field,0,0);
+  const [x,y,w] = box(e);
+  ctx.save();
+  ctx.strokeStyle="#752e88";
+  ctx.lineWidth=2.6;
+  if (e.op === "prune") ctx.setLineDash([5,4]);
+  ctx.strokeRect(x,y,w,w);
+  ctx.restore();
+}
+function paintSide(e) {
+  const origin = root.origin_m[normalAxis], span = root.size_m;
+  const x = n => 18 + (n-origin)/span*324;
+  const start = e.origin_m[normalAxis];
+  const planeX = x(selected.plane_m);
+  side.clearRect(0,0,360,130);
+  side.fillStyle = "#e5ebe6";
+  side.fillRect(18,47,324,23);
+  side.fillStyle = "#cfa9d4";
+  side.fillRect(x(start),47,e.size_m/span*324,23);
+  side.strokeStyle = "#752e88";
+  side.strokeRect(x(start),47,e.size_m/span*324,23);
+  side.fillStyle = "#14644d";
+  side.fillRect(planeX-1,36,2,46);
+  side.font = "17px Microsoft YaHei, sans-serif";
+  side.textAlign = "center";
+  side.fillText("切面",Math.max(25,Math.min(335,planeX)),28);
+  side.fillStyle = "#53665f";
+  side.textAlign = "left";
+  side.fillText(number(origin),18,98);
+  side.textAlign = "right";
+  side.fillText(number(origin+span)+" m",342,98);
+}
+function display(i) {
+  index = Math.max(0, Math.min(selected.events.length-1, i));
+  const e = selected.events[index];
+  paintSection(e);
+  paintSide(e);
+  byId("interval").textContent = interval(e.global_area_interval_m2);
+  byId("action").textContent = labels[e.op];
+  byId("operation").textContent = e.op;
+  byId("reason").textContent = descriptions[e.op];
+  const before = index > 0 ? selected.events[index-1].global_area_interval_m2 : e.global_area_interval_m2;
+  const [lo,hi] = e.global_area_interval_m2;
+  let effect = "全局面积区间保持不变。";
+  if (lo > before[0]) effect = "下界增加 "+number(lo-before[0])+" m²。";
+  if (hi < before[1]) effect = "上界减少 "+number(before[1]-hi)+" m²。";
+  byId("effect").textContent = effect;
+  const target = selected.target_area_m2 ?? selected.result.target_area_m2;
+  const end = index === selected.events.length-1;
+  const outcomes = {above:"高于目标",below:"低于目标",possible:"当前格精度下，区间仍含目标"};
+  const status = selected.result.target_status;
+  const stop = selected.result.stop_reason === "target_excluded" ? "排除目标后提前停止" : "遍历结束";
+  let outcome = target == null ? "" : "目标 "+number(target)+" m²";
+  if (end) outcome = [outcome, stop, outcomes[status]].filter(Boolean).join(" · ");
+  byId("outcome").textContent = outcome;
+  byId("address").textContent = e.depth+" / "+e.morton+" · "+states[e.state];
+  byId("origin").textContent = "("+e.origin_m.map(number).join(", ")+") m";
+  byId("size").textContent = number(e.size_m)+" m";
+  byId("accumulated").textContent = interval(e.area_interval_m2)+" m²";
+  progress.value = index;
+  byId("count").textContent = (index+1).toLocaleString()+" / "+selected.events.length.toLocaleString();
+  byId("previous").disabled = index === 0;
+  byId("next").disabled = index === selected.events.length-1;
+  byId("play").textContent = timer !== null ? "暂停" : byId("next").disabled ? "从头播放" : "播放";
+}
+function pause() {
+  if(timer !== null) clearInterval(timer);
+  timer = null;
+}
+function go(i) { pause(); display(i); }
+function play() {
+  if(timer !== null) { go(index); return; }
+  if(index === selected.events.length-1) display(0);
+  const speed = Number(byId("speed").value);
+  const stride = Math.max(1,Math.ceil(speed/30));
+  timer = setInterval(() => {
+    if(index + stride >= selected.events.length-1) pause();
+    display(index+stride);
+  },1000*stride/speed);
+  display(index);
+}
+function choose() {
+  pause();
+  selected = cases[Number(byId("cases").value)];
+  root = selected.events[0];
+  normalAxis = axes.indexOf(selected.axis);
+  [u,v] = [0,1,2].filter(i => i !== normalAxis);
+  byId("view-title").textContent = axes[u].toUpperCase()+axes[v].toUpperCase()+" 截面";
+  byId("plane").textContent = "部件坐标 · "+selected.axis+" = "+number(selected.plane_m)+" m";
+  byId("side-title").textContent = selected.axis.toUpperCase()+" 轴上的当前格与切面";
+  const present = new Set(selected.events.map(e => e.op));
+  fillOptions(byId("operation-type"),Object.entries(labels).filter(([op]) => present.has(op)));
+  progress.max = selected.events.length-1;
+  resetField();
+  display(selected.events.length-1);
+}
+byId("cases").onchange = choose;
+byId("play").onclick = play;
+byId("next").onclick = () => go(index+1);
+byId("previous").onclick = () => go(index-1);
+progress.oninput = () => go(Number(progress.value));
+byId("speed").onchange = () => { if(timer !== null) { pause(); play(); } };
+byId("jump").onclick = () => {
+  const op = byId("operation-type").value;
+  let target = selected.events.findIndex((e,i) => i>index && e.op === op);
+  if(target === -1) target = selected.events.findIndex(e => e.op === op);
+  if(target !== -1) go(target);
+};
+choose();
+</script>
+</html>

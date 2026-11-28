@@ -4,8 +4,8 @@ import unittest
 
 import numpy as np
 
-from angrid.importers.surface_patches import clip_surface_patches, clip_triangle_to_box
-from angrid.world import WorldError
+from angrid.geometry.spatial.surface_patches import clip_surface_patches, clip_triangle_to_box
+from angrid.core.errors import WorldError
 
 
 LOWER = (0, 0, 0)

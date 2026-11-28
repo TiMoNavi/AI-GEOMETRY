@@ -7,13 +7,14 @@ from unittest.mock import Mock
 import numpy as np
 import trimesh
 
-from angrid.adaptive import IndexedAsset
-from angrid.geometry_point import DEFAULT_TRIANGLE_BUDGET, query_point_to_part
+from angrid.geometry.assets.adaptive import IndexedAsset
+from angrid.geometry.queries.geometry_point import DEFAULT_TRIANGLE_BUDGET, query_point_to_part
 from angrid.importers import import_model
-from angrid.importers.gltf import MAX_TRIANGLES, _asset_digest, _load_source_part_mesh
-from angrid.native_geometry import generate_plate_asset
-from angrid.rotation import axis_angle_rotation
-from angrid.world import WorldError
+from angrid.geometry.assets.voxel_assets import MAX_TRIANGLES, _asset_digest
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.geometry.assets.native_geometry import generate_plate_asset
+from angrid.core.rotation import axis_angle_rotation
+from angrid.core.errors import WorldError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -187,7 +188,7 @@ class GeometryPointTests(unittest.TestCase):
     def test_slope_distance_agrees_with_full_source_search_and_inclusive_threshold(self):
         asset, source, name = import_mesh(trimesh.creation.icosphere(subdivisions=1), voxel_size_m=.3)
         part = asset["parts"][0]
-        mesh = _load_source_part_mesh(source, asset, part)
+        mesh = load_source_part_mesh(source, asset, part)
         points = [[2.25, .12, .89], [.41, 1.17, .73], [.07, .27, 1.38]]
         _, reference, _ = trimesh.proximity.closest_point_naive(mesh, np.asarray(points))
         for point, expected in zip(points, reference):

@@ -1,0 +1,442 @@
+"""Expose the running AnGrid workbench's tool catalog to an MCP stdio client."""
+
+import argparse
+import asyncio
+from copy import deepcopy
+import json
+import os
+import re
+from pathlib import Path
+from time import monotonic
+from urllib.parse import parse_qs, urlsplit, urlunsplit
+from uuid import uuid4
+
+from ..protocol.tools import AGENT_DIAGNOSTIC_TOOLS
+from ..protocol.tool_profiles import DEFAULT_TOOL_PROFILE, INDEXED_SURFACE_TOOLS, TOOL_PROFILES, VOXEL_TOOLS
+from .voxel_receipts import voxel_receipt
+
+
+# Keep the envelope branch distinct from the target branch of history_switch.
+ENVELOPE_FIELDS = {"request_branch": "branch", "tool_version": "tool_version",
+                   "call_id": "call_id", "session_id": "session_id",
+                   "expected_revision": "expected_revision", "source_message": "source_message"}
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+SKILL_RESOURCES = {
+    "angrid://skills/angrid-geometry": (
+        "angrid-geometry", "Operate the AnGrid editor and choose a workflow.", ".agents/skills/angrid-geometry/SKILL.md"),
+    "angrid://skills/angrid-geometry/workflows": (
+        "Geometry workflows", "Recursive observations, measurements, edits and verification.",
+        ".agents/skills/angrid-geometry/references/geometry-workflows.md"),
+    "angrid://skills/angrid-explore": (
+        "angrid-explore", "How to investigate a geometry subproblem and document an actual trial.", "docs/skill工具调用研究草案/SKILL.md"),
+    "angrid://skills/angrid-explore/experience": (
+        "AnGrid exploration notes", "Worked trials, counterexamples and open questions for the ten contest tasks.",
+        "docs/skill工具调用研究草案/AI实现过程经历草案.md"),
+}
+
+_VOXEL_GUIDE = ".agents/skills/angrid-geometry/references/voxel-workflows.md"
+VOXEL_RESOURCES = {
+    "angrid://skills/angrid-geometry": ("AnGrid voxel geometry", "Operate the editor using stored cells.", _VOXEL_GUIDE),
+    "angrid://skills/angrid-geometry/workflows": ("Voxel workflows", "Select and recheck local cell evidence.", _VOXEL_GUIDE),
+}
+
+VOXEL_INSTRUCTIONS = (
+    "The voxel tool profile is active. Use search_tools, describe_tool and call_tool on this connection for all "
+    "AnGrid observations and edits. Source-file import builds the initial occupancy tree. Use its stored cells "
+    "for downstream geometry. Start with the part, coordinate frame, predicate and tolerance. Select a coarse region "
+    "with geometry-select-cells and expand the relevant stored branches. Measure occupancy, projections and sections "
+    "with geometry-measure-cells. Compare material selections for static contact or clearance. Inspect a bounded "
+    "opening with geometry-check-cell-passage and trace section components with geometry-track-cell-layers. "
+    "Use local_box_m and detail=summary to inspect local layers. For distance to a wall opening, prepare "
+    "wall lower-support, floor upper-support and object projection grids at import. Resume bounded volume, "
+    "clearance and rotation searches using the same operation and its latest continuation_ref. "
+    "When cell bounds straddle a tolerance, use geometry-measure-section or geometry-match-section-contours for "
+    "indexed contours and motion-check-rotation or motion-check-translation for continuous travel. Check "
+    "coverage, indexed_surface_face_reads and source_blob_reads. Legacy assets may require an explicit "
+    "model-prepare-surface-index. Bind every observation to its branch and "
+    "step. Check upper and lower bounds, budgets and remaining regions. If the stored evidence cannot resolve the "
+    "requested fact, report the interval, stopping reason and local cells that need more evidence. "
+    "Use include_diagnostics for local leaf patches and surface levels. "
+    "Treat an empty exact-ID search as an unavailable operation. Do not bypass the selected profile with direct HTTP, "
+    "shell commands, scripts, file inspection or another tool connection. "
+    "Read history_read for the initial cursor or after a version conflict. Reuse state from each successful write "
+    "for the next session_id, expected_revision and base_version. Place multiple known assets with one "
+    "model-instantiate-geometry-assets operation. The import registration transform restores the file pose. "
+    "Measure lengths, supports and pivots on the selected parts using cells. "
+    "Reuse the same call_id and arguments when retrying an edit. Use one trace_id per task. "
+    "Read angrid://skills/angrid-geometry for the voxel workflows."
+)
+
+_VOXEL_DESCRIPTIONS = {
+    "history_read": "Read the current cursor, a page of step summaries or one recorded step.",
+    "state_read": "Read world poses, selection and voxel asset summaries at a recorded step. "
+                  "Measure part supports and projections using geometry-measure-cells.",
+    "list_geometry_parts": "List part IDs, per-part occupied-cell envelopes, grid sizes and occupancy semantics. "
+                           "Each occupied_representation_bounds_m encloses solid and boundary cells in asset coordinates.",
+    "model-export-geometry": "Export occupied cells (voxel) or persisted part triangles (indexed) from a saved pose "
+                             "to GLB. Use mode=parts for multiple indexed parts.",
+    "geometry-measure-section": "Intersect a plane with persisted octree face candidates. Measure complete closed contours.",
+    "motion-check-rotation": "Check a continuous rigid rotation with stored octree bounds and indexed surface faces. "
+                             "Read contact, positive-overlap and unresolved angle intervals.",
+    "motion-check-translation": "Check a continuous rigid translation with stored octree bounds and indexed surface faces. "
+                                "Read contact, penetration, end support and coverage.",
+}
+
+
+def tool_endpoint(url, document=None):
+    """Bind this adapter to the file from a workbench link or an explicit document ID."""
+    address = urlsplit(url)
+    linked = parse_qs(address.query, keep_blank_values=True).get("document", [])
+    path_match = re.fullmatch(r"/project/(default|[0-9a-f]{32})/?", address.path)
+    if address.path.startswith("/project/") and path_match is None:
+        raise ValueError("invalid project path")
+    path_document = path_match.group(1) if path_match else None
+    if (len(linked) > 1 or (linked and document is not None and linked[0] != document)
+            or (path_document is not None and linked and path_document != linked[0])
+            or (path_document is not None and document is not None and path_document != document)):
+        raise ValueError("workbench URL and --document must identify one document")
+    target = document if document is not None else path_document or (linked[0] if linked else "default")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", target):
+        raise ValueError("invalid document ID")
+    base_path = "" if path_document is not None else address.path.rstrip("/")
+    path = base_path + ("/api/tools" if target == "default" else f"/api/documents/{target}/tools")
+    return urlunsplit((address.scheme, address.netloc, path, "", ""))
+
+
+def discovery_tools(tool_profile=DEFAULT_TOOL_PROFILE):
+    from mcp.types import Tool
+
+    operation_name = {"type": "string", "minLength": 1, "description": "Exact editor operation ID"}
+    diagnostics = (" Set include_diagnostics=true for available read-only occupancy diagnostics."
+                   if tool_profile == "voxel" else
+                   " Set include_diagnostics=true for cell- or source-face-level diagnostics when evidence is unresolved.")
+    return [
+        Tool(name="search_tools", description="Find AnGrid operations by ID, English or Chinese keywords. "
+             "Returns candidate descriptions, effects and cube-query metadata from the selected profile." + diagnostics,
+             inputSchema={"type": "object", "properties": {
+                 "query": {"type": "string", "minLength": 1},
+                 "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6},
+                 "include_diagnostics": {"type": "boolean", "default": False}},
+                 "required": ["query"], "additionalProperties": False},
+             annotations={"readOnlyHint": True}),
+        Tool(name="describe_tool", description="Get one editor operation's exact MCP parameters, required "
+             "fields, annotations and geometry metadata before calling it." + diagnostics,
+             inputSchema={"type": "object", "properties": {
+                 "name": operation_name,
+                 "include_diagnostics": {"type": "boolean", "default": False}},
+                          "required": ["name"], "additionalProperties": False},
+             annotations={"readOnlyHint": True}),
+        Tool(name="call_tool", description="Execute one named AnGrid editor operation. Can change the project. "
+             "Pass its parameters and revision/session fields together in arguments." + diagnostics,
+             inputSchema={"type": "object", "properties": {"name": operation_name,
+                          "arguments": {"type": "object"},
+                          "include_diagnostics": {"type": "boolean", "default": False}},
+                          "required": ["name", "arguments"], "additionalProperties": False},
+             annotations={"readOnlyHint": False, "destructiveHint": True}),
+    ]
+
+
+def operation_definition(definition):
+    from mcp.types import Tool
+
+    schema = deepcopy(definition["inputSchema"])
+    schema["properties"].update(
+        request_branch={"type": "string", "minLength": 1,
+                        "description": "Branch to query on reads, or required active branch on writes"},
+        tool_version={"type": "integer", "enum": [definition["tool_version"]],
+                      "default": definition["tool_version"]},
+        call_id={"type": "string", "minLength": 1,
+                 "description": "Caller ID. Reuse for an identical write retry in this session."},
+        trace_id={"type": "string", "pattern": "^[!-~]{1,128}$",
+                  "description": "Optional task ID for direct MCP calls. Project AI turns use the workbench trace ID."},
+        source_message={"type": "string", "description": "Originating user instruction"},
+        session_id={"type": "string", "minLength": 1,
+                    "description": "state.session_id from the workbench being edited"},
+    )
+    if not definition["annotations"]["readOnlyHint"]:
+        schema["properties"].update(
+            expected_revision={"type": "integer", "minimum": 0,
+                               "description": "state.revision from the last tool response"},
+        )
+        required_envelope = definition.get("required_envelope")
+        if required_envelope is None:  # Earlier HTTP catalogs published only the scope.
+            required_envelope = ["expected_revision"]
+            if definition["scope"] == "workspace":
+                required_envelope.append("call_id")
+        schema["required"].extend(required_envelope)
+    metadata = {key: definition[key] for key in ("tool_version", "effect", "scope")}
+    for field in ("tool_group", "octree_usage", "agent_visibility"):
+        if field in definition:
+            metadata[field] = definition[field]
+    return Tool(
+        name=definition["name"], title=definition.get("title", definition["name"]),
+        description=definition["description"], inputSchema=schema,
+        annotations=definition["annotations"],
+        _meta={"angrid": metadata},
+    )
+
+
+async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
+    import httpx
+    import mcp.types as types
+    from mcp.server import Server
+    from mcp.server.lowlevel.helper_types import ReadResourceContents
+    from mcp.server.stdio import stdio_server
+
+    from ..protocol.tool_discovery import search_tools
+
+    if tool_profile not in TOOL_PROFILES:
+        raise ValueError(f"Unknown tool profile: {tool_profile}")
+    voxel = tool_profile == "voxel"
+    server = Server("AnGrid", instructions=VOXEL_INSTRUCTIONS if voxel else (
+        "Find operations with search_tools, inspect their schemas with describe_tool, "
+        "and execute them through call_tool. An empty exact-ID search means that operation is unavailable "
+        "in the connected catalog at the requested visibility. Search by the geometric predicate for alternatives. "
+        "Treat the cube hierarchy as the common spatial model. First express the task as target objects, "
+        "coordinate frame, geometric predicate or measurement, and required tolerance. Prefer a composed "
+        "measurement or motion operation that evaluates relevant cells internally. For an indexed part use "
+        "geometry-select-cells for local observation and pass its selection to geometry-measure-cells for material "
+        "volume, projection or section along a local grid axis, geometry-align-cells for support alignment, geometry-measure-cell-clearance "
+        "for material distance, or geometry-extrude-cells for an axial extrusion. Find all candidate heights "
+        "with geometry-find-cell-sections and compare posed floor coverage with geometry-compare-cell-footprints. "
+        "Measure footprint-edge clearance to a finite world-plane segment with geometry-measure-cell-footprint-distance. "
+        "Use geometry-clip-cells for a voxel half-space cut. Use motion-check-cell-rotation and "
+        "motion-check-cell-translation for continuous stored-cell movement. geometry-match-cell-features proposes "
+        "a planar rigid alignment from local solid or empty features. Verify travel and final support after alignment. "
+        "Use geometry-check-cell-passage for a bounded through-opening, geometry-track-cell-layers for section "
+        "correspondences, and geometry-compare-cell-material for static 3D contact and difference volumes. "
+        "For local recognition refine the selection around the candidate and test its geometry at neighboring layers. "
+        "geometry-fit-cell-datum and geometry-measure-cell-datum-angle report fit uncertainty and local rechecks. "
+        "Check interval width and frontier against the requested tolerance. A source-surface distance between nested "
+        "objects can be positive even when their material sets overlap. Use query_entity_relation with source_surface "
+        "for that distance, source_topology for explicit source contact, and geometry-measure-projection for arbitrary "
+        "projection planes. For general entity-relation queries the default source_policy is adaptive_cells. "
+        "Use voxel_only when stored occupied boxes are the requested representation. If triangle_budget is supplied, "
+        "set source_policy explicitly. Report the chosen basis, unresolved bounds and any source fallback. "
+        "adaptive_cells accepts epsilon_m and threshold_m; source_topology does not. "
+        "adaptive_cells uses cell bounds for conservative lower bounds and source-triangle or certified "
+        "solid-cell witnesses for upper bounds. Exact touching can remain undetermined when the evidence "
+        "does not distinguish contact from overlap. Uncertified volumes return source-surface distance "
+        "when source-face coverage is complete, with an undetermined volume relation. Incomplete face "
+        "coverage leaves the result unresolved. "
+        "Do not manually loop over cells or source faces for an ordinary query. "
+        "When a normal query leaves an ambiguity, search and describe with include_diagnostics=true, then "
+        "inspect only the unresolved region. A completed traversal alone does not prove the requested conclusion. "
+        "Read history_read before editing. Include state.session_id as session_id on writes to bind the edit "
+        "to this running workbench. Use state.revision as expected_revision "
+        "and state.world_version as base_version for geometry edits. "
+        "Provide a unique call_id for each edit and reuse it with identical arguments if retrying. "
+        "The project AI session groups calls by its active turn automatically. For direct MCP use, "
+        "reuse a trace_id across the reads and writes for one task so the workbench can show its calls together. "
+        "On a revision conflict read again before choosing an action. "
+        "For AnGrid editor tasks, read angrid://skills/angrid-geometry."
+    ))
+
+    resources = VOXEL_RESOURCES if voxel else SKILL_RESOURCES
+
+    @server.list_resources()
+    async def list_resources():
+        return [types.Resource(uri=uri, name=name, description=description, mimeType="text/markdown")
+                for uri, (name, description, _) in resources.items()]
+
+    @server.read_resource()
+    async def read_resource(uri):
+        resource = resources.get(str(uri))
+        if resource is None:
+            raise ValueError("Unknown AnGrid resource")
+        return [ReadResourceContents((PROJECT_ROOT / resource[2]).read_text(encoding="utf-8"), "text/markdown")]
+
+    endpoint = tool_endpoint(url, document)
+    client_headers = {"X-AnGrid-Client": "mcp", "X-AnGrid-Client-Id": uuid4().hex}
+    task_trace_id = os.environ.get("ANGRID_TRACE_ID")
+    if not task_trace_id or not re.fullmatch(r"[!-~]{1,128}", task_trace_id):
+        task_trace_id = None
+    async with httpx.AsyncClient(trust_env=False, headers=client_headers) as client:
+        async def fetch_definitions():
+            response = await client.get(endpoint)
+            response.raise_for_status()
+            definitions = response.json()["tools"]
+            if voxel:
+                allowed = []
+                for definition in definitions:
+                    name = definition["name"]
+                    diagnostic = definition.get("agent_visibility") == "diagnostic" or name in AGENT_DIAGNOSTIC_TOOLS
+                    if name not in VOXEL_TOOLS or (diagnostic and definition.get("annotations", {}).get("readOnlyHint") is not True):
+                        continue
+                    props = definition["inputSchema"]["properties"]
+                    if name in INDEXED_SURFACE_TOOLS:
+                        if "indexed_only" not in props.get("surface_policy", {}).get("enum", ()):
+                            continue
+                        props["surface_policy"] = {"type": "string", "enum": ["indexed_only"], "default": "indexed_only"}
+                    if name == "model-export-geometry":
+                        if "voxel" not in props.get("surface", {}).get("enum", ()):
+                            continue
+                        permitted = [s for s in ("voxel", "indexed") if s in props["surface"]["enum"]]
+                        props["surface"] = {"type": "string", "enum": permitted, "default": "voxel"}
+                    if name == "history_read":
+                        definition["inputSchema"]["properties"].pop("include_record", None)
+                    if name in _VOXEL_DESCRIPTIONS:
+                        definition["description"] = _VOXEL_DESCRIPTIONS[name]
+                    allowed.append(definition)
+                return allowed
+            return definitions
+
+        catalog = None
+        catalog_until = 0
+        catalog_lock = asyncio.Lock()
+
+        async def read_definitions():
+            nonlocal catalog, catalog_until
+            if not voxel:
+                return await fetch_definitions()
+            # A short cache bounds changes after a workbench restart; concurrent first reads share one GET.
+            async with catalog_lock:
+                if catalog is None or monotonic() >= catalog_until:
+                    catalog = await fetch_definitions()
+                    catalog_until = monotonic() + 30
+                return catalog
+
+        async def require_definition(name, include_diagnostics):
+            if voxel and name not in VOXEL_TOOLS:
+                raise ValueError(f"{name} is unavailable in the voxel tool profile")
+            for definition in await read_definitions():
+                if definition["name"] == name:
+                    diagnostic = definition.get("agent_visibility") == "diagnostic" or name in AGENT_DIAGNOSTIC_TOOLS
+                    if diagnostic and not include_diagnostics:
+                        raise ValueError("This diagnostic operation requires include_diagnostics=true.")
+                    return definition
+            raise ValueError(f"Unknown editor operation in the connected catalog: {name}")
+
+        @server.list_tools()
+        async def list_tools():
+            return discovery_tools(tool_profile)
+
+        @server.call_tool()
+        async def call_tool(name, arguments):
+            if name == "search_tools":
+                return {"tools": search_tools(await read_definitions(), **arguments)}
+            if name == "describe_tool":
+                include_diagnostics = arguments.get("include_diagnostics", False)
+                if type(include_diagnostics) is not bool:
+                    raise ValueError("include_diagnostics must be a boolean")
+                definition = await require_definition(arguments["name"], include_diagnostics)
+                return operation_definition(definition).model_dump(by_alias=True, exclude_none=True)
+            if name != "call_tool":
+                raise ValueError(f"Unknown MCP tool: {name}")
+            include_diagnostics = arguments.get("include_diagnostics", False)
+            if type(include_diagnostics) is not bool:
+                raise ValueError("include_diagnostics must be a boolean")
+            name, arguments = arguments["name"], arguments["arguments"]
+            if voxel:
+                definition = await require_definition(name, include_diagnostics)
+            elif name in AGENT_DIAGNOSTIC_TOOLS and not include_diagnostics:
+                raise ValueError("This diagnostic operation requires include_diagnostics=true.")
+            args = dict(arguments)
+            if voxel and name == "geometry-track-cell-layers" and "detail" in definition["inputSchema"]["properties"]:
+                args.setdefault("detail", "summary")
+            if voxel and name == "history_read" and args.get("include_record", False) is not False:
+                # A full archive reads and embeds source GLBs; stop before requesting one from HTTP.
+                raise ValueError("Use history_read with step or limit for voxel-profile history")
+            if voxel and name in INDEXED_SURFACE_TOOLS and args.setdefault("surface_policy", "indexed_only") != "indexed_only":
+                raise ValueError("The voxel tool profile requires surface_policy=indexed_only")
+            if voxel and name == "model-export-geometry":
+                if args.setdefault("surface", "voxel") not in definition["inputSchema"]["properties"]["surface"]["enum"]:
+                    raise ValueError("This surface is unavailable in the voxel tool profile")
+            headers = {}
+            supplied_trace_id = args.pop("trace_id", None)
+            if supplied_trace_id is not None:
+                if not isinstance(supplied_trace_id, str) or not re.fullmatch(r"[!-~]{1,128}", supplied_trace_id):
+                    raise ValueError("trace_id must contain 1 to 128 printable non-space ASCII characters")
+            if task_trace_id:
+                headers["X-AnGrid-Trace-Id"] = task_trace_id
+            elif supplied_trace_id is not None:
+                headers["X-AnGrid-Trace-Id"] = supplied_trace_id
+            request = {"tool": name, "args": args}
+            for field, envelope_key in ENVELOPE_FIELDS.items():
+                if field in args:
+                    request[envelope_key] = args.pop(field)
+            long_running = name in {"capture_view", "import_model", "model-export-geometry",
+                                    "model-prepare-surface-index", "geometry-match-section-contours",
+                                    "geometry-inspect-surface-region", "geometry-detach-surface-region",
+                                    "geometry-refine-region", "geometry-read-cell-surface", "geometry-split-part",
+                                    "geometry-extract-part", "geometry-observe-cells", "geometry-select-cells",
+                                    "geometry-measure-cells", "geometry-bound-cell-volume", "geometry-locate-cell-anchor", "geometry-align-cells", "geometry-measure-cell-clearance",
+                                    "geometry-extrude-cells", "geometry-group-cells", "geometry-combine-cells",
+                                    "geometry-find-cell-sections", "geometry-compare-cell-footprints", "geometry-clip-cells",
+                                    "geometry-measure-cell-footprint-distance", "geometry-measure-cell-opening-distance",
+                                    "geometry-measure-cell-support-contact",
+                                    "geometry-check-cell-passage", "geometry-track-cell-layers",
+                                    "geometry-compare-cell-material", "geometry-fit-cell-datum", "geometry-measure-cell-datum-angle",
+                                    "motion-check-cell-rotation", "motion-check-cell-translation", "geometry-match-cell-features",
+                                    "geometry-inspect-planar-patch", "geometry-offset-planar-patch", "geometry-measure-plane-angle",
+                                    "geometry-create-plate", "geometry-preview-plate-hole", "geometry-edit-plate-hole",
+                                    "instantiate_geometry_asset", "model-instantiate-geometry-assets", "query_scene_distance",
+                                    "query_entity_relation", "query_point_to_part", "resume_geometry_query",
+                                    "motion-check-rotation", "geometry-measure-projection-distance", "geometry-measure-section",
+                                    "geometry-measure-surface-area", "geometry-measure-projection",
+                                    "geometry-measure-volume", "geometry-find-section", "geometry-analyze-recesses",
+                                    "geometry-survey-surface-levels",
+                                    "geometry-match-planar-landmarks", "motion-check-translation",
+                                    "model-export-posed-glb"} or (name == "geometry-rotate" and "pivot_evidence" in args)
+            timeout = httpx.Timeout(5, read=None) if long_running else client.timeout
+            response = await client.post(endpoint + "/call", json=request, headers=headers, timeout=timeout)
+            if response.is_error and "application/json" not in response.headers.get("content-type", ""):
+                response.raise_for_status()
+            payload = response.json()
+            if voxel:
+                voxel_receipt(name, payload)
+            failed = response.is_error or payload.get("status") != "ok"
+            content = []
+            if name == "capture_view" and not failed:
+                result = payload["result"]
+                labels = []
+                for index, image in enumerate(result["images"]):
+                    content.append(types.ImageContent(type="image", mimeType=image["mime_type"], data=image.pop("data")))
+                    image["content_index"] = index
+                    labels.append(f"{index} {image['view']}")
+                message = (f"Captured {result['branch']} step {result['step']} (world v{result['world_version']}). "
+                           f"Image blocks in zero-based order are {', '.join(labels)}.")
+            elif name in {"model-export-geometry", "model-export-posed-glb"} and not failed:
+                result = payload["result"]
+                resource = types.BlobResourceContents(
+                    uri="angrid://export/scene.glb", mimeType="model/gltf-binary",
+                    blob=result.pop("content_base64"),
+                )
+                content.append(types.EmbeddedResource(type="resource", resource=resource))
+                result["content_index"] = 0
+                if name == "model-export-geometry":
+                    message = f"GLB from {result['branch']} step {result['step']}, {result['triangle_count']} triangles."
+                else:
+                    message = f"Posed source GLB from {result['asset_ref']}, {result['byte_length']} bytes."
+            else:
+                message = json.dumps(payload, ensure_ascii=False)
+            content.append(types.TextContent(type="text", text=message))
+            return types.CallToolResult(
+                content=content, structuredContent=payload, isError=failed,
+            )
+
+        async with stdio_server() as (reader, writer):
+            await server.run(reader, writer, server.create_initialization_options())
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--url", default="http://127.0.0.1:5173",
+                        help="URL of the running workbench or standalone AnGrid tool server")
+    parser.add_argument("--document", help="Pin all tools to this document ID (or use a project path or ?document= link)")
+    parser.add_argument("--tool-profile", choices=TOOL_PROFILES, default=DEFAULT_TOOL_PROFILE,
+                        help="Expose stored-cell tools (default) or the full workbench catalog")
+    try:
+        args = parser.parse_args()
+        asyncio.run(serve(args.url, args.document, args.tool_profile))
+    except ValueError as exc:
+        parser.error(str(exc))
+    except ModuleNotFoundError as exc:
+        if exc.name not in {"mcp", "httpx"}:
+            raise
+        parser.exit(1, 'Install the MCP adapter dependency with: python -m pip install "mcp>=1.30,<2"\n')
+
+
+if __name__ == "__main__":
+    main()

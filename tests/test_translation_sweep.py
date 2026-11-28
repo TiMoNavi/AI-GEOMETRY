@@ -3,7 +3,7 @@ import unittest
 
 import trimesh
 
-from angrid.translation_sweep import _triangle_time, query_translation_sweep
+from angrid.geometry.motion.translation_sweep import _triangle_time, query_translation_sweep
 from tests.test_geometry_point import import_mesh
 from tests.test_geometry_relations import world_with_cubes
 
@@ -13,8 +13,53 @@ def cubes(a, b, displacement, **options):
 
 
 class TranslationSweepTests(unittest.TestCase):
+    def test_indexed_translation_reads_face_rows_without_calling_source_loader(self):
+        from angrid.geometry.assets.adaptive import IndexedAsset
+        from angrid.geometry.assets.source_mesh import load_source_part_mesh
+
+        asset, blob, _ = import_mesh(trimesh.creation.box(extents=[1, 1, 1]), voxel_size_m=.5)
+        part = asset["parts"][0]
+        nodes = {(n["depth"], n["morton"]): n for n in part["octree"]["nodes"]}
+        part["indexed_surface_face_count"] = part["triangle_count"]
+        triangles = load_source_part_mesh(blob, asset, part).triangles
+        del part["bounds_m"]  # strict broad phase can only see the occupied-cell cover
+        reads = []
+
+        def read_faces(name, ids):
+            reads.extend(ids)
+            return triangles[ids]
+
+        indexed = IndexedAsset(asset, lambda name, depth, morton: nodes.get((depth, morton)), read_faces)
+        world = world_with_cubes([0, 0, 2], [0, 0, 0])
+        world["format_version"] = 2
+        for entity in world["entities"]:
+            entity.update(geometry_ref=asset["asset_ref"], local_bounds_m=asset["voxel_bounds_m"])
+        result = query_translation_sweep(world, "a", "b", [0, 0, -1], geometry_assets={asset["asset_ref"]: indexed},
+                                         surface_policy="indexed_only", source_loader=lambda _: self.fail("source read"))
+        self.assertTrue(reads)
+        self.assertIs(result["penetration"], False)
+        self.assertIs(result["end_support_contact"], True)
+        self.assertEqual(result["first_boundary_contact_t_exact"], "1")
+
+        # The same boundary lying inside another solid cannot be declared clear
+        # just because no triangles have crossed during a short translation.
+        small = world_with_cubes([.5] * 3, [0, 0, 0])
+        small["format_version"] = 2
+        large_asset, large_blob, _ = import_mesh(trimesh.creation.box(extents=[2, 2, 2]), voxel_size_m=.5)
+        large_part = large_asset["parts"][0]
+        large_mesh = load_source_part_mesh(large_blob, large_asset, large_part)
+        large_nodes = {(n["depth"], n["morton"]): n for n in large_part["octree"]["nodes"]}
+        large_part["indexed_surface_face_count"] = large_part["triangle_count"]
+        fixed = IndexedAsset(large_asset, lambda name, depth, morton: large_nodes.get((depth, morton)),
+                             lambda name, ids: large_mesh.triangles[ids])
+        small["entities"][1].update(geometry_ref=fixed["asset_ref"], local_bounds_m=fixed["voxel_bounds_m"])
+        contained = query_translation_sweep(small, "a", "b", [.1, 0, 0], geometry_assets={fixed["asset_ref"]: fixed},
+                                            surface_policy="indexed_only")
+        self.assertIsNone(contained["penetration"])
+        self.assertEqual(contained["stop_reason"], "initial_interiors_undetermined")
+
     def test_non_quarter_turn_instance_keeps_continuous_end_contact(self):
-        from angrid.operations import rotate
+        from angrid.geometry.editing.operations import rotate
 
         mesh = trimesh.creation.box(extents=[1, 1, 1])
         asset, blob, _ = import_mesh(mesh, voxel_size_m=.5)

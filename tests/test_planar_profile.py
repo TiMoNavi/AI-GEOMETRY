@@ -4,9 +4,9 @@ from contextlib import closing
 import math
 import unittest
 
-from angrid.documents import EMPTY_WORLD
-from angrid.history import Session
-from angrid.world import read_json
+from angrid.application.documents import EMPTY_WORLD
+from angrid.application.session import Session
+from angrid.core.world import read_json
 
 
 class PlanarProfileTests(unittest.TestCase):

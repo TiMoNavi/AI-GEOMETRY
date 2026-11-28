@@ -4,10 +4,10 @@ import unittest
 
 import trimesh
 
-from angrid.history import Session
+from angrid.application.session import Session
 from angrid.importers.gltf import MODEL_ROOT
-from angrid.projected_distance import query_projected_distance
-from angrid.world import read_json
+from angrid.geometry.queries.projected_distance import query_projected_distance
+from angrid.core.world import read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -194,8 +194,8 @@ class GeometryProjectionToolTests(unittest.TestCase):
         self.assertEqual(result["source_completeness_basis"], "caller_assertion")
 
     def test_rotated_projected_tree_matches_full_mesh_and_prunes_faces(self):
-        from angrid.rotation import rotate_vector
-        from angrid.source_mesh import load_source_part_mesh
+        from angrid.core.rotation import rotate_vector
+        from angrid.geometry.assets.source_mesh import load_source_part_mesh
 
         mesh = trimesh.creation.icosphere(subdivisions=2)
         mesh.apply_scale([3, 1, .5])

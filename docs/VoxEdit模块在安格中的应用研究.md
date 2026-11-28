@@ -8,7 +8,7 @@
 
 ## 1. 先用安格现有接口量出对照值
 
-实验分别生成两份封闭 GLB。一份是实心板，另一份先在二维平面上用三角形围出方环，再整体挤出，得到尺寸已知的通孔。两板外形均为 125 × 125 × 15.625 mm，孔边长 31.25 mm，导入格宽 7.8125 mm。将同一实心资产实例化为 A 和 B，在世界 X 方向分别平移 0 和 250 mm。预制有孔资产作为第三个独立实例，平移 500 mm。三个查询都按各自实例的世界坐标进行，取样位置统一换算成板的局部坐标。板厚方向为安格的 Z 轴。[可复跑实验](../experiments/voxedit_plate_reference.py)
+实验分别生成两份封闭 GLB。一份是实心板，另一份先在二维平面上用三角形围出方环，再整体挤出，得到尺寸已知的通孔。两板外形均为 125 × 125 × 15.625 mm，孔边长 31.25 mm，导入格宽 7.8125 mm。将同一实心资产实例化为 A 和 B，在世界 X 方向分别平移 0 和 250 mm。预制有孔资产作为第三个独立实例，平移 500 mm。三个查询都按各自实例的世界坐标进行，取样位置统一换算成板的局部坐标。板厚方向为安格的 Z 轴。[可复跑实验](../experiments/geometry/voxedit_plate_reference.py)
 
 在板厚和板宽的中线上，从局部孔心沿 +X 偏移。表中是 `query_point_to_part` 读回的有符号距离，单位 mm。负号表示点在材料内，正号表示点在材料外。
 
@@ -19,9 +19,9 @@
 | 靠材料一侧，距孔壁约 1 mm | 16.6015625 | −7.8125 | −7.8125 | −0.9765625 |
 | 远离孔口的材料 | 46.875 | −7.8125 | −7.8125 | −7.8125 |
 
-这些数值可以独立推出来。实心板四个点最近的面都是上表面或下表面，距离正好是半个板厚。有孔板中心最近的是四面孔壁，距离为半个孔宽。孔沿两点位于同一面孔壁的两侧，偏移量相差 1.953125 mm，小于一个导入格宽。脚本在主分支第 3 步读回了三个实例的引用和位移。移除两份临时 GLB、关闭并重开 SQLite 工程后，十二次查询仍重现了表中结果。从项目根目录执行 `python -m experiments.voxedit_plate_reference` 可复查。[实验脚本](../experiments/voxedit_plate_reference.py) · [查询实现](../angrid/geometry_point.py)
+这些数值可以独立推出来。实心板四个点最近的面都是上表面或下表面，距离正好是半个板厚。有孔板中心最近的是四面孔壁，距离为半个孔宽。孔沿两点位于同一面孔壁的两侧，偏移量相差 1.953125 mm，小于一个导入格宽。脚本在主分支第 3 步读回了三个实例的引用和位移。移除两份临时 GLB、关闭并重开 SQLite 工程后，十二次查询仍重现了表中结果。从项目根目录执行 `python -m experiments.geometry.voxedit_plate_reference` 可复查。[实验脚本](../experiments/geometry/voxedit_plate_reference.py) · [查询实现](../angrid/geometry/queries/geometry_point.py)
 
-本次实跑覆盖导入、共享实例、按点查询和重开。亚格距离使用导入资产的源三角面，内外判定还依赖闭合实体的拓扑。未来在场景内切 A 时，A 的四个数应与预制有孔板一致，B 应继续给出实心板的四个数。四个点可迅速发现旧面或目标选错的问题，整孔贯通还需沿板厚检查。[查询如何取回源数据](../angrid/history.py) · [实体拓扑](../angrid/solid_topology.py)
+本次实跑覆盖导入、共享实例、按点查询和重开。亚格距离使用导入资产的源三角面，内外判定还依赖闭合实体的拓扑。未来在场景内切 A 时，A 的四个数应与预制有孔板一致，B 应继续给出实心板的四个数。四个点可迅速发现旧面或目标选错的问题，整孔贯通还需沿板厚检查。[查询如何取回源数据](../angrid/application/handlers/entity_queries.py) · [实体拓扑](../angrid/geometry/topology/solid_topology.py)
 
 ## 2. 从共享资产到可撤销的一次形状修改
 
@@ -34,9 +34,9 @@
 | 提交 | 有孔资产 S1 | S0 | A 保留原 ID 和位姿，形状版本递增，局部孔壁可测 |
 | 撤销，再重做 | S0，再回到同一 S1 | S0 | 两次均按历史引用恢复，旧分支仍可查询 S0 |
 
-这里可以复用安格的 `Session.invoke`、`_edit` 和 `BranchStore`。已有实例化入口会把 `geometry_ref`、`geometry_version`、局部边界和位移写进实体。分支步骤保存实体的前后状态，恢复时会核对之前的实体是否匹配。建议增加一个写动作，**给已有实体换上经验证的新几何**。执行器可在同一事务中登记资产及其几何证据、替换 A 的引用和必要索引、记录依赖失效和历史。回执包括新旧引用、目标部件和实际修改范围。用同一 `call_id` 重试应返回同一回执。底层是否复用未变的子树，可以单独测内存与存储开销。[安格会话与回放](../angrid/history.py) · [资产、步骤与检查点](../angrid/store.py) · [已注册工具](../angrid/tools.py)
+这里可以复用安格的 `Session.invoke`、`_edit` 和 `BranchStore`。已有实例化入口会把 `geometry_ref`、`geometry_version`、局部边界和位移写进实体。分支步骤保存实体的前后状态，恢复时会核对之前的实体是否匹配。建议增加一个写动作，**给已有实体换上经验证的新几何**。执行器可在同一事务中登记资产及其几何证据、替换 A 的引用和必要索引、记录依赖失效和历史。回执包括新旧引用、目标部件和实际修改范围。用同一 `call_id` 重试应返回同一回执。底层是否复用未变的子树，可以单独测内存与存储开销。[安格会话与回放](../angrid/application/session.py) · [资产、步骤与检查点](../angrid/persistence/store.py) · [已注册工具](../angrid/protocol/tools.py)
 
-**孔宽、孔壁和查询依据要一起改变。** 对本例的平板，可在上下两面分别裁掉孔截面，保留外圈，把两个方形边环用四片朝向孔内的内壁接起来。保留外侧四壁，为新面记录产生它的操作和部件，重建受影响叶的候选面与实体拓扑。原始 GLB 可继续作为 S0 的来源，S1 的查询要能解析到裁剪后的面和新孔壁。当前 `query_point_to_part` 会取资产的 `source_blob_ref`，部件间 `source_surface` 查询也会回读源几何。如果单改占用位，即使画面中心已经空了，点查询仍可能给出 −7.8125 mm。若派生表面尚不足以支持该精度，应返回依据和未决状态。已有 `refine_region` 能从给定源面细化边界叶，用它验证 S1 时也须传入 S1 的证据。这一平板构造的适用范围是闭合、轴对齐、截面已知的样例，任意导入曲面的布尔运算还需单独解决。[源面查询](../angrid/geometry_point.py) · [双表面距离](../angrid/surface_clearance.py) · [局部细化](../angrid/importers/refinement.py)
+**孔宽、孔壁和查询依据要一起改变。** 对本例的平板，可在上下两面分别裁掉孔截面，保留外圈，把两个方形边环用四片朝向孔内的内壁接起来。保留外侧四壁，为新面记录产生它的操作和部件，重建受影响叶的候选面与实体拓扑。原始 GLB 可继续作为 S0 的来源，S1 的查询要能解析到裁剪后的面和新孔壁。当前 `query_point_to_part` 会取资产的 `source_blob_ref`，部件间 `source_surface` 查询也会回读源几何。如果单改占用位，即使画面中心已经空了，点查询仍可能给出 −7.8125 mm。若派生表面尚不足以支持该精度，应返回依据和未决状态。已有 `refine_region` 能从给定源面细化边界叶，用它验证 S1 时也须传入 S1 的证据。这一平板构造的适用范围是闭合、轴对齐、截面已知的样例，任意导入曲面的布尔运算还需单独解决。[源面查询](../angrid/geometry/queries/geometry_point.py) · [双表面距离](../angrid/geometry/queries/surface_clearance.py) · [局部细化](../angrid/geometry/editing/refinement.py)
 
 ## 3. 预览、写入和后台任务怎样配合
 
@@ -44,9 +44,9 @@
 
 **让算法只能写入选定的材料。** VoxEdit 有一项擦除测试，笔刷同时覆盖两个相邻实格，仅选中其中一个，另一个在擦除后仍存在。对能直接访问底层体数据的笔刷，切片模式还会创建裁剪过的临时体积。测试让笔刷填满这个体积，三层中只有被选中的一层发生变化。安格可把用户指定的实例、部件、局部孔截面与深度作为写入边界。跨孔沿的粗叶应局部细分或裁面。预算耗尽时返回未决叶地址。可把第二块板临时放在第一块正后方，再用同一屏幕选区测试，确认后台执行器仍只收到了 A 的局部几何。[选区擦除测试](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/tests/ModifierTest.cpp#L466-L490) · [切片隔离测试](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/tests/BrushApplyTest.cpp#L443-L456)
 
-一次操作至少有三种空间范围。**准许写入的范围**由用户指定。**实际差异**来自对比前后几何，例如孔内材料移除、上下两面被裁和内壁新生，历史可用新旧几何引用精确恢复。**求值或重建需要读取的范围**依赖算法，法线和相邻块的网格常要读到孔外。实际差异的包围盒适合筛选待重建的部件，盒内有些格仍保留原值。安格的参数图已经能给出受影响的几何、局部包围盒和 `(asset_ref, part_id, depth, morton)` 叶地址，可从这里接收失效范围。修改前后的叶地址须各自附所属资产。[VoxEdit 编辑通知](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/SceneManager.cpp#L1047-L1072) · [安格参数依赖](../angrid/dependencies.py)
+一次操作至少有三种空间范围。**准许写入的范围**由用户指定。**实际差异**来自对比前后几何，例如孔内材料移除、上下两面被裁和内壁新生，历史可用新旧几何引用精确恢复。**求值或重建需要读取的范围**依赖算法，法线和相邻块的网格常要读到孔外。实际差异的包围盒适合筛选待重建的部件，盒内有些格仍保留原值。安格的参数图已经能给出受影响的几何、局部包围盒和 `(asset_ref, part_id, depth, morton)` 叶地址，可从这里接收失效范围。修改前后的叶地址须各自附所属资产。[VoxEdit 编辑通知](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/SceneManager.cpp#L1047-L1072) · [安格参数依赖](../angrid/geometry/assets/dependencies.py)
 
-**让耗时计算绑定到正确的一步。** VoxEdit 把重操作排队，在作业真正开始时取得当前体数据快照，后台在独立输入上计算，结果回来后再定位节点。上游测试连续排入“裁剪、放大”，也验证取消后正式体数据保留。安格可以按用户确认的输入决定取哪个版本。用户明确要求“先裁剪再放大”，第二步应取第一步的结果。用户确认过一个方孔预览时，提交则须核对该预览的分支、会话修订、目标资产和影响局部坐标的位姿。作业运行中若 A 已移动或换过资产，过期结果不得覆盖当前状态。沿用安格已有的版本冲突回执，用户可重新预览。[作业实现](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/SceneManager.cpp#L6055-L6147) · [取消与顺序测试](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/tests/SceneManagerTest.cpp#L327-L411) · [安格会话](../angrid/history.py)
+**让耗时计算绑定到正确的一步。** VoxEdit 把重操作排队，在作业真正开始时取得当前体数据快照，后台在独立输入上计算，结果回来后再定位节点。上游测试连续排入“裁剪、放大”，也验证取消后正式体数据保留。安格可以按用户确认的输入决定取哪个版本。用户明确要求“先裁剪再放大”，第二步应取第一步的结果。用户确认过一个方孔预览时，提交则须核对该预览的分支、会话修订、目标资产和影响局部坐标的位姿。作业运行中若 A 已移动或换过资产，过期结果不得覆盖当前状态。沿用安格已有的版本冲突回执，用户可重新预览。[作业实现](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/SceneManager.cpp#L6055-L6147) · [取消与顺序测试](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/tests/SceneManagerTest.cpp#L327-L411) · [安格会话](../angrid/application/session.py)
 
 ## 4. 三个容易被“看上去对了”掩盖的问题
 
@@ -56,11 +56,11 @@
 | 封闭空腔与细通道能否分开？ | `fillHollow` 从体积外缘沿六邻接搜索空气，再填充外界无法抵达的空格。上游有闭壳和侧面留口的对照。[填腔实现](../reference/vengi/src/modules/voxelutil/FillHollow.h) · [闭壳与开口测试](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/voxelutil/tests/VoxelUtilTest.cpp#L354-L394) | 给同一空腔分别封口、开一格宽的通道、只留角接触，再造一个窄于粗格的真实通道。分别记录格上的六邻接结果、源曲面的开闭、粗细化是否改变结论。安格已有保留嵌套壳层空腔的导入逻辑，主动填腔适合登记为一次有历史的建模操作。[安格壳层测试](../tests/test_solid_topology.py) |
 | 导出后看起来一样，能否继续作同一测量？ | vengi 的一种格式比较器遍历第 0 帧模型节点的实格，把世界坐标取整后比较占据集合，还能按格式放宽为目标占据是源的子集。这种比较可能放过在外包围盒内部多删一块材料。[格式比较器](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/voxelformat/tests/TestHelper.cpp#L447-L535) | 原生工程重开要比实体、资产、历史步和查询证据。三角网格导出则由独立读取器测孔宽、孔壁、材料体积和沿全厚的通行。二者各自给出可复验的标准。 |
 
-网格完全闭合也可能孔径错误。vengi 的 Dual Contouring 从材料变化的格棱中点取交点，以相邻采样估算法向，再解 QEF。安格可以把这条路线当作“只保存离散占用时，能恢复到什么程度”的对照。再与保存真实格边交点和法向、或保留源面片的版本比较，固定格宽与预算同时测孔宽误差、尖角和接缝。这把 VoxEdit 的工程测试接到了 Dual Contouring 论文关心的边界信息上。[vengi 提取器](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/voxel/private/DualContouringSurfaceExtractor.cpp#L50-L110) · [Dual Contouring 论文](../reference/DualContouring.pdf) · [安格叶内曲面片](../angrid/importers/leaf_surface.py)
+网格完全闭合也可能孔径错误。vengi 的 Dual Contouring 从材料变化的格棱中点取交点，以相邻采样估算法向，再解 QEF。安格可以把这条路线当作“只保存离散占用时，能恢复到什么程度”的对照。再与保存真实格边交点和法向、或保留源面片的版本比较，固定格宽与预算同时测孔宽误差、尖角和接缝。这把 VoxEdit 的工程测试接到了 Dual Contouring 论文关心的边界信息上。[vengi 提取器](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/voxel/private/DualContouringSurfaceExtractor.cpp#L50-L110) · [Dual Contouring 论文](../reference/DualContouring.pdf) · [安格叶内曲面片](../angrid/geometry/queries/leaf_surface.py)
 
 ## 5. 方孔以外，还可以借两种通用建模能力
 
-**装配中重新分组，世界中的几何应可复测。** VoxEdit 有一个数值明确的重挂测试。第一个父节点位于 `(10,0,0)`，均匀放大两倍，部件局部位置为 `(5,0,0)`，世界位置即 `(20,0,0)`。把部件挂到位于 `(5,5,5)` 的第二个父节点，选择保持世界变换，其新局部位置应为 `(15,-5,-5)`。测试在第 0 帧核对了世界位置、朝向和缩放。另一个用例先旋转模型，再改变转动中心，读取同一局部角点的世界坐标。安格目前把导入节点变换应用到源网格，场景实例支持独立平移。未来给柜门归入柜体、给椅腿归入座椅时，可以直接用前一用例验收重新分组，再检查原孔壁见证点和到墙的距离。改变铰链轴后，则要分别检验当前姿态和随后旋转产生的轨迹。[重挂数值测试](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/scenegraph/tests/SceneGraphTransformTest.cpp#L262-L335) · [旋转后修改转动中心](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/tests/SceneManagerTest.cpp#L1438-L1464) · [安格导入](../angrid/importers/gltf.py) · [安格位移操作](../angrid/operations.py)
+**装配中重新分组，世界中的几何应可复测。** VoxEdit 有一个数值明确的重挂测试。第一个父节点位于 `(10,0,0)`，均匀放大两倍，部件局部位置为 `(5,0,0)`，世界位置即 `(20,0,0)`。把部件挂到位于 `(5,5,5)` 的第二个父节点，选择保持世界变换，其新局部位置应为 `(15,-5,-5)`。测试在第 0 帧核对了世界位置、朝向和缩放。另一个用例先旋转模型，再改变转动中心，读取同一局部角点的世界坐标。安格目前把导入节点变换应用到源网格，场景实例支持独立平移。未来给柜门归入柜体、给椅腿归入座椅时，可以直接用前一用例验收重新分组，再检查原孔壁见证点和到墙的距离。改变铰链轴后，则要分别检验当前姿态和随后旋转产生的轨迹。[重挂数值测试](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/scenegraph/tests/SceneGraphTransformTest.cpp#L262-L335) · [旋转后修改转动中心](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/tests/SceneManagerTest.cpp#L1438-L1464) · [GLB 节点变换](../angrid/geometry/io/glb_voxelization.py) · [安格位移操作](../angrid/geometry/editing/operations.py)
 
 **让人和 AI 共用一份生成参数，同时独立量测成品。** VoxEdit 的房屋脚本用 `arguments()` 声明宽、深、层数、屋顶类型、门窗和种子等 21 个参数。界面据此生成输入控件，MCP 把同一组描述转成工具的 JSON Schema，脚本把墙、楼板和窗实际写入模型体数据。这让“先生成，再编辑某处”有一个统一入口。其中，房屋脚本会在生成前随机微调宽深，默认种子 0 还会取当前时间。[房屋参数](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/voxelgenerator/lua/scripts/house.lua#L6-L29) · [尺寸实际如何求值](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/modules/voxelgenerator/lua/scripts/house.lua#L284-L332) · [GUI 参数控件](../reference/vengi/src/modules/voxelui/LUAScriptParameters.cpp) · [MCP 参数转换](../reference/vengi/src/tools/voxedit/modules/voxedit-mcp/ScriptTool.cpp)
 
@@ -79,20 +79,20 @@
 
 ### 装配树怎样接在空间树之上
 
-在工作台可以逐层展开“柜体 → 柜门 → 把手 → 局部格”。前三层表达物体归属和运动，每个节点可以有任意数量的子件。进入把手的几何后，格子才按八个象限细分。把手可以跨很多格，转动柜门时可复用把手的资产、部件和格地址，在新姿态下求世界坐标和包围盒。父和子同时被选中移动时，同一子件只应随动一次。若将来允许旋转，轴对齐世界包围盒可用于粗筛，精确测量须使用实际朝向。[世界数据结构](../angrid/world.py) · [部件与叶地址](../angrid/importers/gltf.py) · [世界坐标回放](../web/src/replay.ts)
+在工作台可以逐层展开“柜体 → 柜门 → 把手 → 局部格”。前三层表达物体归属和运动，每个节点可以有任意数量的子件。进入把手的几何后，格子才按八个象限细分。把手可以跨很多格，转动柜门时可复用把手的资产、部件和格地址，在新姿态下求世界坐标和包围盒。父和子同时被选中移动时，同一子件只应随动一次。若将来允许旋转，轴对齐世界包围盒可用于粗筛，精确测量须使用实际朝向。[世界数据结构](../angrid/core/world.py) · [部件与叶地址](../angrid/geometry/assets/voxel_assets.py) · [世界坐标回放](../web/src/model/replay.ts)
 
-当前导入测试已经会把父节点平移 `(1,2,3)` 和子节点平移 `(0,4,0)` 合成为 `(1,6,3)`。源节点矩阵随后应用到网格。工程内的实例以 `translation_m` 定位，导入时算过的父节点还不能在场景中单独重挂。建议让已有资产沿用其局部坐标，新式装配增加显式父子变换，避免把导入时已经应用过的矩阵再乘一次。验收时让把手换父并保持世界位姿，比较网页点选、AI 测得的孔壁见证点和历史重开后的坐标。[带父节点的导入用例](../tests/test_model_importer.py) · [区域与测量入口](../angrid/history.py)
+当前导入测试已经会把父节点平移 `(1,2,3)` 和子节点平移 `(0,4,0)` 合成为 `(1,6,3)`。源节点矩阵随后应用到网格。工程内的实例以 `translation_m` 定位，导入时算过的父节点还不能在场景中单独重挂。建议让已有资产沿用其局部坐标，新式装配增加显式父子变换，避免把导入时已经应用过的矩阵再乘一次。验收时让把手换父并保持世界位姿，比较网页点选、AI 测得的孔壁见证点和历史重开后的坐标。[带父节点的导入用例](../tests/test_model_importer.py) · [区域与测量入口](../angrid/application/handlers/)
 
 ### 生成与三角面重建各缺哪一段
 
-**已有参数生成，断点在资产接入。** 本次从空会话调用 `generate_chair_asset`，确实得到座面、靠背和四条腿，带精确盒形与逐行的格占用区间。用同一资产调用 `instantiate_geometry_asset` 时，当前执行器要求 v2 八叉树资产，世界仍为空。可先把这六个部件写入世界能读的资产，共用格遍历与部件查询，保留生成参数和解析盒面作测量依据。这样就有一件完全由安格生成、无需原始 GLB 的标准试件。[椅子生成器](../angrid/generators/chair.py) · [实例化入口](../angrid/history.py)
+**已有参数生成，断点在资产接入。** 本次从空会话调用 `generate_chair_asset`，确实得到座面、靠背和四条腿，带精确盒形与逐行的格占用区间。用同一资产调用 `instantiate_geometry_asset` 时，当前执行器要求 v2 八叉树资产，世界仍为空。可先把这六个部件写入世界能读的资产，共用格遍历与部件查询，保留生成参数和解析盒面作测量依据。这样就有一件完全由安格生成、无需原始 GLB 的标准试件。[椅子生成器](../angrid/generators/chair.py) · [实例化入口](../angrid/application/session.py)
 
-**已有源面读取，缺从指定世界版本输出三角面的能力。** 网页用实例化立方体显示可见格，当前 `.angrid` 下载保存工程数据库。`read_leaf_surface_patches` 则取存储的源 GLB 和候选面编号，求三角形与一个叶格的交。现有测试中，一张面正好位于粗、细两叶的公共平面，两侧都完整返回同一张面。直接把每叶结果串起来会生成重叠三角形。提交形状修改后继续读旧 GLB，还会漏掉新生的孔壁。[网页显示](../web/src/Scene.tsx) · [工程下载](../angrid/documents.py) · [源面裁剪](../angrid/importers/leaf_surface.py) · [公共面用例](../tests/test_leaf_surface.py)
+**已有源面读取，缺从指定世界版本输出三角面的能力。** 网页用实例化立方体显示可见格，当前 `.angrid` 下载保存工程数据库。`read_leaf_surface_patches` 则取存储的源 GLB 和候选面编号，求三角形与一个叶格的交。现有测试中，一张面正好位于粗、细两叶的公共平面，两侧都完整返回同一张面。直接把每叶结果串起来会生成重叠三角形。提交形状修改后继续读旧 GLB，还会漏掉新生的孔壁。[网页显示](../web/src/features/viewport/Scene.tsx) · [工程下载](../angrid/application/documents.py) · [源面裁剪](../angrid/geometry/queries/leaf_surface.py) · [公共面用例](../tests/test_leaf_surface.py)
 
 重建建议分两种明确的输出，允许用户按任务选择。
 
-1. **占据格并集的外表面。** 从同一部件或选定实体并集读取格子，去掉公共内面，将外露面片三角化。两个共用整面的单位立方体，保留每个外露格面时应有 10 个四边形、20 个三角形。粗叶邻接多个细叶时，只输出未被遮住的那部分，并让双方共边有相同的分段。逐部件导出与整件并集导出可分别保留或移除部件接触面。对精确实格，这能忠实表达离散形状。导入资产的 `boundary` 只表明格中有曲面，若按整格取用，输出须标明占用外壳。对开放薄片和未知区还需要说明哪些区域可判。[资产格遍历](../angrid/importers/gltf.py) · [实体拓扑](../angrid/solid_topology.py)
-2. **能还原斜面、孔壁和薄壁的表面。** 从该版本的格内面片、解析边界或有依据的格边交点等数据构造三角形，给公共面指定唯一归属，跨叶共享边界顶点或等价的接缝约束。存储的原面可作导入几何的混合精度路线。要检验纯格内重建，应让提取器只访问持久化的格内证据，禁用回读源三角面，并用独立参考面测误差。只有粗占用时，无法恢复已经丢失的亚格孔径。薄壁在同一棱上可能有两次交点，信息不足时应报告未决或有依据地细化。先用整件提取做正确性基准，局部重建再与全量结果逐项比对。[曲面表示专题](立方体世界模型中的曲面描述.md) · [局部细化](../angrid/importers/refinement.py)
+1. **占据格并集的外表面。** 从同一部件或选定实体并集读取格子，去掉公共内面，将外露面片三角化。两个共用整面的单位立方体，保留每个外露格面时应有 10 个四边形、20 个三角形。粗叶邻接多个细叶时，只输出未被遮住的那部分，并让双方共边有相同的分段。逐部件导出与整件并集导出可分别保留或移除部件接触面。对精确实格，这能忠实表达离散形状。导入资产的 `boundary` 只表明格中有曲面，若按整格取用，输出须标明占用外壳。对开放薄片和未知区还需要说明哪些区域可判。[资产格遍历](../angrid/geometry/assets/voxel_assets.py) · [实体拓扑](../angrid/geometry/topology/solid_topology.py)
+2. **能还原斜面、孔壁和薄壁的表面。** 从该版本的格内面片、解析边界或有依据的格边交点等数据构造三角形，给公共面指定唯一归属，跨叶共享边界顶点或等价的接缝约束。存储的原面可作导入几何的混合精度路线。要检验纯格内重建，应让提取器只访问持久化的格内证据，禁用回读源三角面，并用独立参考面测误差。只有粗占用时，无法恢复已经丢失的亚格孔径。薄壁在同一棱上可能有两次交点，信息不足时应报告未决或有依据地细化。先用整件提取做正确性基准，局部重建再与全量结果逐项比对。[曲面表示专题](立方体世界模型中的曲面描述.md) · [局部细化](../angrid/geometry/editing/refinement.py)
 
 **从椅子占用格直接输出 GLB 的内存实验。** 从 `iter_voxels` 只取整数格坐标，遍历六个面邻居，邻居为空才输出外露格面。用整数格角共享顶点，每面输出两个有向三角形。将六个部件合成整椅，以米、glTF 的 Y 向上编码成 GLB 字节，再用 trimesh 重新载入。整个过程没有用解析盒面来构造三角形。[输入生成器](../angrid/generators/chair.py)
 
@@ -105,9 +105,9 @@
 
 ### 参数在哪一层生效
 
-网页与 MCP 已共用工具注册表和执行器，部分网页动作仍手工组装参数。共享参数可以从一个操作做起，让表单和 AI 使用相同的单位、范围和默认值，同时复用服务端的几何约束。对只执行一次的平移，无需另建参数历史。用户若要重开工程后再把孔调窄，则需保存“从哪块板、哪一版生成、孔在哪里、当前宽度是多少”，修改时保留其他已提交特征的先后依赖。现有参数图已能找出哪些部件和区域受影响，生成新面仍由几何求值器负责。[工具注册表](../angrid/tools.py) · [网页入口](../web/src/main.tsx) · [参数依赖图](../angrid/dependencies.py)
+网页与 MCP 已共用工具注册表和执行器，部分网页动作仍手工组装参数。共享参数可以从一个操作做起，让表单和 AI 使用相同的单位、范围和默认值，同时复用服务端的几何约束。对只执行一次的平移，无需另建参数历史。用户若要重开工程后再把孔调窄，则需保存“从哪块板、哪一版生成、孔在哪里、当前宽度是多少”，修改时保留其他已提交特征的先后依赖。现有参数图已能找出哪些部件和区域受影响，生成新面仍由几何求值器负责。[工具注册表](../angrid/protocol/tools.py) · [网页入口](../web/src/app/main.tsx) · [参数依赖图](../angrid/geometry/assets/dependencies.py)
 
-会话修订号和世界版本也要分别处理。本次首次保存椅子候选资产，会话修订由 0 变 1，尚未新增世界步骤。若草稿复用资产存储，正式提交需取最新会话修订，并复核原先的分支、实体和基底资产。取消草稿应保留原世界。来自网页与 AI 的同参数请求，可在独立副本中比较结果几何和查询值。[会话与写入回执](../angrid/history.py)
+会话修订号和世界版本也要分别处理。本次首次保存椅子候选资产，会话修订由 0 变 1，尚未新增世界步骤。若草稿复用资产存储，正式提交需取最新会话修订，并复核原先的分支、实体和基底资产。取消草稿应保留原世界。来自网页与 AI 的同参数请求，可在独立副本中比较结果几何和查询值。[会话与写入回执](../angrid/application/session.py)
 
 ## 7. 实施次序和最小验收
 
@@ -120,4 +120,4 @@
 
 通行可以延续同一块板验收。对边长 31.25 mm、孔壁平直的方孔，圆柱轴线穿过孔心且垂直板面。直径 30 mm 的圆柱沿全厚平移时，单侧净空 0.625 mm，直径 32 mm 的圆柱单侧超出 0.375 mm。再加入中间收窄、孔口尺寸相同的板，能识别仅测入口就判定通行的算法。
 
-上游 C++ 的依据是固定提交的实现与测试断言。实跑证据包括板件对照、原版 Lua 房屋脚本、椅子候选的实例化检查和占用格导出实验。现有点测量、模型历史、细化、依赖、拓扑、源面间距的 29 项测试，以及叶面读取和裁剪的 13 项测试均通过。将形状编辑、通行和网格导出作为世界工具调用，是上述实施建议的验收目标。[安格当前主线](../status.md) · [板件实验](../experiments/voxedit_plate_reference.py) · [vengi 源码](../reference/vengi/)
+上游 C++ 的依据是固定提交的实现与测试断言。实跑证据包括板件对照、原版 Lua 房屋脚本、椅子候选的实例化检查和占用格导出实验。现有点测量、模型历史、细化、依赖、拓扑、源面间距的 29 项测试，以及叶面读取和裁剪的 13 项测试均通过。将形状编辑、通行和网格导出作为世界工具调用，是上述实施建议的验收目标。[安格当前主线](../status.md) · [板件实验](../experiments/geometry/voxedit_plate_reference.py) · [vengi 源码](../reference/vengi/)

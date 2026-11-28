@@ -6,12 +6,12 @@ import unittest
 import trimesh
 
 from angrid.importers import import_model
-from angrid.projected_distance import (
+from angrid.geometry.queries.projected_distance import (
     query_asset_projected_distance,
     query_projected_distance,
 )
-from angrid.world import WorldError
-from angrid.voxel_assets import _asset_digest
+from angrid.core.errors import WorldError
+from angrid.geometry.assets.voxel_assets import _asset_digest
 
 
 ROOT = Path(__file__).resolve().parents[1]

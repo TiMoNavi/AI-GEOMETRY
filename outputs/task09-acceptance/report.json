@@ -1,0 +1,1376 @@
+{
+  "task": "09",
+  "evaluation": "Re-scored three previously frozen submissions through the public CLI. The designated batch agent separately returned a prose answer.",
+  "source_glb_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2",
+  "reference_ifc_sha256": "84172319eb65392f36fec0f6c85423f72182239f1d0a0f1b0de65276fcf7ff54",
+  "observation_inputs": [
+    "Anonymous welded single-mesh GLB: geometry and positions, shuffled triangle IDs, no source object names, materials or hierarchy.",
+    "Geometry measurements on the anonymous mesh and the task-provided candidate categories."
+  ],
+  "verifier_only": [
+    "Official GLB node and face ownership",
+    "Official IFC semantics and relationship records. The picture-host wall is verified from the official IFC wall name."
+  ],
+  "experiments_scope": "Three anonymized placements of the same official room. The designated batch run and an earlier independent workbench trial used the identical third GLB.",
+  "remaining_semantic_unknowns_from_geometry": [
+    "Window material or transparency",
+    "Picture content"
+  ],
+  "replay": {
+    "prepare": "experiments/contest/anonymous_scene.py",
+    "prepare_node_prefix": "C",
+    "isolated_observation_pitch_m": 0.25,
+    "scorer": "experiments/contest/verify_room_predictions.py",
+    "frozen_digest_encoding": "Exact bytes first, or a uniform CRLF checkout of the exact LF-frozen bytes. Both SHA-256 values are reported."
+  },
+  "runs": {
+    "original": {
+      "frozen_prediction_path": "experiments/evidence/Q09-geometry-only-predictions.json",
+      "checkout_bytes_sha256": "e983cf5517ef1091f8ded2f9126ee3f92c21d2cca7b6b1c4e6dda8af27d35b24",
+      "verified_frozen_lf_sha256": "26db156aecbef558d63b2e1ad2f5ec309c8b2c204a02f9f5bf78a5cd0fbe28a2",
+      "anonymous_glb_sha256": "3b50f827e7c668c5326ef5221e3c3ce41940b068618fda4e4aaef7780b8d0f93",
+      "prepare": {
+        "seed": 9,
+        "yaw_quarter_turns": 0,
+        "translation_gltf_y_up_m": [
+          0.0,
+          0.0,
+          0.0
+        ]
+      },
+      "observer_context_recorded_in_original_trial": "Observer had seen the earlier chair experiment.",
+      "observed_geometry_components": 11,
+      "max_coordinate_quantization_m": 0.0,
+      "submitted_unknowns": [
+        "visual content or material of thin panels",
+        "unseen fourth wall or continued space beyond open side"
+      ],
+      "direct_host_mismatches": [
+        {
+          "id": "D5",
+          "host": "D4",
+          "verified": false,
+          "evidence": [],
+          "reference_parents": [
+            "Door and frame"
+          ]
+        }
+      ],
+      "independent_score": {
+        "scores": {
+          "exact_labeled_regions": [
+            14,
+            14
+          ],
+          "groups_with_exact_members": [
+            4,
+            4
+          ],
+          "submitted_host_edges_with_evidence": [
+            16,
+            17
+          ],
+          "required_hosts_with_evidence": [
+            4,
+            4
+          ]
+        },
+        "anonymous_sha256": "3b50f827e7c668c5326ef5221e3c3ce41940b068618fda4e4aaef7780b8d0f93",
+        "faces": 924,
+        "unclaimed_faces": 0,
+        "multiply_claimed_faces": 0,
+        "reference_regions": 14,
+        "regions": [
+          {
+            "id": "W1",
+            "category": "wall",
+            "source_faces": {
+              "C002": 28
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "W2",
+            "category": "wall",
+            "source_faces": {
+              "C004": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "F",
+            "category": "floor",
+            "source_faces": {
+              "C001": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "D3",
+            "category": "door_header",
+            "source_faces": {
+              "C007": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "D1",
+            "category": "door_jamb",
+            "source_faces": {
+              "C005": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "W3",
+            "category": "wall",
+            "source_faces": {
+              "C003": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "D2",
+            "category": "door_jamb",
+            "source_faces": {
+              "C006": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "D4",
+            "category": "door_leaf",
+            "source_faces": {
+              "C011": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "D5",
+            "category": "door_handle",
+            "source_faces": {
+              "C012": 528
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "V1",
+            "category": "window_frame",
+            "source_faces": {
+              "C020": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "V2",
+            "category": "window_pane",
+            "source_faces": {
+              "C021": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "P1",
+            "category": "picture_frame",
+            "source_faces": {
+              "C030": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "P2",
+            "category": "picture_panel",
+            "source_faces": {
+              "C031": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "S",
+            "category": "chair",
+            "source_faces": {
+              "C040": 176
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          }
+        ],
+        "groups": [
+          {
+            "id": "R",
+            "category": "room",
+            "assigned_faces": 924,
+            "reference_faces": 924,
+            "exact_members": true
+          },
+          {
+            "id": "D",
+            "category": "door",
+            "assigned_faces": 576,
+            "reference_faces": 576,
+            "exact_members": true
+          },
+          {
+            "id": "V",
+            "category": "window",
+            "assigned_faces": 44,
+            "reference_faces": 44,
+            "exact_members": true
+          },
+          {
+            "id": "P",
+            "category": "picture",
+            "assigned_faces": 44,
+            "reference_faces": 44,
+            "exact_members": true
+          }
+        ],
+        "hosts": [
+          {
+            "id": "D",
+            "host": "W1",
+            "verified": true,
+            "evidence": [
+              "#496 IFCRELFILLSELEMENT",
+              "#486 IFCRELVOIDSELEMENT"
+            ],
+            "reference_parents": [
+              "Door wall"
+            ]
+          },
+          {
+            "id": "V",
+            "host": "W3",
+            "verified": true,
+            "evidence": [
+              "#517 IFCRELFILLSELEMENT",
+              "#507 IFCRELVOIDSELEMENT"
+            ],
+            "reference_parents": [
+              "Window wall"
+            ]
+          },
+          {
+            "id": "P",
+            "host": "W2",
+            "verified": true,
+            "evidence": [
+              "IFCWALL.Name = Picture-frame wall"
+            ],
+            "reference_parents": [
+              "Model C Room",
+              "Picture-frame wall"
+            ]
+          },
+          {
+            "id": "W1",
+            "host": "R",
+            "verified": true,
+            "evidence": [
+              "#528 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "W2",
+            "host": "R",
+            "verified": true,
+            "evidence": [
+              "#530 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "F",
+            "host": "R",
+            "verified": true,
+            "evidence": [
+              "#527 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "D3",
+            "host": "D",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "D1",
+            "host": "D",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "W3",
+            "host": "R",
+            "verified": true,
+            "evidence": [
+              "#529 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "D2",
+            "host": "D",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "D4",
+            "host": "D",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "D5",
+            "host": "D4",
+            "verified": false,
+            "evidence": [],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "V1",
+            "host": "V",
+            "verified": true,
+            "evidence": [
+              "#366 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Window and frame"
+            ]
+          },
+          {
+            "id": "V2",
+            "host": "V",
+            "verified": true,
+            "evidence": [
+              "#366 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Window and frame"
+            ]
+          },
+          {
+            "id": "P1",
+            "host": "P",
+            "verified": true,
+            "evidence": [
+              "#425 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Picture frame"
+            ]
+          },
+          {
+            "id": "P2",
+            "host": "P",
+            "verified": true,
+            "evidence": [
+              "#425 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Picture frame"
+            ]
+          },
+          {
+            "id": "S",
+            "host": "R",
+            "verified": true,
+            "evidence": [
+              "#411 IFCRELCONTAINEDINSPATIALSTRUCTURE"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          }
+        ]
+      },
+      "host_mismatch_interpretation": "D5 is the door handle. The submission assigned it directly to leaf D4. The IFC records both under the door assembly.",
+      "official_id_format": "Category-bearing IDs (e.g. W1, D3) violate the neutral-ID requirement.",
+      "cli_digest_match": "crlf_checkout_of_lf"
+    },
+    "transformed": {
+      "frozen_prediction_path": "experiments/evidence/Q09-transformed-predictions.json",
+      "checkout_bytes_sha256": "428c3a8477a85d1706ce11d94b7b4597f500692d72f4bbec74bdb8126858575a",
+      "verified_frozen_lf_sha256": "3f0045a2b470ffff15e76f9a3b53b38071c5f1d812207c3754624de54e867ccc",
+      "anonymous_glb_sha256": "a338dbe3f34c0a79893e7de5acb25b98c67ade1adb69e2db4e2b72c493d8b675",
+      "prepare": {
+        "seed": 81043,
+        "yaw_quarter_turns": 1,
+        "translation_gltf_y_up_m": [
+          -0.5,
+          0.125,
+          0.25
+        ]
+      },
+      "observer_context_recorded_in_original_trial": "The independent observer had no access to the first run or its answer. Received anonymous GLB, geometry observations and task categories.",
+      "observed_geometry_components": 10,
+      "max_coordinate_quantization_m": 1.1920928955078125e-07,
+      "submitted_unknowns": [],
+      "direct_host_mismatches": [],
+      "independent_score": {
+        "scores": {
+          "exact_labeled_regions": [
+            14,
+            14
+          ],
+          "groups_with_exact_members": [
+            4,
+            4
+          ],
+          "submitted_host_edges_with_evidence": [
+            17,
+            17
+          ],
+          "required_hosts_with_evidence": [
+            4,
+            4
+          ]
+        },
+        "anonymous_sha256": "a338dbe3f34c0a79893e7de5acb25b98c67ade1adb69e2db4e2b72c493d8b675",
+        "faces": 924,
+        "unclaimed_faces": 0,
+        "multiply_claimed_faces": 0,
+        "reference_regions": 14,
+        "regions": [
+          {
+            "id": "N002",
+            "category": "floor",
+            "source_faces": {
+              "C001": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N003",
+            "category": "wall",
+            "source_faces": {
+              "C002": 28
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N004",
+            "category": "wall",
+            "source_faces": {
+              "C003": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N005",
+            "category": "wall",
+            "source_faces": {
+              "C004": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N007",
+            "category": "door_jamb",
+            "source_faces": {
+              "C006": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N008",
+            "category": "door_jamb",
+            "source_faces": {
+              "C005": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N009",
+            "category": "door_header",
+            "source_faces": {
+              "C007": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N010",
+            "category": "door_leaf",
+            "source_faces": {
+              "C011": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N011",
+            "category": "door_handle",
+            "source_faces": {
+              "C012": 528
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N013",
+            "category": "window_frame",
+            "source_faces": {
+              "C020": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N014",
+            "category": "window_pane",
+            "source_faces": {
+              "C021": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N016",
+            "category": "picture_frame",
+            "source_faces": {
+              "C030": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N017",
+            "category": "picture_panel",
+            "source_faces": {
+              "C031": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N018",
+            "category": "chair",
+            "source_faces": {
+              "C040": 176
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          }
+        ],
+        "groups": [
+          {
+            "id": "N001",
+            "category": "room",
+            "assigned_faces": 924,
+            "reference_faces": 924,
+            "exact_members": true
+          },
+          {
+            "id": "N006",
+            "category": "door",
+            "assigned_faces": 576,
+            "reference_faces": 576,
+            "exact_members": true
+          },
+          {
+            "id": "N012",
+            "category": "window",
+            "assigned_faces": 44,
+            "reference_faces": 44,
+            "exact_members": true
+          },
+          {
+            "id": "N015",
+            "category": "picture",
+            "assigned_faces": 44,
+            "reference_faces": 44,
+            "exact_members": true
+          }
+        ],
+        "hosts": [
+          {
+            "id": "N006",
+            "host": "N003",
+            "verified": true,
+            "evidence": [
+              "#496 IFCRELFILLSELEMENT",
+              "#486 IFCRELVOIDSELEMENT"
+            ],
+            "reference_parents": [
+              "Door wall"
+            ]
+          },
+          {
+            "id": "N012",
+            "host": "N004",
+            "verified": true,
+            "evidence": [
+              "#517 IFCRELFILLSELEMENT",
+              "#507 IFCRELVOIDSELEMENT"
+            ],
+            "reference_parents": [
+              "Window wall"
+            ]
+          },
+          {
+            "id": "N015",
+            "host": "N005",
+            "verified": true,
+            "evidence": [
+              "IFCWALL.Name = Picture-frame wall"
+            ],
+            "reference_parents": [
+              "Model C Room",
+              "Picture-frame wall"
+            ]
+          },
+          {
+            "id": "N002",
+            "host": "N001",
+            "verified": true,
+            "evidence": [
+              "#527 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N003",
+            "host": "N001",
+            "verified": true,
+            "evidence": [
+              "#528 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N004",
+            "host": "N001",
+            "verified": true,
+            "evidence": [
+              "#529 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N005",
+            "host": "N001",
+            "verified": true,
+            "evidence": [
+              "#530 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N007",
+            "host": "N006",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N008",
+            "host": "N006",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N009",
+            "host": "N006",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N010",
+            "host": "N006",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N011",
+            "host": "N006",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N013",
+            "host": "N012",
+            "verified": true,
+            "evidence": [
+              "#366 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Window and frame"
+            ]
+          },
+          {
+            "id": "N014",
+            "host": "N012",
+            "verified": true,
+            "evidence": [
+              "#366 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Window and frame"
+            ]
+          },
+          {
+            "id": "N016",
+            "host": "N015",
+            "verified": true,
+            "evidence": [
+              "#425 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Picture frame"
+            ]
+          },
+          {
+            "id": "N017",
+            "host": "N015",
+            "verified": true,
+            "evidence": [
+              "#425 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Picture frame"
+            ]
+          },
+          {
+            "id": "N018",
+            "host": "N001",
+            "verified": true,
+            "evidence": [
+              "#411 IFCRELCONTAINEDINSPATIALSTRUCTURE"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          }
+        ]
+      },
+      "official_id_format": "Neutral numeric IDs prefixed N.",
+      "cli_digest_match": "crlf_checkout_of_lf"
+    },
+    "designated_input_workbench": {
+      "project_id": "b31449a68b6c4e36b604a05b16da6186",
+      "frozen_prediction_path": "outputs/task09-acceptance/workbench-frozen-prediction.json",
+      "prepare": {
+        "seed": 1924577996,
+        "yaw_quarter_turns": 2,
+        "translation_gltf_y_up_m": [
+          0.25,
+          -0.125,
+          -0.5
+        ]
+      },
+      "verified_frozen_lf_sha256": "4c6d4d83ccb67639040505848ae72333ed1b9dbe830d1bdc901413d44537f507",
+      "anonymous_glb_sha256": "68d9889ad242137ea76d81cd9767cb1d577e381e62a4844d7f0464dbe79e8e62",
+      "official_id_format": "Neutral numeric IDs prefixed N.",
+      "independent_score": {
+        "scores": {
+          "exact_labeled_regions": [
+            14,
+            14
+          ],
+          "groups_with_exact_members": [
+            4,
+            4
+          ],
+          "submitted_host_edges_with_evidence": [
+            17,
+            17
+          ],
+          "required_hosts_with_evidence": [
+            4,
+            4
+          ]
+        },
+        "anonymous_sha256": "68d9889ad242137ea76d81cd9767cb1d577e381e62a4844d7f0464dbe79e8e62",
+        "faces": 924,
+        "unclaimed_faces": 0,
+        "multiply_claimed_faces": 0,
+        "reference_regions": 14,
+        "regions": [
+          {
+            "id": "N02",
+            "category": "floor",
+            "source_faces": {
+              "C001": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N03",
+            "category": "wall",
+            "source_faces": {
+              "C004": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N04",
+            "category": "wall",
+            "source_faces": {
+              "C002": 28
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N05",
+            "category": "wall",
+            "source_faces": {
+              "C003": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N09",
+            "category": "door_jamb",
+            "source_faces": {
+              "C006": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N10",
+            "category": "door_jamb",
+            "source_faces": {
+              "C005": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N11",
+            "category": "door_header",
+            "source_faces": {
+              "C007": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N12",
+            "category": "door_leaf",
+            "source_faces": {
+              "C011": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N13",
+            "category": "door_handle",
+            "source_faces": {
+              "C012": 528
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N14",
+            "category": "window_frame",
+            "source_faces": {
+              "C020": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N15",
+            "category": "window_pane",
+            "source_faces": {
+              "C021": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N16",
+            "category": "picture_frame",
+            "source_faces": {
+              "C030": 32
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N17",
+            "category": "picture_panel",
+            "source_faces": {
+              "C031": 12
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          },
+          {
+            "id": "N18",
+            "category": "chair",
+            "source_faces": {
+              "C040": 176
+            },
+            "exact_region": true,
+            "category_matches_owner": true
+          }
+        ],
+        "groups": [
+          {
+            "id": "N01",
+            "category": "room",
+            "assigned_faces": 924,
+            "reference_faces": 924,
+            "exact_members": true
+          },
+          {
+            "id": "N06",
+            "category": "door",
+            "assigned_faces": 576,
+            "reference_faces": 576,
+            "exact_members": true
+          },
+          {
+            "id": "N07",
+            "category": "window",
+            "assigned_faces": 44,
+            "reference_faces": 44,
+            "exact_members": true
+          },
+          {
+            "id": "N08",
+            "category": "picture",
+            "assigned_faces": 44,
+            "reference_faces": 44,
+            "exact_members": true
+          }
+        ],
+        "hosts": [
+          {
+            "id": "N06",
+            "host": "N04",
+            "verified": true,
+            "evidence": [
+              "#496 IFCRELFILLSELEMENT",
+              "#486 IFCRELVOIDSELEMENT"
+            ],
+            "reference_parents": [
+              "Door wall"
+            ]
+          },
+          {
+            "id": "N07",
+            "host": "N05",
+            "verified": true,
+            "evidence": [
+              "#517 IFCRELFILLSELEMENT",
+              "#507 IFCRELVOIDSELEMENT"
+            ],
+            "reference_parents": [
+              "Window wall"
+            ]
+          },
+          {
+            "id": "N08",
+            "host": "N03",
+            "verified": true,
+            "evidence": [
+              "IFCWALL.Name = Picture-frame wall"
+            ],
+            "reference_parents": [
+              "Model C Room",
+              "Picture-frame wall"
+            ]
+          },
+          {
+            "id": "N02",
+            "host": "N01",
+            "verified": true,
+            "evidence": [
+              "#527 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N03",
+            "host": "N01",
+            "verified": true,
+            "evidence": [
+              "#530 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N04",
+            "host": "N01",
+            "verified": true,
+            "evidence": [
+              "#528 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N05",
+            "host": "N01",
+            "verified": true,
+            "evidence": [
+              "#529 IFCRELSPACEBOUNDARY"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          },
+          {
+            "id": "N09",
+            "host": "N06",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N10",
+            "host": "N06",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N11",
+            "host": "N06",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N12",
+            "host": "N06",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N13",
+            "host": "N06",
+            "verified": true,
+            "evidence": [
+              "#252 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Door and frame"
+            ]
+          },
+          {
+            "id": "N14",
+            "host": "N07",
+            "verified": true,
+            "evidence": [
+              "#366 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Window and frame"
+            ]
+          },
+          {
+            "id": "N15",
+            "host": "N07",
+            "verified": true,
+            "evidence": [
+              "#366 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Window and frame"
+            ]
+          },
+          {
+            "id": "N16",
+            "host": "N08",
+            "verified": true,
+            "evidence": [
+              "#425 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Picture frame"
+            ]
+          },
+          {
+            "id": "N17",
+            "host": "N08",
+            "verified": true,
+            "evidence": [
+              "#425 IFCRELAGGREGATES"
+            ],
+            "reference_parents": [
+              "Picture frame"
+            ]
+          },
+          {
+            "id": "N18",
+            "host": "N01",
+            "verified": true,
+            "evidence": [
+              "#411 IFCRELCONTAINEDINSPATIALSTRUCTURE"
+            ],
+            "reference_parents": [
+              "Model C Room"
+            ]
+          }
+        ]
+      },
+      "checkout_bytes_sha256": "4c6d4d83ccb67639040505848ae72333ed1b9dbe830d1bdc901413d44537f507",
+      "cli_digest_match": "exact_bytes",
+      "stored_project_evidence": {
+        "branch": "main",
+        "step": 1,
+        "world_version": 1,
+        "finding_id": "room-geometry",
+        "verified_source_path": "competition/AI-Geometry-Models/anonymous-aj99_24d/scene.glb",
+        "voxel_pitch_m": 0.25,
+        "matching_frozen_groups_and_face_ids": true,
+        "verified_ok_call_ids": {
+          "924": "geometry-measure-projection",
+          "925": "geometry-measure-projection",
+          "931": "geometry-read-cell-surface",
+          "932": "geometry-measure-projection",
+          "933": "geometry-measure-projection",
+          "939": "geometry-read-cell-surface",
+          "940": "geometry-measure-projection",
+          "941": "geometry-measure-projection",
+          "942": "geometry-measure-projection",
+          "948": "geometry-read-cell-surface",
+          "949": "geometry-measure-section",
+          "950": "geometry-measure-section",
+          "951": "geometry-measure-section",
+          "952": "geometry-measure-section",
+          "953": "geometry-measure-projection",
+          "954": "geometry-measure-projection",
+          "960": "geometry-read-cell-surface",
+          "966": "geometry-read-cell-surface",
+          "972": "geometry-read-cell-surface"
+        },
+        "wall_projection_probes": {
+          "window": {
+            "domain_area_m2": 1.268776548789093,
+            "projected_area_m2": 0.0,
+            "uncovered_area_m2": 1.268776548789093,
+            "host": "N05"
+          },
+          "picture": {
+            "domain_area_m2": 0.5959782941339119,
+            "projected_area_m2": 0.5959782941339119,
+            "uncovered_area_m2": 0.0,
+            "host": "N03"
+          },
+          "door": {
+            "domain_area_m2": 1.4636158947601337,
+            "projected_area_m2": 0.0,
+            "uncovered_area_m2": 1.4636158947601337,
+            "host": "N04"
+          }
+        },
+        "floor_margin_m": 0.4699997901916504
+      }
+    }
+  },
+  "frozen_recognition_protocol": "docs/skill工具调用研究草案/09 只凭几何识别房间物体.md",
+  "designated_batch_run": {
+    "project_id": "3d054b67dbff4704ac23d2cd72168f73",
+    "input_path": "competition/AI-Geometry-Models/anonymous-aj99_24d/scene.glb",
+    "verified_sha256": "68d9889ad242137ea76d81cd9767cb1d577e381e62a4844d7f0464dbe79e8e62",
+    "voxel_pitch_m": 0.1,
+    "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854",
+    "call_count": 38,
+    "call_status_counts": {
+      "ok": 38
+    },
+    "saved_finding_count": 0,
+    "assistant_answer_sha256": "83f30b42b1895c63fe3f3a797ac7357a93fbb818c559aefff4b2321cb517cdc1",
+    "outcome": "Partial. The batch final answer reports G01–G10 in prose and leaves attachments unresolved. Two stated cluster roles disagree with independently verified face sets at the reported bounds. No face-by-face submission is available for scoring this run.",
+    "additional_calls_for_section": [
+      558
+    ],
+    "category_confusions_by_bounds": [
+      {
+        "batch_ids": "G02/G03",
+        "batch_description": "door frame and door panel",
+        "reference_bounds_match_tolerance_m": 0.001,
+        "references_at_reported_bounds": [
+          {
+            "id": "N14",
+            "independently_scored_category": "window_frame",
+            "measured_bounds_m": [
+              [
+                1.900001,
+                0.0,
+                1.02
+              ],
+              [
+                3.3,
+                0.24,
+                2.42
+              ]
+            ]
+          },
+          {
+            "id": "N15",
+            "independently_scored_category": "window_pane",
+            "measured_bounds_m": [
+              [
+                1.960001,
+                0.11,
+                1.08
+              ],
+              [
+                3.24,
+                0.13,
+                2.36
+              ]
+            ]
+          }
+        ]
+      },
+      {
+        "batch_ids": "G04/G05",
+        "batch_description": "candidate window frame and pane",
+        "reference_bounds_match_tolerance_m": 0.001,
+        "references_at_reported_bounds": [
+          {
+            "id": "N16",
+            "independently_scored_category": "picture_frame",
+            "measured_bounds_m": [
+              [
+                0.2,
+                1.5,
+                1.32
+              ],
+              [
+                0.28,
+                2.7,
+                2.22
+              ]
+            ]
+          },
+          {
+            "id": "N17",
+            "independently_scored_category": "picture_panel",
+            "measured_bounds_m": [
+              [
+                0.215001,
+                1.58,
+                1.4
+              ],
+              [
+                0.240001,
+                2.62,
+                2.14
+              ]
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

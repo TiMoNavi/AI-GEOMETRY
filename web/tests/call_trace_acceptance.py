@@ -14,12 +14,12 @@ from unittest.mock import patch
 from playwright.async_api import async_playwright, expect
 
 from native_geometry_acceptance import workbench
-from angrid.history import render_views
-from tests.test_mcp import mcp_client
+from angrid.visualization.render import render_views
+from tests.test_mcp import call_operation, mcp_client
 
 
 async def verify(url, chrome):
-    async with async_playwright() as playwright, mcp_client(url) as ai:
+    async with async_playwright() as playwright, mcp_client(url, profile="full") as ai:
         browser = await playwright.chromium.launch(
             executable_path=chrome, headless=True,
             args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"],
@@ -29,6 +29,7 @@ async def verify(url, chrome):
             errors = []
             page.on("pageerror", lambda error: errors.append(str(error)))
             await page.goto(f"{url.rstrip('/')}/project/default/")
+            await page.get_by_role("tab", name="调用记录", exact=True).click()
             position = page.locator(".step-count")
             undo = page.get_by_role("button", name="撤销", exact=True)
             redo = page.get_by_role("button", name="重做", exact=True)
@@ -42,7 +43,7 @@ async def verify(url, chrome):
             await expect(undo).to_be_disabled()
             await expect(redo).to_be_disabled()
             chain = "mcp-geometry-inspection"
-            generated = await ai.call_tool("generate_stack", {
+            generated = await call_operation(ai, "generate_stack", {
                 "size": 1, "base_version": 0, "expected_revision": 0, "call_id": "create-one",
                 "trace_id": chain, "source_message": "生成一个方块并查看边界",
             })
@@ -67,8 +68,8 @@ async def verify(url, chrome):
                     raise TimeoutError("Browser did not observe the running render")
                 return render_views(*args, **kwargs)
 
-            with patch("angrid.history.render_views", render_during_inspection):
-                capture = asyncio.create_task(ai.call_tool("capture_view", {
+            with patch("angrid.visualization.render.render_views", render_during_inspection):
+                capture = asyncio.create_task(call_operation(ai, "capture_view", {
                     "views": ["front"], "width": 64, "height": 64, "trace_id": chain,
                 }))
                 try:
@@ -82,9 +83,9 @@ async def verify(url, chrome):
             await expect(row("capture_view")).to_be_visible()
             await expect(detail.locator('[data-stage="reply"]')).to_be_visible()
 
-            queried = await ai.call_tool("query_entity_bounds", {"entity_id": entity, "trace_id": chain})
+            queried = await call_operation(ai, "query_entity_bounds", {"entity_id": entity, "trace_id": chain})
             assert not queried.isError, queried.content
-            failed = await ai.call_tool("query_entity_bounds", {"entity_id": "missing-entity", "trace_id": chain})
+            failed = await call_operation(ai, "query_entity_bounds", {"entity_id": "missing-entity", "trace_id": chain})
             assert failed.isError, failed.content
             await row("query_entity_bounds", "failed").click()
             await expect(detail).to_contain_text("missing-entity")
@@ -113,19 +114,30 @@ async def verify(url, chrome):
             await expect(position).to_have_text("步骤 1 / 1")
 
             # MCP sees exactly the cursor last moved by the browser.
-            state = (await ai.call_tool("state_read", {})).structuredContent["state"]
+            state = (await call_operation(ai, "state_read", {})).structuredContent["state"]
             assert (state["branch"], state["head"], state["tip"]) == ("main", 1, 1)
             await row("query_entity_bounds").click()
             await detail.get_by_text("结果摘要", exact=True).click()
             await expect(detail.locator("pre").last).to_contain_text(entity)
             await log.get_by_role("button", name="查看同一链路").click()
-            tools = log.locator("button[data-tool] .execution-name")
-            await expect(tools).to_have_text(["generate_stack [非八叉树]", "capture_view",
-                                              "query_entity_bounds", "query_entity_bounds"])
+            tools = log.locator("button[data-tool]")
+
+            async def check_chain(names):
+                await expect(tools).to_have_count(len(names))
+                for index, name in enumerate(names):
+                    await expect(tools.nth(index)).to_have_attribute("data-tool", name)
+
+            await check_chain(["generate_stack", "capture_view", "query_entity_bounds", "query_entity_bounds"])
+            await expect(tools.locator(".execution-name")).to_have_text(
+                ["generate_stack [非八叉树]", "capture_view", "读取实体范围", "读取实体范围"])
             await expect(row("query_entity_bounds", "failed")).to_be_visible()
             await expect(row("history_undo", source="browser")).to_have_count(0)
             await log.get_by_role("button", name="全部调用").click()
 
+            await page.get_by_role("tab", name="工具调用", exact=True).click()
+            resume = page.get_by_role("button", name="返回执行位置进行编辑", exact=True)
+            if await resume.is_visible():
+                await resume.click()
             panel = page.locator("details.native-tools")
             if await panel.get_attribute("open") is None:
                 await panel.locator("summary").click()
@@ -138,16 +150,16 @@ async def verify(url, chrome):
             await expect(position).to_have_text("步骤 2 / 2")
             await row("instantiate_geometry_asset", source="browser").click()
             await log.get_by_role("button", name="查看同一链路").click()
-            await expect(tools).to_have_text(["geometry-create-plate", "instantiate_geometry_asset"])
+            await check_chain(["geometry-create-plate", "instantiate_geometry_asset"])
             await expect(row("geometry-create-plate", source="browser")).to_be_visible()
             await expect(row("instantiate_geometry_asset", source="browser")).to_be_visible()
             await log.get_by_role("button", name="全部调用").click()
-            measured = await ai.call_tool("geometry-measure-projection-distance", {
+            measured = await call_operation(ai, "geometry-measure-projection-distance", {
                 "entity_id": "trace-plate", "gate_segment_m": [[-1, 0], [-1, 1]], "threshold_m": 1,
             })
             assert not measured.isError, measured.content
             await row("geometry-measure-projection-distance").click()
-            await expect(detail.locator(".execution-name")).to_have_text("geometry-measure-projection-distance")
+            await expect(detail.locator(".execution-name")).to_have_text("测量投影距离")
             await expect(detail).to_contain_text("本次计算方式")
             await expect(detail).to_contain_text("直接计算")
 
@@ -159,7 +171,7 @@ async def verify(url, chrome):
                  "plane_normal": [0, 0, 1]}, "section_area_m2", "m²"),
             ]
             for tool, arguments, field, unit in measurements:
-                response = await ai.call_tool(tool, {**arguments, "trace_id": "geometry-measurements"})
+                response = await call_operation(ai, tool, {**arguments, "trace_id": "geometry-measurements"})
                 assert not response.isError, response.content
                 value = response.structuredContent["result"][field]
                 assert value > 0, (field, value)
@@ -167,7 +179,7 @@ async def verify(url, chrome):
                 results = detail.get_by_label("几何结果")
                 await expect(results).to_contain_text(f"{value} {unit}")
                 await expect(results).to_contain_text("几何依据")
-            contact = await ai.call_tool("query_entity_relation", {
+            contact = await call_operation(ai, "query_entity_relation", {
                 "entity_a_id": entity, "entity_b_id": "trace-plate",
                 "query_options": {"source_policy": "source_topology"}, "trace_id": "geometry-measurements",
             })
@@ -179,14 +191,18 @@ async def verify(url, chrome):
             await expect(log.locator("button[data-tool]")).to_have_count(4)
 
             await page.reload()
+            await page.get_by_role("tab", name="调用记录", exact=True).click()
             await expect(position).to_have_text("步骤 2 / 2")
+            await expect(log.locator("button[data-tool]")).to_have_count(4)
+            await log.get_by_role("button", name="全部调用").click()
             await expect(row("history_redo", source="browser")).to_be_visible()
             await page.set_viewport_size({"width": 390, "height": 844})
-            await page.get_by_role("button", name="打开调用记录").click()
+            if not await page.locator(".sidebar.calls.open").is_visible():
+                await page.get_by_role("button", name="打开调用记录").click()
             await row("query_entity_bounds", "failed").click()
             await expect(detail).to_contain_text("missing-entity")
 
-            historic = await ai.call_tool("geometry-measure-volume", {
+            historic = await call_operation(ai, "geometry-measure-volume", {
                 "entity_id": entity, "branch": "main", "step": 1, "trace_id": "historical-volume"})
             assert not historic.isError, historic.content
             calls = await (await page.request.get(url + "/api/calls?trace_id=historical-volume")).json()
@@ -196,7 +212,7 @@ async def verify(url, chrome):
             permalink = await detail.get_by_role("link", name="的链接").get_attribute("href")
             assert permalink.startswith("/project/default/?call="), permalink
             for _ in range(21):
-                await ai.call_tool("state_read", {})
+                await call_operation(ai, "state_read", {})
             latest = await (await page.request.get(url + "/api/calls?limit=20")).json()
             assert int(permalink.split("=")[-1]) not in [call["id"] for call in latest["calls"]]
             for width in (1500, 390):
@@ -205,14 +221,14 @@ async def verify(url, chrome):
                 await expect(detail.get_by_label("几何结果")).to_be_visible()
                 await expect(detail).to_contain_text(f'{historic.structuredContent["result"]["volume_m3"]} m³')
                 await expect(position).to_have_text("步骤 1 / 2")
-            state = (await ai.call_tool("state_read", {})).structuredContent["state"]
+            state = (await call_operation(ai, "state_read", {})).structuredContent["state"]
             assert (state["branch"], state["head"]) == ("main", 2)
-            observed = await ai.call_tool("geometry-observe-cells", {
-                "entity_id": "trace-plate", "part_id": "plate", "levels": 4, "max_nodes": 1024})
+            observed = await call_operation(ai, "geometry-observe-cells", {
+                "entity_id": "trace-plate", "part_id": "plate", "levels": 4, "max_nodes": 1024}, include_diagnostics=True)
             leaf = next(c for c in observed.structuredContent["result"]["cells"] if c["state"] == "boundary")
-            face = await ai.call_tool("geometry-read-cell-surface", {
+            face = await call_operation(ai, "geometry-read-cell-surface", {
                 "entity_id": "trace-plate", "part_id": "plate", "branch": "main", "step": 2,
-                "depth": leaf["depth"], "morton": leaf["morton"], "trace_id": "linked-leaf"})
+                "depth": leaf["depth"], "morton": leaf["morton"], "trace_id": "linked-leaf"}, include_diagnostics=True)
             assert not face.isError, face.content
             leaf_calls = await (await page.request.get(url + "/api/calls?trace_id=linked-leaf")).json()
             await page.goto(f"{url}/project/default/?call={leaf_calls['calls'][0]['id']}")
@@ -228,7 +244,7 @@ async def verify(url, chrome):
             second = (await project.json())["document"]["id"]
             await page.goto(url + permalink.replace("/default/", f"/{second}/"))
             await expect(position).to_have_text("步骤 0 / 0")
-            await expect(log.get_by_role("alert")).to_contain_text("当前工程中找不到调用记录")
+            await expect(log.get_by_role("alert")).to_contain_text("当前工作区的此工程没有调用记录")
             await log.get_by_role("button", name="全部调用").click()
             await expect(log.get_by_text("暂无工具执行记录。")).to_be_visible()
             await expect(log.locator("button[data-tool]")).to_have_count(0)

@@ -5,10 +5,10 @@ import unittest
 
 import trimesh
 
-from angrid.geometry_components import DEFAULT_TRIANGLE_BUDGET, analyze_connected_components
+from angrid.geometry.queries.geometry_components import DEFAULT_TRIANGLE_BUDGET, analyze_connected_components
 from angrid.importers import import_model
-from angrid.importers.gltf import MAX_TRIANGLES, _asset_digest
-from angrid.world import WorldError
+from angrid.geometry.assets.voxel_assets import MAX_TRIANGLES, _asset_digest
+from angrid.core.errors import WorldError
 
 
 ROOT = Path(__file__).resolve().parents[1]

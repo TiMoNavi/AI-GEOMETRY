@@ -2,11 +2,12 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-import angrid.geometry_inspection as geometry_inspection
-from angrid.geometry_inspection import list_geometry_parts, query_entity_bounds
-from angrid.history import Session
-from angrid.voxel_assets import _asset_digest
-from angrid.world import WorldError, load_world, read_json
+import angrid.geometry.queries.geometry_inspection as geometry_inspection
+from angrid.geometry.queries.geometry_inspection import list_geometry_parts, query_entity_bounds
+from angrid.application.session import Session
+from angrid.geometry.assets.voxel_assets import _asset_digest
+from angrid.core.errors import WorldError
+from angrid.core.world import load_world, read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,7 +58,7 @@ class GeometryInspectionTests(unittest.TestCase):
             self.assertIsNotNone(part["occupied_representation_bounds_m"])
             self.assertEqual(part["surface_evidence"]["representation"], "source_triangle_candidates")
 
-        with patch("angrid.geometry_inspection._part_occupied_bounds",
+        with patch("angrid.geometry.queries.geometry_inspection._part_occupied_bounds",
                    wraps=geometry_inspection._part_occupied_bounds) as occupied_bounds:
             first_page = list_geometry_parts(asset, offset=0, limit=1)
             self.assertEqual((first_page["part_count"], first_page["offset"],

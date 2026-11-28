@@ -6,11 +6,11 @@ from unittest.mock import patch
 
 import trimesh
 
-from angrid.geometry_volume import measure_asset_volume
-from angrid.history import Session
-from angrid.importers.gltf import voxelize_glb
-from angrid.importers.refinement import refine_region
-from angrid.world import WorldError
+from angrid.geometry.queries.geometry_volume import measure_asset_volume
+from angrid.application.session import Session
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.editing.refinement import refine_region
+from angrid.core.errors import WorldError
 from tests.test_geometry_relations import world_with_cubes
 
 

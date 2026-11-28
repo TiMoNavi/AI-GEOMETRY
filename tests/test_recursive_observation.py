@@ -1,10 +1,10 @@
 from copy import deepcopy
 from unittest import TestCase
 
-from angrid.adaptive import IndexedAsset
+from angrid.geometry.assets.adaptive import IndexedAsset
 from angrid.importers import import_model
-from angrid.recursive_observation import observe_cells
-from angrid.world import WorldError
+from angrid.geometry.queries.recursive_observation import observe_cells
+from angrid.core.errors import WorldError
 
 
 def fixture(default="empty"):

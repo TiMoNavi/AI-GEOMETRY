@@ -8,9 +8,9 @@ from unittest import TestCase
 import numpy as np
 import trimesh
 
-from angrid.glb_pose import export_posed_glb
-from angrid.importers.gltf import _Y_UP_TO_Z_UP
-from angrid.world import WorldError
+from angrid.geometry.io.glb_pose import export_posed_glb
+from angrid.geometry.assets.source_mesh import GLTF_Y_UP_TO_Z_UP
+from angrid.core.errors import WorldError
 
 
 def model():
@@ -49,8 +49,8 @@ class GlbPoseTests(TestCase):
             expected[:3, 3] += [2, -3, 4]
             np.testing.assert_allclose(receipt["transform_m"], expected, atol=1e-14)
             for node in ("second", "child", "fixed"):
-                initial = _Y_UP_TO_Z_UP @ before.graph[node][0]
-                placed = _Y_UP_TO_Z_UP @ after.graph[node][0]
+                initial = GLTF_Y_UP_TO_Z_UP @ before.graph[node][0]
+                placed = GLTF_Y_UP_TO_Z_UP @ after.graph[node][0]
                 np.testing.assert_allclose(placed, initial if node == "fixed" else expected @ initial, atol=1e-14)
 
     def test_reject_child_selection_and_wrong_source_digest(self):

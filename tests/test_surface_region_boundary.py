@@ -3,8 +3,8 @@ import unittest
 import numpy as np
 import trimesh
 
-from angrid.surface_region_boundary import inspect_surface_region_boundary
-from angrid.world import WorldError
+from angrid.geometry.queries.surface_region_boundary import inspect_surface_region_boundary
+from angrid.core.errors import WorldError
 
 
 class SurfaceRegionBoundaryTests(unittest.TestCase):

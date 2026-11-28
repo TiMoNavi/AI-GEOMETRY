@@ -1,3 +1,4 @@
+from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -6,10 +7,27 @@ import unittest
 import numpy as np
 import trimesh
 
-from experiments.anonymous_scene import PART, prepare
+from experiments.contest.anonymous_scene import PART, prepare
+from experiments.contest.verify_room_predictions import check_prediction_digest
 
 
 class AnonymousSceneTest(unittest.TestCase):
+    def test_frozen_prediction_digest_tracks_exact_and_crlf_checkouts(self):
+        lf = b'{\n  "id": "N04"\n}\n'
+        crlf = lf.replace(b"\n", b"\r\n")
+        for raw in (lf, crlf):
+            digest = sha256(raw).hexdigest()
+            self.assertEqual(check_prediction_digest(raw, digest),
+                             {"prediction_sha256": digest, "checkout_sha256": digest, "digest_match": "exact_bytes"})
+        digest = sha256(lf).hexdigest()
+        self.assertEqual(check_prediction_digest(crlf, digest),
+                         {"prediction_sha256": digest, "checkout_sha256": sha256(crlf).hexdigest(),
+                          "digest_match": "crlf_checkout_of_lf"})
+        for changed in (crlf.replace(b"N04", b"N05"), crlf.replace(b"\r\n", b"\n", 1),
+                        crlf.replace(b"\r\n", b"\r", 1), crlf + b" ", crlf[:-2]):
+            with self.subTest(changed=changed), self.assertRaisesRegex(ValueError, "digest"):
+                check_prediction_digest(changed, digest)
+
     def test_face_provenance_survives_baking_and_shuffling_without_leaking_metadata(self):
         source = trimesh.Scene()
         for index, marker in enumerate(["hidden_a", "hidden_b"]):

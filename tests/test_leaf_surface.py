@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 import trimesh
 
-from angrid.history import Session
-from angrid.importers.gltf import _asset_digest, validate_voxel_asset
-from angrid.importers.leaf_surface import read_leaf_surface_patches
-from angrid.world import WorldError
+from angrid.application.session import Session
+from angrid.geometry.assets.voxel_assets import _asset_digest, validate_voxel_asset
+from angrid.geometry.queries.leaf_surface import read_leaf_surface_patches
+from angrid.core.errors import WorldError
 
 
 IDENTITY = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]

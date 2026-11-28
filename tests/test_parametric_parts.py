@@ -9,10 +9,10 @@ import unittest
 import numpy as np
 import trimesh
 
-from angrid.documents import Documents, EMPTY_WORLD
-from angrid.history import Session
+from angrid.application.documents import Documents, EMPTY_WORLD
+from angrid.application.session import Session
 from angrid.importers.gltf import MODEL_ROOT
-from angrid.world import read_json
+from angrid.core.world import read_json
 
 
 class ParametricPartTests(unittest.TestCase):

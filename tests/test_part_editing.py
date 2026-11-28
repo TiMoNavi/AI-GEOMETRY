@@ -5,13 +5,13 @@ import numpy as np
 import trimesh
 
 from angrid.generators.chair import generate_chair
-from angrid.importers.gltf import voxelize_glb
-from angrid.importers.refinement import refine_boundary_leaf
-from angrid.native_geometry import chair_to_voxel_asset
-from angrid.part_editing import edit_part
-from angrid.source_mesh import load_source_part_mesh
-from angrid.voxel_assets import _asset_digest, validate_voxel_asset
-from angrid.world import WorldError
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.editing.refinement import refine_boundary_leaf
+from angrid.geometry.assets.native_geometry import chair_to_voxel_asset
+from angrid.geometry.editing.part_editing import edit_part
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.geometry.assets.voxel_assets import _asset_digest, validate_voxel_asset
+from angrid.core.errors import WorldError
 
 
 def refine_one_face(asset, blob, name):

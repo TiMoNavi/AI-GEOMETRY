@@ -7,10 +7,10 @@ from unittest.mock import patch
 
 import trimesh
 
-from angrid.geometry_area import measure_source_surface_area
-from angrid.history import Session
+from angrid.geometry.queries.geometry_area import measure_source_surface_area
+from angrid.application.session import Session
 from angrid.importers.gltf import MODEL_ROOT
-from angrid.world import read_json
+from angrid.core.world import read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -86,11 +86,14 @@ class GeometrySurfaceAreaToolTests(unittest.TestCase):
             barrier.wait(timeout=10)
             return self.measure(part_id)["result"]
 
-        with patch("angrid.history.measure_source_surface_area", wraps=measure_source_surface_area) as work:
+        with patch("angrid.application.session.measure_source_surface_area", wraps=measure_source_surface_area) as work:
             with ThreadPoolExecutor(max_workers=4) as pool:
                 futures = [pool.submit(concurrent_read) for _ in range(4)]
                 results = [f.result(timeout=10) for f in futures]
             self.assertEqual(work.call_count, 1)
+            observations = [result.pop("geometry_reads") for result in results]
+            self.assertEqual(sum(item["surface_area_cache_hit"] for item in observations), 3)
+            self.assertEqual(sum(result.pop("source_triangle_reads") for result in results), 12)
             self.assertTrue(all(result == results[0] for result in results))
             results[0]["surface_area_m2"] = -1
             results[0]["translation_m"][0] = -100
@@ -100,7 +103,10 @@ class GeometrySurfaceAreaToolTests(unittest.TestCase):
             }, expected_revision=self.session.revision)
             self.assertEqual(rotated["status"], "ok", rotated)
             with patch.object(self.session._store, "surface_bytes", side_effect=AssertionError):
-                self.assertEqual(self.measure(part_id)["result"], results[1])
+                repeated = self.measure(part_id)["result"]
+                self.assertTrue(repeated.pop("geometry_reads")["surface_area_cache_hit"])
+                self.assertEqual(repeated.pop("source_triangle_reads"), 0)
+                self.assertEqual(repeated, results[1])
                 rotated_area = self.measure(part_id, step=2)["result"]
             self.assertEqual(rotated_area["surface_area_m2"], 24)
             self.assertEqual(rotated_area["translation_m"], [2, 3, 5])
@@ -115,14 +121,17 @@ class GeometrySurfaceAreaToolTests(unittest.TestCase):
         plate = write("geometry-create-plate", {"width_m": .125, "depth_m": .125, "thickness_m": .015625})
         write("instantiate_geometry_asset", {"base_version": 0, "asset_ref": plate["asset_ref"],
                                             "entity_id": "measured", "translation_m": [0, 0, 0]})
-        with patch("angrid.history.measure_source_surface_area", wraps=measure_source_surface_area) as work:
+        with patch("angrid.application.session.measure_source_surface_area", wraps=measure_source_surface_area) as work:
             before = self.measure("plate")["result"]
             write("geometry-edit-plate-hole", {"base_version": 1, "entity_id": "measured", "width_m": .0625})
             after = self.measure("plate", step=2)["result"]
             self.assertNotEqual(before["asset_ref"], after["asset_ref"])
             self.assertAlmostEqual(after["surface_area_m2"],
                                    before["surface_area_m2"] - 2 * .0625 ** 2 + 4 * .0625 * .015625)
-            self.assertEqual(self.measure("plate")["result"], before)
+            cached = self.measure("plate")["result"]
+            self.assertTrue(cached.pop("geometry_reads")["surface_area_cache_hit"])
+            self.assertFalse(before.pop("geometry_reads")["surface_area_cache_hit"])
+            self.assertEqual(cached, before)
             self.assertEqual(work.call_count, 2)
 
     def test_open_source_surface_area_is_measurable(self):

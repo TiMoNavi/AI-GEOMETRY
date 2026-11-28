@@ -9,11 +9,11 @@ import unittest
 import numpy as np
 import trimesh
 
-from angrid.history import Session
-from angrid.importers.gltf import voxelize_glb
-from angrid.planar_patch import inspect_planar_patch, offset_planar_patch
-from angrid.source_mesh import load_source_part_mesh
-from angrid.world import read_json
+from angrid.application.session import Session
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.editing.planar_patch import inspect_planar_patch, offset_planar_patch
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.core.world import read_json
 
 
 EMPTY = Path(__file__).resolve().parents[1] / "examples/m1/empty.json"
@@ -84,6 +84,13 @@ class PlanarPatchTests(unittest.TestCase):
             edited = call("geometry-offset-planar-patch", **args, base_version=2, offset_m=.03125)
             after_ref = edited["step"]["geometry_edit"]["after_ref"]
             self.assertNotEqual(after_ref, asset["asset_ref"])
+            edited_top = call("geometry-inspect-planar-patch", **target, seed_face_id=seed)
+            fixed_top = call("geometry-inspect-planar-patch", entity_id="two", part_id="plate", seed_face_id=seed)
+            comparison = call("geometry-measure-constraint", first=edited_top["datum"], first_entity_id="one",
+                              second=fixed_top["datum"], second_entity_id="two", relation="coplanar",
+                              branch=edited_top["branch"], step=edited_top["step"])
+            self.assertEqual(comparison["distance_residual_m"], .03125)
+            self.assertEqual(comparison["angle_residual_deg"], 0)
             self.assertEqual(invoke("geometry-offset-planar-patch", **args, base_version=3, offset_m=.03125)["status"],
                              "failed")
             self.assertEqual(session.world["version"], 3)

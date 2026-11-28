@@ -3,9 +3,9 @@ import unittest
 
 import trimesh
 
-from angrid.history import Session
-from angrid.geometry_sections import measure_triangle_mesh_section
-from angrid.importers.gltf import _asset_digest, validate_voxel_asset
+from angrid.application.session import Session
+from angrid.geometry.queries.geometry_sections import measure_triangle_mesh_section
+from angrid.geometry.assets.voxel_assets import _asset_digest, validate_voxel_asset
 from tests.test_geometry_point import import_mesh
 from tests.test_geometry_relations import world_with_cubes
 

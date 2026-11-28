@@ -1,8 +1,8 @@
 import json
 import unittest
 
-from angrid.dependencies import ParameterDependencyGraph
-from angrid.world import WorldError
+from angrid.geometry.assets.dependencies import ParameterDependencyGraph
+from angrid.core.errors import WorldError
 
 
 def room_graph():

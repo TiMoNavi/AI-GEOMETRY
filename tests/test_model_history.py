@@ -3,8 +3,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from angrid.history import Session, replay
-from angrid.world import WorldError, read_json
+from angrid.application.session import Session
+from angrid.persistence.records import replay
+from angrid.core.errors import WorldError
+from angrid.core.world import read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]

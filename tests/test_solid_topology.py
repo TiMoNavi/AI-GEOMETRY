@@ -3,7 +3,7 @@ import unittest
 
 import trimesh
 
-from angrid.solid_topology import SolidTopology
+from angrid.geometry.topology.solid_topology import SolidTopology
 
 
 class SolidTopologyTests(unittest.TestCase):

@@ -1,0 +1,166 @@
+"""Check which geometry reaches a real stdio client connected to the workbench."""
+
+import asyncio
+from importlib.util import find_spec
+import json
+from threading import Thread
+import unittest
+from unittest.mock import patch
+
+from angrid.protocol.tool_profiles import INDEXED_SURFACE_TOOLS
+from angrid.protocol.tools import AGENT_DIAGNOSTIC_TOOLS
+from angrid.transport.server import create_server
+from tests.test_mcp import call_operation, describe_operation, mcp_client
+
+
+@unittest.skipUnless(find_spec("mcp"), "install the optional MCP SDK to exercise stdio")
+class VoxelEvidenceTests(unittest.TestCase):
+    def test_import_registration_and_cell_bounds_without_source_geometry(self):
+        with create_server() as server:
+            thread = Thread(target=server.serve_forever, kwargs={"poll_interval": .01})
+            thread.start()
+            try:
+                asyncio.run(self.check_profiles(server))
+            finally:
+                server.shutdown()
+                thread.join()
+
+    async def check_profiles(self, server):
+        url = f"http://127.0.0.1:{server.server_port}"
+
+        async def invoke(client, name, args, *, diagnostic=False):
+            reply = await call_operation(client, name, args, include_diagnostics=diagnostic)
+            self.assertFalse(reply.isError, reply.content)
+            self.assertEqual(json.loads(reply.content[0].text), reply.structuredContent)
+            return reply.structuredContent
+
+        async with mcp_client(url) as voxel, mcp_client(url, profile="full") as full:
+            state = (await invoke(voxel, "history_read", {"limit": 0}))["state"]
+            imported = await invoke(voxel, "import_model", {
+                "source_path": "GLTF/AI_Geometry_Input.glb", "part_ids": ["A002"],
+                "voxel_size_m": .5, "expected_revision": state["revision"],
+            })
+            asset = imported["result"]
+            ref = asset["asset_ref"]
+            self.assertEqual(len(asset["source"]["source_to_asset"]), 16)
+            self.assertNotIn("bounds_m", asset)
+            self.assertNotIn("bounds_m", asset["parts"][0])
+            state = (await invoke(voxel, "instantiate_geometry_asset", {
+                "asset_ref": ref, "entity_id": "probe", "translation_m": [1, 2, 3],
+                "base_version": imported["state"]["world_version"], "expected_revision": imported["state"]["revision"],
+            }))["state"]
+
+            raw = (await invoke(full, "list_geometry_parts", {"asset_ref": ref}))["result"]["parts"][0]
+            occupied = raw["occupied_representation_bounds_m"]
+            self.assertNotEqual(occupied, raw["source_geometry_bounds_m"])
+            part = (await invoke(voxel, "list_geometry_parts", {"asset_ref": ref}))["result"]["parts"][0]
+            self.assertNotIn("source_geometry_bounds_m", part)
+            self.assertEqual(part["occupied_representation_bounds_m"], occupied)
+            self.assertNotIn("surface_evidence", part)
+
+            snapshot = (await invoke(voxel, "state_read", {}))["result"]
+            self.assertEqual(snapshot["world"]["entities"][-1]["translation_m"], [1, 2, 3])
+            manifest = snapshot["geometry_assets"][ref]
+            self.assertEqual(manifest["voxel_bounds_m"], occupied)
+            self.assertEqual(manifest["source"]["source_to_asset"], asset["source"]["source_to_asset"])
+            self.assertNotIn("bounds_m", manifest)
+            self.assertNotIn("nodes", manifest["parts"][0]["octree"])
+            self.assertNotIn("surface_refs", json.dumps(snapshot))
+            full_manifest = (await invoke(full, "state_read", {}))["result"]["geometry_assets"][ref]
+            self.assertEqual(full_manifest["parts"][0]["bounds_m"], raw["source_geometry_bounds_m"])
+
+            address = {"entity_id": "probe", "part_id": "A002"}
+            for operation in INDEXED_SURFACE_TOOLS:
+                definition = await describe_operation(voxel, operation, include_diagnostics=operation in AGENT_DIAGNOSTIC_TOOLS)
+                self.assertEqual(definition.inputSchema["properties"]["surface_policy"]["enum"], ["indexed_only"])
+            bounds = raw["source_geometry_bounds_m"]
+            center = [(low + high) / 2 for low, high in zip(bounds["min"], bounds["max"])]
+            section_args = {**address, "coordinate_space": "asset_local", "plane_point_m": center,
+                            "plane_normal": [0, 0, 1]}
+            with patch.object(server.session._store, "surface_bytes", side_effect=AssertionError("cold source read")):
+                section = (await invoke(voxel, "geometry-measure-section", section_args))["result"]
+                self.assertAlmostEqual(section["section_area_m2"], 6.25)
+                self.assertEqual(section["geometry_reads"]["source_scene_decodes"], 0)
+                self.assertEqual(section["geometry_reads"]["indexed_surface_face_reads"], section["candidate_triangle_count"])
+                limited = (await invoke(voxel, "geometry-measure-section", {**section_args, "triangle_budget": 1}))["result"]
+                self.assertIsNone(limited["section_area_m2"])
+                self.assertEqual(limited["stop_reason"], "triangle_budget_reached")
+                self.assertEqual(limited["geometry_reads"]["indexed_surface_face_reads"], 1)
+                denied = await call_operation(voxel, "geometry-measure-section", {**section_args, "surface_policy": "source_mesh"})
+                self.assertTrue(denied.isError)
+            observe = (await invoke(voxel, "geometry-observe-cells", address, diagnostic=True))["result"]
+            self.assertNotIn("part_bounds_m", observe)
+            self.assertIn("bounds_m", observe["cells"][0])
+            region = (await invoke(voxel, "resolve_region", {"entity_id": "probe"}, diagnostic=True))["result"]
+            self.assertEqual(region["local_bounds_m"], occupied)
+            self.assertEqual(region["bounds_basis"], "occupied_asset_envelope")
+            focused = await invoke(voxel, "set_region_focus", {
+                **address, "branch": state["branch"], "step": state["head"], "expected_revision": state["revision"],
+            })
+            self.assertEqual(focused["state"]["region_focus"]["bounds_basis"], "octree_cell_extent")
+            self.assertEqual(focused["result"]["focus"], focused["state"]["region_focus"])
+            self.assertNotIn("surface_refs", json.dumps(focused))
+
+            measured = (await invoke(voxel, "geometry-measure-cells", {"selection": address}))["result"]
+            self.assertEqual(measured["geometry_reads"]["source_blob_reads"], 0)
+            self.assertIn("support_intervals_m", measured)
+            history = await describe_operation(voxel, "history_read")
+            self.assertNotIn("include_record", history.inputSchema["properties"])
+            with patch.object(server.session._store, "get_geometry_blob",
+                              side_effect=AssertionError("source archive reached backend")) as fetch_blob:
+                denied = await call_operation(voxel, "history_read", {"include_record": True})
+                self.assertTrue(denied.isError)
+                fetch_blob.assert_not_called()
+            archived = await invoke(full, "history_read", {"include_record": True})
+            self.assertTrue(archived["result"]["record"]["geometry_blobs"])
+
+            plate = await invoke(voxel, "geometry-create-plate", {
+                "thickness_m": .0625, "expected_revision": focused["state"]["revision"],
+            })
+            self.assertNotIn("recipe", plate["result"])
+            self.assertNotIn("bounds_m", plate["result"])
+            batch = await invoke(voxel, "model-instantiate-geometry-assets", {
+                "base_version": plate["state"]["world_version"], "expected_revision": plate["state"]["revision"],
+                "instances": [{"asset_ref": plate["result"]["asset_ref"], "entity_id": f"native-{i}",
+                               "translation_m": [i, 0, 0]} for i in range(3)],
+            })
+            self.assertEqual(batch["result"]["step"]["change_count"], 3)
+            self.assertNotIn("changes", batch["result"]["step"])
+            state = batch["state"]
+            batch_history = await invoke(voxel, "history_read", {"step": state["head"]})
+            self.assertEqual(len(batch_history["result"]["step"]["changes"]), 3)
+
+            edited = await invoke(full, "geometry-edit-plate-hole", {
+                "entity_id": "native-1", "width_m": .03125,
+                "base_version": state["world_version"], "expected_revision": state["revision"],
+            })
+            self.assertIn("hole_bounds_m", edited["result"]["step"]["geometry_edit"])
+            head = edited["state"]["head"]
+            historical = (await invoke(voxel, "history_read", {"step": head, "include_record": False}))["result"]
+            changed = (await invoke(voxel, "state_read", {"step": head}))["result"]
+            for step in (historical["step"], changed["entry"]):
+                self.assertNotIn("geometry_edit", step)
+                self.assertNotIn("args", step)
+                self.assertEqual(step["tool"], "geometry-edit-plate-hole")
+                self.assertEqual(step["change_count"], 1)
+            native = next(entity for entity in changed["world"]["entities"] if entity["id"] == "native-1")
+            self.assertEqual(native["translation_m"], [1, 0, 0])
+            native_manifest = changed["geometry_assets"][native["geometry_ref"]]
+            self.assertNotIn("recipe", native_manifest)
+            self.assertNotIn("native_geometry", native_manifest["parts"][0])
+            self.assertNotIn("bounds_m", native_manifest["parts"][0])
+
+            anchor = (await invoke(voxel, "geometry-locate-cell-anchor", {
+                "axes": {axis: {"selection": {"entity_id": "native-0", "part_id": "plate"}, "side": "center"}
+                         for axis in "xyz"},
+                "tolerance_m": .1,
+            }))["result"]
+            self.assertEqual(anchor["status"], "within_tolerance")
+            self.assertEqual(anchor["geometry_reads"]["source_mesh_faces_loaded"], 0)
+            rotated = (await invoke(voxel, "geometry-rotate", {
+                "ids": ["native-0"], "axis": "z", "angle_deg": 90, "pivot_m": anchor["point_world_m"],
+                "pivot_evidence": anchor["pivot_evidence"], "base_version": edited["state"]["world_version"],
+                "expected_revision": edited["state"]["revision"],
+            }))["result"]
+            self.assertEqual(rotated["step"]["geometry_edit"]["cell_pivot"]["pivot_evidence"], anchor["pivot_evidence"])
+            self.assertEqual(rotated["geometry_reads"]["source_blob_reads"], 0)

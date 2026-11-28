@@ -5,6 +5,7 @@ import base64
 from contextlib import asynccontextmanager
 from importlib.util import find_spec
 import json
+import os
 from pathlib import Path
 import struct
 import subprocess
@@ -12,12 +13,13 @@ import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
+from unittest.mock import patch
 from urllib.request import Request, urlopen
 
-from angrid.history import replay
-from angrid.mcp import tool_endpoint
-from angrid.server import create_server
-from angrid.world import read_json
+from angrid.persistence.records import replay
+from angrid.transport.mcp import tool_endpoint
+from angrid.transport.server import create_server
+from angrid.core.world import read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,25 +27,31 @@ EXAMPLES = ROOT / "examples" / "m1"
 
 
 @asynccontextmanager
-async def mcp_client(url, document=None):
+async def mcp_client(url, document=None, env=None, *, profile=None):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
-    args = ["-m", "angrid.mcp", "--url", url]
+    args = ["-m", "angrid.transport.mcp", "--url", url]
     if document is not None:
         args.extend(["--document", document])
-    params = StdioServerParameters(command=sys.executable, args=args, cwd=ROOT)
+    if profile is not None:
+        args.extend(["--tool-profile", profile])
+    params = StdioServerParameters(command=sys.executable, args=args, cwd=ROOT, env=env)
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         await client.initialize()
         yield client
 
 
-async def call_operation(client, name, arguments):
-    return await client.call_tool("call_tool", {"name": name, "arguments": arguments})
+async def call_operation(client, name, arguments, *, include_diagnostics=False):
+    return await client.call_tool("call_tool", {
+        "name": name, "arguments": arguments, "include_diagnostics": include_diagnostics,
+    })
 
 
-async def describe_operation(client, name):
-    reply = await client.call_tool("describe_tool", {"name": name})
+async def describe_operation(client, name, *, include_diagnostics=False):
+    reply = await client.call_tool("describe_tool", {
+        "name": name, "include_diagnostics": include_diagnostics,
+    })
     if reply.isError:
         raise AssertionError(reply.content)
     from mcp.types import Tool
@@ -59,6 +67,17 @@ def call_http(url, tool, args, **envelope):
 
 @unittest.skipUnless(find_spec("mcp"), "install the optional MCP SDK to exercise stdio")
 class MCPAcceptance(unittest.TestCase):
+    def assert_same_measured_query(self, mcp_reply, http_reply):
+        # Separate executions share a node and measurement cache; their I/O may differ.
+        def geometric_reply(reply):
+            result = dict(reply["result"])
+            reads = result.pop("geometry_reads")
+            triangles = result.pop("source_triangle_reads")
+            self.assertEqual(triangles, reads["source_mesh_faces_loaded"])
+            self.assertLessEqual(reads["indexed_node_db_reads"], reads["indexed_node_lookups"])
+            return {**reply, "result": result}
+        self.assertEqual(geometric_reply(mcp_reply), geometric_reply(http_reply))
+
     def start_server(self, record=None):
         server = create_server(record)
         thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
@@ -71,9 +90,183 @@ class MCPAcceptance(unittest.TestCase):
     def test_stdio_and_http_share_one_session(self):
         asyncio.run(self.exercise(self.start_server()))
 
+    def test_stdio_discovers_and_runs_public_cell_evidence_tools(self):
+        async def exercise(url):
+            async with mcp_client(url) as client:
+                async def invoke(name, **arguments):
+                    reply = await call_operation(client, name, arguments)
+                    self.assertFalse(reply.isError, reply.content)
+                    return reply.structuredContent
+
+                state = (await invoke("history_read", limit=0))["state"]
+                imported = await invoke("import_model", source_path="GLTF/AI_Geometry_Input.glb",
+                                        part_ids=["A002"], voxel_size_m=.5, expected_revision=state["revision"])
+                asset = imported["result"]["asset_ref"]
+                state = (await invoke("instantiate_geometry_asset", base_version=imported["state"]["world_version"],
+                                      expected_revision=imported["state"]["revision"], entity_id="cube",
+                                      asset_ref=asset, translation_m=[0, 0, 0]))["state"]
+                selection = {"entity_id": "cube", "part_id": "A002", "asset_ref": asset}
+                measured = (await invoke("geometry-measure-cells", selection=selection, max_nodes=65536))["result"]
+                self.assertTrue(measured["traversal"]["complete"])
+                self.assertEqual(measured["geometry_reads"]["source_blob_reads"], 0)
+                queries = {
+                    "geometry-check-cell-passage": {"selection": selection, "axis": "z",
+                                                    "region": {"depth": 0, "morton": 0}},
+                    "geometry-track-cell-layers": {"selection": selection, "axis": "z", "positions_m": [.5, 1.5]},
+                    "geometry-compare-cell-material": {"left": selection, "right": selection},
+                    "geometry-fit-cell-datum": {"selection": selection, "kind": "point"},
+                    "geometry-measure-cell-datum-angle": {"left": selection, "right": selection},
+                }
+                for name, args in queries.items():
+                    with self.subTest(operation=name):
+                        described = await describe_operation(client, name)
+                        self.assertTrue(described.annotations.readOnlyHint)
+                        reply = await invoke(name, **args)
+                        self.assertEqual(reply["state"]["revision"], state["revision"])
+                        result = reply["result"]
+                        self.assertEqual(result["source_triangle_reads"], 0)
+                        self.assertEqual(result["geometry_reads"]["source_blob_reads"], 0)
+                        self.assertGreater(result["geometry_reads"]["indexed_node_lookups"], 0)
+                        self.assertEqual(result["world_version"], state["world_version"])
+                        self.assertIn("status", result)
+                desc = await describe_operation(client, "model-export-geometry")
+                surface = desc.inputSchema["properties"]["surface"]
+                self.assertEqual(surface["enum"], ["voxel", "indexed"])
+                self.assertEqual(surface["default"], "voxel")
+                for mode in ("auto", "exact", "source"):
+                    rejected = await call_operation(client, "model-export-geometry",
+                                                    {"entity_ids": ["cube"], "surface": mode},
+                                                    include_diagnostics=True)
+                    self.assertTrue(rejected.isError)
+                exported = await invoke("model-export-geometry", entity_ids=["cube"])
+                self.assertEqual(exported["result"]["surface"], "voxel")
+                with urlopen(f"{url}/api/calls?order=asc", timeout=5) as response:
+                    exports = [r for r in json.load(response)["calls"] if r["tool"] == "model-export-geometry"]
+                self.assertEqual([r["args"]["surface"] for r in exports], ["voxel"])
+
+        asyncio.run(exercise(self.start_server()))
+
+    def test_default_profile_discovers_voxel_operations_and_blocks_legacy_calls(self):
+        voxel_operations = (
+            "geometry-select-cells", "geometry-group-cells", "geometry-combine-cells", "geometry-measure-cells",
+            "geometry-align-cells", "geometry-measure-cell-clearance", "geometry-extrude-cells",
+            "geometry-find-cell-sections", "geometry-compare-cell-footprints", "geometry-clip-cells",
+            "geometry-measure-cell-footprint-distance", "geometry-check-cell-passage", "geometry-track-cell-layers",
+            "geometry-compare-cell-material", "geometry-fit-cell-datum", "geometry-measure-cell-datum-angle",
+            "motion-check-cell-rotation", "motion-check-cell-translation", "geometry-match-cell-features",
+        )
+        url = self.start_server()
+        legacy = "query_entity_relation"
+        arguments = {"entity_a_id": "cube-0-0-0", "entity_b_id": "cube-1-0-0"}
+
+        async def exercise():
+            async with mcp_client(url) as client:
+                for name in voxel_operations:
+                    with self.subTest(operation=name):
+                        search = await client.call_tool("search_tools", {"query": name, "limit": 1})
+                        self.assertFalse(search.isError, search.content)
+                        self.assertEqual([r["name"] for r in search.structuredContent["tools"]], [name])
+                        self.assertEqual((await describe_operation(client, name)).name, name)
+                for diagnostics in (False, True):
+                    options = {"include_diagnostics": diagnostics}
+                    search = await client.call_tool("search_tools", {"query": legacy, **options})
+                    self.assertFalse(search.isError, search.content)
+                    self.assertEqual(search.structuredContent["tools"], [])
+                    descriptor = await client.call_tool("describe_tool", {"name": legacy, **options})
+                    self.assertTrue(descriptor.isError)
+                    rejected = await call_operation(client, legacy, arguments, include_diagnostics=diagnostics)
+                    self.assertTrue(rejected.isError)
+                with urlopen(f"{url}/api/calls?order=asc", timeout=5) as response:
+                    self.assertEqual(json.load(response)["calls"], [])
+            async with mcp_client(url, profile="full") as full:
+                descriptor = await describe_operation(full, legacy)
+                self.assertEqual(descriptor.name, legacy)
+                actual = await call_operation(full, legacy, arguments)
+                self.assertFalse(actual.isError, actual.content)
+                self.assertEqual(actual.structuredContent["result"]["relation"], "contact")
+            with urlopen(f"{url}/api/calls?order=asc", timeout=5) as response:
+                self.assertEqual([r["tool"] for r in json.load(response)["calls"]], [legacy])
+
+        asyncio.run(exercise())
+
+    def test_agent_turn_trace_id_reaches_tool_call_log(self):
+        url = self.start_server()
+
+        async def exercise():
+            with patch.dict("os.environ", {"ANGRID_TRACE_ID": "agent-turn-test"}):
+                async with mcp_client(url, env=os.environ.copy()) as client:
+                    reply = await call_operation(client, "history_read", {
+                        "limit": 0, "trace_id": "agent-provided-task-id"})
+                    self.assertFalse(reply.isError, reply.content)
+            request = Request(f"{url}/api/calls?trace_id=agent-turn-test&order=asc")
+            with urlopen(request, timeout=5) as response:
+                calls = json.load(response)["calls"]
+            self.assertEqual([call["tool"] for call in calls], ["history_read"])
+            manual = Request(f"{url}/api/calls?trace_id=agent-provided-task-id&order=asc")
+            with urlopen(manual, timeout=5) as response:
+                self.assertEqual(json.load(response)["calls"], [])
+
+        asyncio.run(exercise())
+
+    def test_voxel_profile_uses_remote_availability_and_diagnostic_visibility_for_direct_calls(self):
+        from angrid.protocol.tools import tool_definitions
+
+        url = self.start_server()
+        listed = {d["name"]: d for d in tool_definitions()}
+        # The running editor advertises a formerly ordinary read as diagnostic and omits a known operation.
+        diagnostic = {**listed["state_read"], "agent_visibility": "diagnostic"}
+        legacy_sweep = listed["motion-check-rotation"]
+        legacy_sweep["inputSchema"]["properties"].pop("surface_policy")
+        fake_catalog = [diagnostic, listed["history_read"], legacy_sweep]
+
+        async def exercise():
+            async with mcp_client(url) as client:
+                for name in ("geometry-select-cells", "state_read", "motion-check-rotation"):
+                    search = await client.call_tool("search_tools", {"query": name})
+                    self.assertEqual(search.structuredContent["tools"], [])
+                    for op, extra in (("describe_tool", {}), ("call_tool", {"arguments": {}})):
+                        result = await client.call_tool(op, {"name": name, **extra})
+                        self.assertTrue(result.isError)
+                missing = await call_operation(client, "geometry-select-cells", {}, include_diagnostics=True)
+                self.assertTrue(missing.isError)
+                state = await call_operation(client, "state_read", {}, include_diagnostics=True)
+                self.assertFalse(state.isError, state.content)
+                history = await call_operation(client, "history_read", {"limit": 0})
+                self.assertFalse(history.isError, history.content)
+            with urlopen(f"{url}/api/calls?order=asc", timeout=5) as response:
+                self.assertEqual([row["tool"] for row in json.load(response)["calls"]], ["state_read", "history_read"])
+
+        with patch("angrid.transport.server.tool_definitions", return_value=fake_catalog) as catalog:
+            asyncio.run(exercise())
+            self.assertEqual(catalog.call_count, 1)
+
+    def test_budgeted_cell_queries_declare_disjoint_start_and_resume_schemas(self):
+        from angrid.protocol.tools import tool_definitions
+
+        definitions = {item["name"]: item for item in tool_definitions()}
+        start_fields = {
+            "geometry-bound-cell-volume": {"selection", "tolerance_m3"},
+            "geometry-measure-cell-clearance": {"moving", "fixed"},
+            "motion-check-cell-rotation": {"moving", "obstacles", "axis", "pivot_m", "angle_range_deg"},
+        }
+        for name, required in start_fields.items():
+            with self.subTest(name=name):
+                branches = definitions[name]["inputSchema"]["oneOf"]
+                self.assertEqual(len(branches), 2)
+                start, resume = branches
+                self.assertTrue(required <= set(start["required"]))
+                self.assertEqual(start["not"], {"required": ["continuation_ref"]})
+                self.assertEqual(resume["required"], ["continuation_ref"])
+                forbidden = {tuple(item["required"]) for item in resume["not"]["anyOf"]}
+                self.assertTrue(required <= {fields[0] for fields in forbidden})
+                if name == "motion-check-cell-rotation":
+                    self.assertIn(("angular_tolerance_deg",), forbidden)
+                    self.assertIn(("max_nodes",), forbidden)
+                    self.assertNotIn(("focus_angle_deg",), forbidden)
+
     def test_skill_resources_are_discoverable_and_match_project_files(self):
         async def verify():
-            async with mcp_client(self.start_server()) as client:
+            async with mcp_client(self.start_server(), profile="full") as client:
                 resources = {str(item.uri): item for item in (await client.list_resources()).resources}
                 for suffix, relative in (("angrid-geometry", ".agents/skills/angrid-geometry/SKILL.md"),
                                          ("angrid-explore", "docs/skill工具调用研究草案/SKILL.md"),
@@ -97,7 +290,7 @@ class MCPAcceptance(unittest.TestCase):
         expected = call_http(url, "model-export-geometry", args)["result"]
 
         async def verify():
-            async with mcp_client(url) as client:
+            async with mcp_client(url, profile="full") as client:
                 reply = await call_operation(client, "model-export-geometry", args)
                 self.assertFalse(reply.isError)
                 actual = reply.structuredContent["result"]
@@ -194,7 +387,7 @@ class MCPAcceptance(unittest.TestCase):
         asyncio.run(self.import_cube(self.start_server(empty)))
 
     async def import_cube(self, url):
-        async with mcp_client(url) as client:
+        async with mcp_client(url, profile="full") as client:
             state = call_http(url, "history_read", {})["state"]
             imported = await call_operation(client, "import_model", {
                 "source_path": "GLTF/AI_Geometry_Input.glb", "part_ids": ["A002"], "voxel_size_m": 1,
@@ -236,12 +429,18 @@ class MCPAcceptance(unittest.TestCase):
                 bounds.structuredContent["result"]["occupied_representation_bounds_world_m"],
             )
             components_args = {"asset_ref": ref, "part_id": "A002", "component_limit": 1}
-            components = await call_operation(client, "analyze_geometry_components", {**components_args, "request_branch": "main"})
+            components = await call_operation(
+                client, "analyze_geometry_components", {**components_args, "request_branch": "main"},
+                include_diagnostics=True,
+            )
             self.assertFalse(components.isError, components.content)
             self.assertEqual(components.structuredContent,
                              call_http(url, "analyze_geometry_components", components_args))
             for name, asset_args in (("list_geometry_parts", inventory_args), ("analyze_geometry_components", components_args)):
-                missing = await call_operation(client, name, {**asset_args, "request_branch": "missing"})
+                missing = await call_operation(
+                    client, name, {**asset_args, "request_branch": "missing"},
+                    include_diagnostics=name == "analyze_geometry_components",
+                )
                 self.assertTrue(missing.isError)
                 self.assertIn("unknown branch", missing.structuredContent["error"])
                 self.assertEqual(missing.structuredContent, call_http(url, name, asset_args, branch="missing"))
@@ -259,7 +458,9 @@ class MCPAcceptance(unittest.TestCase):
             self.assertEqual(posed.structuredContent["state"]["head"], 1)
             component_page_args = {"asset_ref": ref, "part_id": "A002",
                                    "component_id": component_id, "face_limit": 1}
-            component_page = await call_operation(client, "analyze_geometry_components", component_page_args)
+            component_page = await call_operation(
+                client, "analyze_geometry_components", component_page_args, include_diagnostics=True,
+            )
             self.assertFalse(component_page.isError, component_page.content)
             self.assertEqual(component_page.structuredContent,
                              call_http(url, "analyze_geometry_components", component_page_args))
@@ -268,7 +469,7 @@ class MCPAcceptance(unittest.TestCase):
                                   "part_id": "A002", "point_m": [2, 3, 4]}
             surface_query = await call_operation(client, "query_point_to_part", surface_query_args)
             self.assertFalse(surface_query.isError, surface_query.content)
-            self.assertEqual(surface_query.structuredContent,
+            self.assert_same_measured_query(surface_query.structuredContent,
                              call_http(url, "query_point_to_part", surface_query_args))
             self.assertTrue(surface_query.structuredContent["result"]["complete_for_source_surface"])
             self.assertEqual(surface_query.structuredContent["result"]["geometry_basis"],
@@ -279,7 +480,7 @@ class MCPAcceptance(unittest.TestCase):
             }
             projection = await call_operation(client, "geometry-measure-projection-distance", projection_args)
             self.assertFalse(projection.isError, projection.content)
-            self.assertEqual(projection.structuredContent,
+            self.assert_same_measured_query(projection.structuredContent,
                              call_http(url, "geometry-measure-projection-distance", projection_args))
             projection_result = projection.structuredContent["result"]
             self.assertEqual(projection_result["distance_interval_m"], [0, 0])
@@ -290,7 +491,7 @@ class MCPAcceptance(unittest.TestCase):
             area_args = {"branch": "main", "step": 1, "entity_id": "mcp-cube", "part_id": "A002"}
             area = await call_operation(client, "geometry-measure-surface-area", area_args)
             self.assertFalse(area.isError, area.content)
-            self.assertEqual(area.structuredContent, call_http(url, "geometry-measure-surface-area", area_args))
+            self.assert_same_measured_query(area.structuredContent, call_http(url, "geometry-measure-surface-area", area_args))
             area_result = area.structuredContent["result"]
             self.assertTrue(area_result["source_complete"])
             self.assertEqual(area_result["source_completeness_basis"], "all_imported_part_triangles")
@@ -299,7 +500,7 @@ class MCPAcceptance(unittest.TestCase):
             section_args = {**area_args, "plane_point_m": [2, 3, 5.25], "plane_normal": [0, 0, 1]}
             section = await call_operation(client, "geometry-measure-section", section_args)
             self.assertFalse(section.isError, section.content)
-            self.assertEqual(section.structuredContent, call_http(url, "geometry-measure-section", section_args))
+            self.assert_same_measured_query(section.structuredContent, call_http(url, "geometry-measure-section", section_args))
             self.assertEqual(section.structuredContent["result"]["area_status"], "determined")
             self.assertAlmostEqual(section.structuredContent["result"]["section_area_m2"], 2.5 ** 2)
             measures = [
@@ -313,13 +514,13 @@ class MCPAcceptance(unittest.TestCase):
             for name, measure_args, field, expected in measures:
                 reply = await call_operation(client, name, measure_args)
                 self.assertFalse(reply.isError, reply.content)
-                self.assertEqual(reply.structuredContent, call_http(url, name, measure_args))
+                self.assert_same_measured_query(reply.structuredContent, call_http(url, name, measure_args))
                 self.assertAlmostEqual(reply.structuredContent["result"][field], expected)
             part, = result["geometry_assets"][ref]["parts"]
             self.assertEqual(part["part_id"], "A002")
             self.assertGreater(part["octree"]["occupied_cells"], 0)
             node_args = {"asset_ref": ref, "part_id": "A002", "depth": 0, "morton": 0}
-            node = await call_operation(client, "read_geometry_asset", node_args)
+            node = await call_operation(client, "read_geometry_asset", node_args, include_diagnostics=True)
             self.assertFalse(node.isError, node.content)
             self.assertEqual(node.structuredContent, call_http(url, "read_geometry_asset", node_args))
             self.assertEqual(node.structuredContent["result"]["node"]["state"], "branch")
@@ -345,7 +546,7 @@ class MCPAcceptance(unittest.TestCase):
 
     async def compare_captures(self, url):
         args = {"views": ["front", "isometric"], "width": 192, "height": 128}
-        async with mcp_client(url) as client:
+        async with mcp_client(url, profile="full") as client:
             async def capture():
                 before = call_http(url, "history_read", {"include_record": True})
                 http = call_http(url, "capture_view", args)
@@ -418,16 +619,22 @@ class MCPAcceptance(unittest.TestCase):
             self.assertEqual(bad_view.structuredContent["status"], "failed")
 
     async def exercise(self, url):
-        async with mcp_client(url) as client:
+        async with mcp_client(url, profile="full") as client:
             catalog = {tool.name: tool for tool in (await client.list_tools()).tools}
             self.assertEqual(set(catalog), {"search_tools", "describe_tool", "call_tool"})
             with urlopen(f"{url}/api/tools") as response:
                 definitions = {tool["name"]: tool for tool in json.load(response)["tools"]}
-            catalog = {name: await describe_operation(client, name) for name in definitions}
+            catalog = {
+                name: await describe_operation(
+                    client, name, include_diagnostics=definition["agent_visibility"] == "diagnostic",
+                )
+                for name, definition in definitions.items()
+            }
             protocol_fields = {"call_id", "request_branch", "tool_version", "session_id"}
             for name, tool in catalog.items():
                 metadata = {key: definitions[name][key]
-                            for key in ("tool_version", "effect", "scope", "tool_group", "octree_usage")}
+                            for key in ("tool_version", "effect", "scope", "tool_group", "octree_usage",
+                                        "agent_visibility")}
                 self.assertEqual(tool.meta["angrid"], metadata)
                 self.assertEqual(tool.title, definitions[name]["title"])
                 self.assertTrue(protocol_fields <= tool.inputSchema["properties"].keys())
@@ -436,6 +643,15 @@ class MCPAcceptance(unittest.TestCase):
                 self.assertEqual(tool.inputSchema["properties"]["tool_version"]["enum"], [metadata["tool_version"]])
             cube_options = catalog["query_cube_clearance"].inputSchema["properties"]["query_options"]
             self.assertEqual(cube_options["properties"]["source_policy"]["enum"], ["exact_v1_cube"])
+            relation_options = catalog["query_entity_relation"].inputSchema["properties"]["query_options"]
+            self.assertEqual(relation_options["properties"]["source_policy"]["default"], "adaptive_cells")
+            self.assertIn("triangle_budget", relation_options["properties"])
+            self.assertEqual(relation_options["if"]["required"], ["triangle_budget"])
+            self.assertEqual(relation_options["then"]["required"], ["source_policy"])
+            self.assertEqual(relation_options["then"]["properties"]["source_policy"]["enum"],
+                             ["adaptive_cells", "source_surface", "source_topology"])
+            topology_rule = relation_options["allOf"][0]
+            self.assertIn({"required": ["epsilon_m"]}, topology_rule["then"]["not"]["anyOf"])
             self.assertEqual(catalog["geometry-measure-surface-area"].meta["angrid"]["tool_group"], "geometry")
             self.assertEqual(catalog["history_read"].meta["angrid"]["tool_group"], "history")
             self.assertEqual(catalog["capture_view"].meta["angrid"]["tool_group"], "view")
