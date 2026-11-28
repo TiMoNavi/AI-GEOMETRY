@@ -84,6 +84,11 @@ def test_full_prompt_keeps_surface_fallback_after_cube_evidence():
     assert "query_options.source_policy=adaptive_cells" in prompt
     assert "显式提供 triangle_budget 时必须同时提供 source_policy" in prompt
     assert "不要为普通查询逐格、逐面或逐页发起工具调用" in prompt
+    assert "装配配合按两轮组织" in prompt
+    assert "对象层与数据层分别处理" in prompt
+    assert "复用回执中的 selection.regions 提高层级" in prompt
+    assert "只有任务授权保存几何细化状态" in prompt
+    assert "缓存命中、对象拆分和八叉树节点访问是不同的量" in prompt
     assert "include_diagnostics=true" in prompt
     assert "complete 只说明请求的遍历范围已完成" in prompt
     assert "格证据已确定阈值或达到所需精度时，直接回答" in prompt

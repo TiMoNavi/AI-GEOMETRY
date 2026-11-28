@@ -1,7 +1,7 @@
 """Disjoint part-local octree selections and budgeted traversal of their occupancy."""
 
 from fractions import Fraction
-from math import ceil, floor
+from math import ceil, floor, prod
 
 from ...core.errors import WorldError
 from ...core.validation import finite_number
@@ -49,6 +49,48 @@ def normalize_regions(regions, max_depth):
             if not any(morton >> (3 * (depth - d)) in by_depth[d] for d in range(depth)):
                 result.append(_address(depth, morton))
     return result
+
+
+def regions_covering_local_box(tree, local_box_m, depth, *, max_regions=65536):
+    """Return a conservative coarse-cell cover of an asset-local box."""
+    if type(depth) is not int or not 0 <= depth <= tree["max_depth"]:
+        raise WorldError("region depth must be within the octree address range")
+    if type(max_regions) is not int or max_regions < 0:
+        raise WorldError("max_regions must be a non-negative integer")
+    if (not isinstance(local_box_m, (list, tuple)) or len(local_box_m) != 2
+            or any(not isinstance(point, (list, tuple)) or len(point) != 3
+                   or not all(finite_number(value) for value in point) for point in local_box_m)
+            or any(lower >= upper for lower, upper in zip(*local_box_m))):
+        raise WorldError("local_box_m requires two ordered finite 3D corners with positive volume")
+
+    divisions = 1 << depth
+    origin = [Fraction(value) for value in tree["origin_m"]]
+    cell_width = Fraction(tree["root_size_m"]) / divisions
+    root_end = [value + Fraction(tree["root_size_m"]) for value in origin]
+    ranges = []
+    for axis in range(3):
+        lower, upper = Fraction(local_box_m[0][axis]), Fraction(local_box_m[1][axis])
+        if upper <= origin[axis] or lower >= root_end[axis]:
+            return []
+        first = max(0, floor((lower - origin[axis]) / cell_width))
+        end = min(divisions, ceil((upper - origin[axis]) / cell_width))
+        ranges.append(range(first, end))
+
+    count = prod(len(indices) for indices in ranges)
+    if count > max_regions:
+        raise WorldError("local_box_m covers too many coarse cells; lower depth or narrow the box")
+
+    regions = []
+    for x in ranges[0]:
+        for y in ranges[1]:
+            for z in ranges[2]:
+                morton = 0
+                for level in range(depth):
+                    shift = depth - level - 1
+                    octant = ((x >> shift) & 1) | (((y >> shift) & 1) << 1) | (((z >> shift) & 1) << 2)
+                    morton = morton * 8 + octant
+                regions.append(_address(depth, morton))
+    return regions
 
 
 def _selected_children(depth, morton, targets):

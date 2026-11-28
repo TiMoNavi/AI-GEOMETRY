@@ -144,3 +144,30 @@ class CellToolChainTests(unittest.TestCase):
             self.assertEqual(repeated["operation_trace"]["events"], expected_events)
             self.assertEqual(repeated["geometry_reads"]["cell_measurement_cache_hits"], 1)
             self.assertEqual(repeated["geometry_reads"]["indexed_node_lookups"], 0)
+
+    def test_coarse_local_box_selection_refines_only_the_returned_region(self):
+        with closing(Session(read_json(EMPTY_WORLD))) as session:
+            plate = self.invoke(session, "geometry-create-plate", width_m=1, depth_m=1,
+                                thickness_m=1, voxel_size_m=.125)
+            self.invoke(session, "instantiate_geometry_asset", base_version=0, asset_ref=plate["asset_ref"],
+                        entity_id="plate", translation_m=[0, 0, 0])
+            tree = session._store.indexed_asset(plate["asset_ref"], session._lock,
+                                                part_ids=["plate"])["parts"][0]["octree"]
+            origin = tree["origin_m"]
+            half = tree["root_size_m"] / 2
+            coarse = self.invoke(session, "geometry-select-cells", selection={
+                "entity_id": "plate", "part_id": "plate"}, local_box_m=[origin,
+                [value + half for value in origin]], depth=1, max_nodes=64)
+            self.assertEqual(coarse["selection"]["regions"], [{"depth": 1, "morton": 0}])
+            self.assertEqual(coarse["selection_search"]["coverage"], "outward_cell_cover")
+
+            full = self.invoke(session, "geometry-select-cells", selection={
+                "entity_id": "plate", "part_id": "plate"}, depth=1, max_nodes=64)
+            self.assertLess(coarse["traversal"]["visited_nodes"], full["traversal"]["visited_nodes"])
+
+            refined = self.invoke(session, "geometry-select-cells", selection=coarse["selection"],
+                                  depth=3, max_nodes=128)
+            self.assertTrue(refined["traversal"]["complete"])
+            self.assertTrue(refined["cells"])
+            self.assertTrue(all(cell["morton"] >> (3 * (cell["depth"] - 1)) == 0
+                                for cell in refined["cells"]))

@@ -250,6 +250,7 @@ class AgentRuntime:
     @staticmethod
     def _prompt(message: str, document_id: str, settings: dict, tool_profile: str = DEFAULT_TOOL_PROFILE) -> str:
         if tool_profile == "voxel":
+            two_round_guidance = ""
             workflow = "`.agents/skills/angrid-geometry/references/voxel-workflows.md`"
             evidence_guidance = (
                 "本轮工具模式为 voxel。几何计算、观测和编辑只使用绑定本工程的 MCP 所开放的操作，"
@@ -267,6 +268,13 @@ class AgentRuntime:
                 "model-export-geometry 的 surface=indexed、mode=parts，交付占据外壳时用 surface=voxel。"
             )
         else:
+            two_round_guidance = (
+                "装配配合按两轮组织。第一轮提出候选对象、局部区域和基准特征，把语义识别保留为待验证假设，再用几何观察或拟合核验坐标、误差和未决区域。"
+                "第二轮按已核实的对应特征求相对位姿，检查终态接触、间隙或穿入及完整连续运动；证据不足时只细查会影响结论的局部区域，复算通过后再显式提交变换。"
+                "对象层与数据层分别处理。任务需要具名且可独立操作的子部件时，依据几何证据拆分对象并组织父子装配，记录源面归属、接口证据和变换；不要仅凭拓扑连通分量推断部件语义。"
+                "数据层先用 geometry-select-cells 的局部盒和较浅层级定位候选，复用回执中的 selection.regions 提高层级；证据不足时先复查该选区。只有任务授权保存几何细化状态，且未决边界仍影响结论时，才在对应区域调用 geometry-refine-region。"
+                "缓存命中、对象拆分和八叉树节点访问是不同的量，分别记录，不能把某一项的减少归因给另一项。"
+            )
             workflow = "`.agents/skills/angrid-geometry/SKILL.md` 和题目相关工作流"
             evidence_guidance = (
                 "本轮工具模式为 full。明确要求原始表面、保真切口或网格交付时可直接用源几何。"
@@ -309,6 +317,7 @@ class AgentRuntime:
                 f"{evidence_guidance}"
                 "同一快照、选区和参数已有成功回执时，复用该回执。切换对象或快照、读取未查地址、收紧容差、"
                 "续加已耗尽的预算都可能产生新证据，再调用时说明变化。仅修改说明文字不会改变几何证据。"
+                f"{two_round_guidance}"
                 f"只有对象身份或查询区域仍有歧义时，才用一次有界观察定位候选。{diagnostics}"
                 "complete 只说明请求的遍历范围已完成，不能单独证明目标几何结论。按距离区间、阈值判定、覆盖状态和停止原因判断证据是否充分。"
                 "用户要求实际测量或编辑时，执行对应操作并报告实测回执，不以通用公式或方案说明替代结果。"

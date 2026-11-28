@@ -100,10 +100,21 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
         return query
 
     def _select_cells(self, *, selection, depth=1, states=None, max_nodes=4096, slice_axis="z", slice_m=None,
+                      local_box_m=None,
                       branch=_OMITTED, step=_OMITTED):
+        from ...geometry.queries.cell_selection import regions_covering_local_box
         context, (target,) = self._cell_inputs(branch, step, selection)
         if type(depth) is not int or not 0 <= depth <= 17:
             raise WorldError("depth must be an integer from 0 through 17")
+        coarse_regions = None
+        if local_box_m is not None:
+            coarse_regions = regions_covering_local_box(
+                target.tree, local_box_m, min(depth, target.tree["max_depth"]))
+            if target.regions is not None:
+                from ...geometry.queries.cell_sets import combine_regions
+
+                coarse_regions = combine_regions(target.regions, coarse_regions,
+                                                 target.tree["max_depth"], "intersection")
         allowed = {"mixed", "solid", "boundary", "unknown", "empty"}
         if states is not None and (not isinstance(states, list) or not states
                                    or any(not isinstance(s, str) or s not in allowed for s in states)):
@@ -112,14 +123,21 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
 
         def query():
             events = []
-            walk = target.walk(max_nodes, stop_depth=min(depth, target.tree["max_depth"]),
+            walk = target.walk(max_nodes, regions=coarse_regions if local_box_m is not None else _OMITTED,
+                               stop_depth=min(depth, target.tree["max_depth"]),
                                slice_axis=slice_axis, slice_m=slice_m, accepted_states=accepted, events=events)
             cells = walk["cells"]
             addresses = [{"depth": cell["depth"], "morton": cell["morton"]} for cell in cells]
             atoms = [{"label": "遍历选区", "operation": "geometry-select-cells", "start": 0, "count": len(events)}]
             trace = target.operation_trace("geometry-select-cells", context, walk, events, atoms)
-            return {**context, **target.receipt(walk), "selection": {**target.ref, "regions": addresses}, "cells": cells,
-                    "coordinate_space": "asset_local", "slice_axis": slice_axis, "slice_m": slice_m, "operation_trace": trace}
+            result = {**context, **target.receipt(walk), "selection": {**target.ref, "regions": addresses},
+                      "cells": cells, "coordinate_space": "asset_local", "slice_axis": slice_axis,
+                      "slice_m": slice_m, "operation_trace": trace}
+            if local_box_m is not None:
+                result["selection_search"] = {"local_box_m": local_box_m,
+                                              "coarse_depth": min(depth, target.tree["max_depth"]),
+                                              "coverage": "outward_cell_cover"}
+            return result
 
         return query
 

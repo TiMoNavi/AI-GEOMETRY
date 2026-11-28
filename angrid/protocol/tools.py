@@ -667,10 +667,15 @@ TOOL_REGISTRY = {
         ("base_version", "instances")),
     "geometry-select-cells": Tool(
         "Inspect a voxel selection at a coarse or fine local depth, filter by occupancy state, and return "
-        "a reusable asset-bound selection. Any unread candidates are listed separately.",
+        "a reusable asset-bound selection. An optional asset-local local_box_m maps directly to a conservative "
+        "outward-rounded region at depth, so only intersecting octree branches are visited. Refine the returned "
+        "selection with a larger depth. Any unread candidates are listed separately.",
         "_select_cells", "read", {**_cell_inputs, **_cell_slice, "depth": {**_integer, "maximum": 17, "default": 1},
         "states": {"type": "array", "items": {"enum": ["mixed", "solid", "boundary", "unknown", "empty"]},
-                   "uniqueItems": True, "minItems": 1}}, ("selection",)),
+                   "uniqueItems": True, "minItems": 1},
+        "local_box_m": {"type": "array", "items": _translation, "minItems": 2, "maxItems": 2,
+                        "description": "Asset-local [minimum,maximum] box. Select only coarse octree cells intersecting this box, rounded outward at depth."}},
+        ("selection",)),
     "geometry-combine-cells": Tool(
         "Combine the spatial regions of two voxel selections in the same instance and part using union, "
         "intersection or difference. The reusable output can be grouped, measured or extruded.",
