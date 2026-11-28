@@ -113,8 +113,11 @@ def measure_body_axis(levels, section_at, normal):
             "max_xy_fit_residual_m": float(residual), "min_circularity_required": .99, "fit_tolerance_m": 1e-6}
 
 
-def solve(session, source):
-    shift, source_asset_ref = instantiate_pair(session, SOURCE)
+def solve(session, source, import_data=None):
+    if import_data is None:
+        shift, source_asset_ref = instantiate_pair(session, SOURCE)
+    else:
+        shift, source_asset_ref = import_data
     fixture = next(e for e in session.world["entities"] if e["id"] == FIXTURE)
     openings = call(session, "geometry-analyze-recesses", {"asset_ref": fixture["geometry_ref"], "part_id": FIXTURE})
     if not openings["complete"] or not openings["recesses"]:
@@ -171,10 +174,12 @@ def solve(session, source):
         floor = pocket["floor_z_m"] + shift[2]
         pairs.append({"source_contour_id": section["contours"][i]["contour_id"], "pocket_id": pocket["id"],
                       "rim_world_xyz_m": (np.array(pocket["entrance_center_m"]) + shift).tolist(),
+                      "opening_loop_m": (np.asarray(pocket["opening_loop_m"]) + shift).tolist(),
                       "rim_area_m2": pocket["opening_area_m2"], "rim_depth_m": pocket["depth_m"],
                       "lateral_clearances_at_sections_m": clearance_by_slice,
                       "end_tip_to_floor_z_gap_m": tip - floor, "end_insertion_depth_m": top - tip,
-                      "floor_face_ids": pocket["floor_face_ids"], "boundary_leaves": pocket["boundary_leaves"]})
+                      "wall_face_ids": pocket["wall_face_ids"], "floor_face_ids": pocket["floor_face_ids"],
+                      "boundary_leaves": pocket["boundary_leaves"]})
     return posed, {"sections": [evidence for _, evidence in slices], "registration": matched, "pairs": pairs,
                        "pose_export": export, "axis_before": body_axis(session, meshes, openings["top_faces"]),
                        "bearing_source_face_ids": support_faces, "platform_top_face_ids": openings["top_faces"],
