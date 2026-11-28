@@ -1,0 +1,68 @@
+{
+  "experiment": "incremental-child-scheduling-after-region-refinement",
+  "baseline_commit": "a8e54f48f59e6ba696114ea3300eb76da1fbc2e0",
+  "input": {
+    "part_id": "B002",
+    "source_model_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2",
+    "voxel_size_m": 0.2,
+    "region_m": [
+      [1.22, 0.73, 0.01],
+      [2.51, 2.22, 0.71]
+    ],
+    "target_cell_size_m": 0.05,
+    "max_child_tests": 150000,
+    "max_triangle_tests": 4000000
+  },
+  "method": {
+    "same_process": true,
+    "alternating_order": true,
+    "warmup_runs_per_implementation": 1,
+    "measured_runs_per_implementation": 4,
+    "timing_scope": "refine_region only, after one shared model import",
+    "timer": "time.perf_counter"
+  },
+  "baseline": {
+    "refine_ms": [
+      2657.5011999811977,
+      2602.8651999949943,
+      2803.6441000003833,
+      3234.1049000096973
+    ],
+    "median_refine_ms": 2730.5726499907905,
+    "visited_nodes": 7867,
+    "splits": 826,
+    "child_tests_charged": 6608,
+    "triangle_tests_charged": 6883,
+    "triangle_tests_evaluated": 6883,
+    "max_boundary_cell_size_m": 0.05,
+    "met_surface_resolution": true,
+    "asset_ref": "sha256:c0be457abccf73df433a569bd393f8bfe3898178594f0aecd16959461c9fc7ca"
+  },
+  "optimized": {
+    "refine_ms": [
+      2728.928199998336,
+      2661.6912000172306,
+      2741.5749999927357,
+      3409.5455999777187
+    ],
+    "median_refine_ms": 2735.251599995536,
+    "visited_nodes": 441,
+    "splits": 826,
+    "child_tests_charged": 6608,
+    "triangle_tests_charged": 6883,
+    "triangle_tests_evaluated": 6883,
+    "max_boundary_cell_size_m": 0.05,
+    "met_surface_resolution": true,
+    "asset_ref": "sha256:c0be457abccf73df433a569bd393f8bfe3898178594f0aecd16959461c9fc7ca"
+  },
+  "interpretation": {
+    "visited_node_reduction_fraction": 0.9439430533,
+    "geometry_and_resolution_match": true,
+    "elapsed_time_improvement_demonstrated": false,
+    "notes": "The optimized traversal reuses the eight child classifications returned by each split instead of traversing the replaced parent and children again. The visited-node counter falls substantially, while the dominant clipping work is unchanged. Four paired timing samples are noisy and show no elapsed-time gain."
+  },
+  "validation": {
+    "tests": "tests/test_refinement.py tests/test_geometry_volume.py tests/test_geometry_authoring.py tests/test_native_geometry.py tests/test_part_editing.py",
+    "passed": 32
+  }
+}

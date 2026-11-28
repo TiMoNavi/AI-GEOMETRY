@@ -36,11 +36,13 @@ class _PartRefinement:
         self.steps = []
         self.last_triangle_tests = 0
         self.last_triangle_tests_evaluated = 0
+        self.last_split_children = None
 
     def split(self, depth, morton, triangle_budget=None):
         """Classify all eight children before applying an atomic replacement."""
         self.last_triangle_tests = 0
         self.last_triangle_tests_evaluated = 0
+        self.last_split_children = None
         if depth >= MAX_OCTREE_DEPTH:
             return "depth_limit"
         parent = self.nodes.get((depth, morton))
@@ -68,6 +70,7 @@ class _PartRefinement:
         if split["stop_reason"]:
             return split["stop_reason"]
         children = split["children"]
+        self.last_split_children = children
         refs = parent["surface_refs"]
         ref_delta = sum(len(c.get("surface_refs", ())) for c in children) - len(refs)
         self.total_refs += ref_delta
@@ -143,18 +146,14 @@ def refine_region(asset, source_bytes, part_id, region_m, *, target_cell_size_m,
     visited = tests = triangle_tests = exact_triangle_tests = 0
     max_width = 0.0
 
-    def visit(depth, morton):
-        nonlocal visited, max_width
-        visited += 1
+    def intersects_region(depth, morton):
         lower, upper = _cell_bounds(tree, depth, morton)
-        if any(b < lo or hi < a for a, b, lo, hi in zip(lower, upper, *region_m)):
+        return not any(b < lo or hi < a for a, b, lo, hi in zip(lower, upper, *region_m))
+
+    def observe_cell(depth, morton, state):
+        nonlocal max_width
+        if not intersects_region(depth, morton):
             return
-        node = editor.nodes.get((depth, morton), {})
-        if "child_mask" in node:
-            for octant in range(8):
-                visit(depth + 1, morton * 8 + octant)
-            return
-        state = node.get("state", tree["default_leaf_state"])
         if state == "unknown":
             unknown.append({"depth": depth, "morton": morton})
         if state == "boundary":
@@ -163,6 +162,19 @@ def refine_region(asset, source_bytes, part_id, region_m, *, target_cell_size_m,
                 pending.push((depth, morton), (depth, morton))
             else:
                 max_width = max(max_width, width)
+
+    def visit(depth, morton):
+        nonlocal visited
+        visited += 1
+        if not intersects_region(depth, morton):
+            return
+        node = editor.nodes.get((depth, morton), {})
+        if "child_mask" in node:
+            for octant in range(8):
+                visit(depth + 1, morton * 8 + octant)
+            return
+        state = node.get("state", tree["default_leaf_state"])
+        observe_cell(depth, morton, state)
 
     visit(0, 0)
     while pending:
@@ -181,7 +193,12 @@ def refine_region(asset, source_bytes, part_id, region_m, *, target_cell_size_m,
             unresolved.append({"depth": depth, "morton": morton, "reason": reason})
             max_width = max(max_width, math.ldexp(tree["root_size_m"], -depth))
         else:
-            visit(depth, morton)
+            replacement = editor.nodes[depth, morton]
+            if "child_mask" in replacement:
+                for child in editor.last_split_children:
+                    observe_cell(child["depth"], child["morton"], child["state"])
+            else:
+                observe_cell(depth, morton, replacement["state"])
     result = editor.finish()
     reasons = sorted({item["reason"] for item in unresolved})
     return result, {
