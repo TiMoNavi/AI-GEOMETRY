@@ -9,11 +9,11 @@ import unittest
 
 import trimesh
 
-from angrid.documents import Documents
-from angrid.geometry_point import query_point_to_part
-from angrid.history import Session
-from angrid.importers.refinement import refine_region
-from angrid.world import read_json
+from angrid.application.documents import Documents
+from angrid.geometry.queries.geometry_point import query_point_to_part
+from angrid.application.session import Session
+from angrid.geometry.editing.refinement import refine_region
+from angrid.core.world import read_json
 
 
 EMPTY = Path(__file__).resolve().parents[1] / "examples/m1/empty.json"
@@ -72,14 +72,50 @@ class GeometryAuthoringTests(unittest.TestCase):
                 self.assertEqual(result["keep_side"], side)
                 self.assertEqual(self.refs(session), {"target": result["retained_ref"]})
                 output = self.call(session, "model-export-geometry", surface="source", mode="parts", verify_mesh=True)
-                mesh = trimesh.load_scene(BytesIO(b64decode(output["content_base64"])),
-                                          file_type="glb", process=False).to_geometry()
+                scene = trimesh.load_scene(BytesIO(b64decode(output["content_base64"])), file_type="glb", process=False)
+                mesh = scene.to_geometry()
+                span, = output["meshes"][0]["triangle_sources"]
+                lineage = span["cut_provenance"]
+                self.assertEqual(lineage["parent"]["asset_ref"], ref)
+                self.assertEqual(lineage["parent"]["source_face_ids"], result[side]["source_face_ids"])
+                self.assertEqual(lineage["side"], side)
+                disk_span, = next(iter(scene.geometry.values())).metadata["angrid"]["triangle_sources"]
+                self.assertEqual(disk_span["cut_provenance"], lineage)
+                occupied = self.call(session, "model-export-geometry", surface="voxel", mode="parts")
+                shell, = occupied["meshes"][0]["triangle_sources"]
+                self.assertEqual(shell["triangle_fidelity"], "boundary_of_included_occupancy_cells")
+                self.assertNotIn("cut_provenance", shell)
                 self.assertTrue(mesh.is_volume)
                 self.assertEqual(mesh.bounds[:, 0].tolist(), x_bounds)
                 self.call(session, "history_undo")
                 self.assertEqual(self.refs(session), {"target": ref})
+                original = self.call(session, "model-export-geometry", surface="source", mode="parts")
+                self.assertNotIn("cut_provenance", original["meshes"][0]["triangle_sources"][0])
                 self.call(session, "history_redo")
                 self.assertEqual(self.refs(session), {"target": result["retained_ref"]})
+
+    def test_two_plane_cuts_compose_original_face_ids_after_reopening(self):
+        with TemporaryDirectory() as directory:
+            database = Path(directory) / "cuts.sqlite3"
+            with closing(Session(read_json(EMPTY), db_path=database)) as session:
+                original = self.call(session, "geometry-create-plate")["asset_ref"]
+                self.instantiate(session, original, "piece", 0)
+                first = self.call(session, "geometry-split-part", base_version=1, entity_id="piece",
+                                  part_id="plate", plane_point_m=[.03125, 0, 0],
+                                  plane_normal=[1, 0, 0], keep_side="positive")["step"]["geometry_edit"]
+            with closing(Session(read_json(EMPTY), db_path=database)) as session:
+                second = self.call(session, "geometry-split-part", base_version=2, entity_id="piece",
+                                   part_id="plate", plane_point_m=[0, .03125, 0],
+                                   plane_normal=[0, 1, 0], keep_side="positive")["step"]["geometry_edit"]
+                output = self.call(session, "model-export-geometry", surface="source", mode="parts")
+                lineage = output["meshes"][0]["triangle_sources"][0]["cut_provenance"]
+                parent_ids = second["positive"]["source_face_ids"]
+                expected = [first["positive"]["source_face_ids"][i] if i is not None else None for i in parent_ids]
+                self.assertEqual(lineage["parent"]["asset_ref"], first["retained_ref"])
+                self.assertEqual(lineage["parent"]["source_face_ids"], parent_ids)
+                self.assertEqual(lineage["first_traced_input"]["asset_ref"], original)
+                self.assertEqual(lineage["first_traced_input"]["source_face_ids"], expected)
+                self.assertTrue(any(i is not None and j is None for i, j in zip(parent_ids, expected)))
 
     def test_shared_pair_preview_edit_resize_section_refinement_and_glb(self):
         with closing(Session(read_json(EMPTY))) as session:

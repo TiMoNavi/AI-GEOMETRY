@@ -2,11 +2,12 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-import angrid.geometry_inspection as geometry_inspection
-from angrid.geometry_inspection import list_geometry_parts, query_entity_bounds
-from angrid.history import Session
-from angrid.voxel_assets import _asset_digest
-from angrid.world import WorldError, load_world, read_json
+import angrid.geometry.queries.geometry_inspection as geometry_inspection
+from angrid.geometry.queries.geometry_inspection import list_geometry_parts, query_entity_bounds
+from angrid.application.session import Session
+from angrid.geometry.assets.voxel_assets import _asset_digest
+from angrid.core.errors import WorldError
+from angrid.core.world import load_world, read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -15,6 +16,41 @@ MODEL = ROOT / "competition" / "AI-Geometry-Models" / "GLTF" / "AI_Geometry_Inpu
 
 
 class GeometryInspectionTests(unittest.TestCase):
+    def test_location_envelope_uses_snapshot_pose_and_only_index_headers(self):
+        session = Session(read_json(EMPTY))
+        self.addCleanup(session.close)
+
+        def call(name, **args):
+            result = session.invoke(name, args, expected_revision=session.revision)
+            self.assertEqual(result["status"], "ok", result)
+            return result["result"]
+
+        asset = call("geometry-create-plate", width_m=2, depth_m=1, thickness_m=.2, voxel_size_m=.1)
+        call("instantiate_geometry_asset", asset_ref=asset["asset_ref"], entity_id="plate",
+             translation_m=[1, 2, 3], base_version=0)
+        call("geometry-rotate", ids=["plate"], pivot_m=[1, 2, 3], axis="z", angle_deg=45, base_version=1)
+        with patch.object(session._store, "get_asset", side_effect=AssertionError("manifest read")), \
+             patch.object(session._store, "_ensure_octree_index", side_effect=AssertionError("index build")):
+            before = call("geometry-locate-bounds", entity_id="plate", part_id="plate", branch="main", step=1)
+            after = call("geometry-locate-bounds", entity_id="plate", part_id="plate")
+            self.assertEqual(before["local_bounds_m"], after["local_bounds_m"])
+            self.assertEqual(before["world_bounds_m"], {"min": [1, 2, 3], "max": [3, 3, 3.2]})
+            self.assertAlmostEqual(after["world_bounds_m"]["min"][0], 1 - 2**-.5)
+            self.assertAlmostEqual(after["world_bounds_m"]["max"][1], 2 + 3 * 2**-.5)
+            self.assertEqual(after["selection"]["part_id"], "plate")
+            for metric in ("indexed_node_lookups", "manifest_node_records_loaded", "indexed_surface_face_reads",
+                           "source_blob_reads"):
+                self.assertEqual(after["geometry_reads"][metric], 0)
+            invalid = session.invoke("geometry-locate-bounds", {"entity_id": "plate", "part_id": "absent"})
+            self.assertEqual(invalid["status"], "failed")
+            # Simulate a document predating indexed parts, without altering the immutable asset.
+            session._store.db.execute("CREATE TEMP TABLE octree_parts (id INTEGER, asset_ref TEXT, part_id TEXT, tree TEXT)")
+            legacy = call("geometry-locate-bounds", entity_id="plate", part_id="plate")
+            self.assertEqual(legacy["local_bounds_m"], before["local_bounds_m"])
+            self.assertEqual(legacy["geometry_basis"], "legacy_entity_envelope")
+            self.assertIsNone(legacy["selection"])
+            self.assertIsNone(legacy["part_id"])
+
     def test_v1_cube_bounds_are_exact_and_report_local_and_world_frames(self):
         world = load_world(EMPTY)
         world["cell_size_m"] = .25
@@ -49,6 +85,17 @@ class GeometryInspectionTests(unittest.TestCase):
         self.assertEqual(inventory["part_count"], 2)
         self.assertEqual((inventory["offset"], inventory["next_offset"]), (0, None))
         self.assertEqual([part["part_id"] for part in inventory["parts"]], ["A002", "B001"])
+        def first_page():
+            response = session.invoke("list_geometry_parts", {"asset_ref": asset_ref, "limit": 1})
+            self.assertEqual(response["status"], "ok", response)
+            return response["result"]
+
+        page = first_page()
+        self.assertEqual(page["parts"], inventory["parts"][:1])
+        self.assertEqual(page["geometry_reads"]["manifest_node_records_loaded"], 0)
+        session._store.db.execute("UPDATE octree_query_assets SET metadata=json_remove(metadata, '$.inventory')")
+        self.assertGreater(first_page()["geometry_reads"]["manifest_node_records_loaded"], 0)
+        self.assertEqual(first_page()["geometry_reads"]["manifest_node_records_loaded"], 0)
         for part in inventory["parts"]:
             self.assertEqual(part["voxel_size_m"], .25)
             self.assertGreater(part["triangle_count"], 0)
@@ -57,7 +104,7 @@ class GeometryInspectionTests(unittest.TestCase):
             self.assertIsNotNone(part["occupied_representation_bounds_m"])
             self.assertEqual(part["surface_evidence"]["representation"], "source_triangle_candidates")
 
-        with patch("angrid.geometry_inspection._part_occupied_bounds",
+        with patch("angrid.geometry.queries.geometry_inspection._part_occupied_bounds",
                    wraps=geometry_inspection._part_occupied_bounds) as occupied_bounds:
             first_page = list_geometry_parts(asset, offset=0, limit=1)
             self.assertEqual((first_page["part_count"], first_page["offset"],

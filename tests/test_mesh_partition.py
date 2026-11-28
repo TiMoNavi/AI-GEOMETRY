@@ -5,8 +5,8 @@ import unittest
 import numpy as np
 import trimesh
 
-from angrid.mesh_partition import partition_mesh
-from angrid.world import WorldError
+from angrid.geometry.editing.mesh_partition import partition_mesh
+from angrid.core.errors import WorldError
 
 
 def l_shaped_prism():

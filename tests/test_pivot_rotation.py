@@ -5,8 +5,9 @@ import unittest
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from angrid.history import Session, replay
-from angrid.world import read_json
+from angrid.application.session import Session
+from angrid.persistence.records import replay
+from angrid.core.world import read_json
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "m1"
@@ -139,7 +140,7 @@ class PivotRotationTests(unittest.TestCase):
 
 class PivotPrecisionTests(unittest.TestCase):
     def test_shifting_oblique_pivot_along_axis_preserves_pose(self):
-        from angrid.operations import rotate
+        from angrid.geometry.editing.operations import rotate
 
         world = read_json(EXAMPLES / "offset.json")
         axis = [1, 2, 3]
@@ -152,8 +153,8 @@ class PivotPrecisionTests(unittest.TestCase):
                 self.assertEqual(around_origin["entities"][0]["translation_m"], translation)
 
     def test_reparent_near_zero_under_rotated_parent(self):
-        from angrid.operations import create_assembly, rotate, reparent_entity
-        from angrid.world import world_poses
+        from angrid.geometry.editing.operations import create_assembly, rotate, reparent_entity
+        from angrid.core.world import world_poses
 
         world = read_json(EXAMPLES / "offset.json")
         world["entities"][0]["translation_m"] = [0, 0, 1e-18]

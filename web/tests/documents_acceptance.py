@@ -15,7 +15,7 @@ from playwright.sync_api import expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from tests.test_mcp import mcp_client
+from tests.test_mcp import call_operation, mcp_client
 
 
 def project_id_from_url(url):
@@ -30,11 +30,11 @@ def call_project_tool(page, tool, args):
 
 
 async def inspect_project(url, project_id, trace_id):
-    async with mcp_client(url, document=project_id) as client:
-        snapshot = await client.call_tool("state_read", {"trace_id": trace_id})
+    async with mcp_client(url, document=project_id, profile="full") as client:
+        snapshot = await call_operation(client, "state_read", {"trace_id": trace_id})
         assert not snapshot.isError, snapshot.content
         entity_id = snapshot.structuredContent["result"]["world"]["entities"][0]["id"]
-        bounds = await client.call_tool("query_entity_bounds", {"entity_id": entity_id, "trace_id": trace_id})
+        bounds = await call_operation(client, "query_entity_bounds", {"entity_id": entity_id, "trace_id": trace_id})
         assert not bounds.isError, bounds.content
 
 
@@ -44,9 +44,9 @@ def verify_live_catalog(page):
 
     async def create():
         async with mcp_client(url, document="default") as client:
-            reply = await client.call_tool("history_read", {"limit": 0})
+            reply = await call_operation(client, "history_read", {"limit": 0})
             state = reply.structuredContent["state"]
-            reply = await client.call_tool("create_project", {"name": label, "call_id": uuid4().hex,
+            reply = await call_operation(client, "create_project", {"name": label, "call_id": uuid4().hex,
                 "session_id": state["session_id"], "expected_revision": state["revision"]})
             assert not reply.isError, reply.content
             return reply.structuredContent["result"]["document"]["id"]

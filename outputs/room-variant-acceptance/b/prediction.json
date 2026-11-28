@@ -1,0 +1,139 @@
+{
+  "roles": {
+    "floor": "e3066",
+    "walls": [
+      "e2973",
+      "e8951",
+      "e1706"
+    ],
+    "door_wall": "e2973",
+    "furniture": "e9048",
+    "window": "e8549",
+    "window_wall": "e8951",
+    "picture": "e4285",
+    "picture_wall": "e1706"
+  },
+  "gate_xy_m": [
+    [
+      -2.25,
+      1.5
+    ],
+    [
+      -2.25,
+      2.75
+    ]
+  ],
+  "cases": {
+    "base": {
+      "contained": true,
+      "wall_overlap": false,
+      "door_distance_m": 0.375,
+      "passes": false,
+      "displacement_m": 0.0
+    },
+    "v1": {
+      "contained": true,
+      "wall_overlap": false,
+      "door_distance_m": 0.5,
+      "passes": false,
+      "displacement_m": 0.2795084971874737
+    },
+    "v2": {
+      "contained": true,
+      "wall_overlap": false,
+      "door_distance_m": 1.125,
+      "passes": true,
+      "displacement_m": 0.75
+    },
+    "v3": {
+      "contained": false,
+      "wall_overlap": true,
+      "door_distance_m": 4.251837837923737,
+      "passes": false,
+      "displacement_m": 4.00195264839553
+    },
+    "v4": {
+      "contained": true,
+      "wall_overlap": false,
+      "door_distance_m": 2.0,
+      "passes": true,
+      "displacement_m": 1.7001838135919305
+    }
+  },
+  "best": "v2",
+  "evidence": {
+    "floor": "Horizontal solid section 4.5 x 4.375 m. Its top is z=0 m and its interior spans x=-2.25..2.25 and y=0.75..5.125 m.",
+    "door": "West wall e2973 at local x=0.0625 m has a void spanning local y=0.75..2.0 m and local z=0..2 m. The material above the opening spans the entire width. The +X (interior) face is x=-2.25 m, with a +0.75 m world Y translation.",
+    "window": "North wall e8951 at local y=0.0625 m has an elevated opening in local x=1..2.5 m, z=1.25..2.375 m. The outer dimensions of e8549 fill that opening in world coordinates and its central void leaves 0.125 m frame members.",
+    "picture": "e4285 is a solid 1 by 0.875 m panel, 0.125 m thick. Its positive X face at x=2.25 m shares the uninterrupted interior face of east wall e1706.",
+    "furniture": "e9048 at z=0.0625 m shows four isolated feet, each 0.125 by 0.125 m. At z=0.5625 m the seat occupies the entire 0.5 by 0.5 m section. At z=1.0625 m material occupies one rear strip. The uniform right-handed grid axes are [1,2,3].",
+    "measurements": {
+      "base": {
+        "furniture_instances": 1,
+        "world_xy_m": [
+          -1.875,
+          1.875
+        ],
+        "delta_xy_m": [
+          0.0,
+          0.0
+        ],
+        "outside_area_m2": 0,
+        "wall_intersection_m3": 0
+      },
+      "v1": {
+        "furniture_instances": 1,
+        "world_xy_m": [
+          -1.75,
+          2.125
+        ],
+        "delta_xy_m": [
+          0.125,
+          0.25
+        ],
+        "outside_area_m2": 0,
+        "wall_intersection_m3": 0
+      },
+      "v2": {
+        "furniture_instances": 1,
+        "world_xy_m": [
+          -1.125,
+          1.875
+        ],
+        "delta_xy_m": [
+          0.75,
+          0.0
+        ],
+        "outside_area_m2": 0,
+        "wall_intersection_m3": 0
+      },
+      "v3": {
+        "furniture_instances": 1,
+        "world_xy_m": [
+          2.0,
+          2.875
+        ],
+        "delta_xy_m": [
+          3.875,
+          1.0
+        ],
+        "outside_area_m2": 0.125,
+        "wall_intersection_m3": 0.046875
+      },
+      "v4": {
+        "furniture_instances": 1,
+        "world_xy_m": [
+          -0.25,
+          2.375
+        ],
+        "delta_xy_m": [
+          1.625,
+          0.5
+        ],
+        "outside_area_m2": 0,
+        "wall_intersection_m3": 0
+      }
+    },
+    "v3_wall_witness": "The clearance query reported a zero gap with unresolved interference. Intersecting all disjoint occupied leaves from e9048 and e1706 in world space gave 0.046875 m3. One positive-volume intersection runs from [2.375, 2.875, 0.0] to [2.5, 3.0, 0.125] m."
+  }
+}

@@ -13,9 +13,9 @@ from playwright.sync_api import expect, sync_playwright
 from scipy.ndimage import distance_transform_edt
 
 from native_geometry_acceptance import workbench
-from experiments.contest_door_sweep import measure
-from experiments.contest_mesh_edits import SOURCE, call, export_part, top_seed
-from experiments.workbench_mcp_client import open_project
+from experiments.contest.contest_door_sweep import measure
+from experiments.replay.contest_mesh_edits import SOURCE, call, export_part, top_seed
+from experiments.workbench.workbench_mcp_client import open_project
 
 
 def canvas_image(page, output, name):
@@ -111,7 +111,7 @@ def run(browser, url, output):
                     export_steps.append((payload["args"].get("branch"), payload["args"].get("step")))
 
         page.on("response", exported)
-        with open_project(url, "default", "acceptance-visible-edit") as project:
+        with open_project(url, "default", "acceptance-visible-edit", tool_profile="full") as project:
             asset = call(project, "import_model", source_path=SOURCE, part_ids=["A001", "A002"], voxel_size_m=.25)
             call(project, "instantiate_geometry_asset", base_version=0, entity_id="assembly",
                  asset_ref=asset["asset_ref"], translation_m=[0, 0, 0])
@@ -180,7 +180,7 @@ def verify_rotation(browser, url, output):
         page.locator(f'.library-files li[data-document-id="{project_id}"] a').first.click()
         expect(page.locator(".step-count")).to_have_text("步骤 0 / 0")
         document_marker = page.evaluate("window.__viewportTestMarker = crypto.randomUUID()")
-        with open_project(url, project_id, "acceptance-visible-rotation") as project:
+        with open_project(url, project_id, "acceptance-visible-rotation", tool_profile="full") as project:
             measured = measure(project, True)
         panel = page.locator(".rotation-panel")
         expect(panel.locator("output")).to_have_text("20.9°", timeout=30000)

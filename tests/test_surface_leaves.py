@@ -8,16 +8,15 @@ import unittest
 import numpy as np
 import trimesh
 
-from angrid.history import Session
-from angrid.importers import (
-    import_model,
-    iter_asset_voxels,
-    read_octree_node,
-    refine_boundary_leaf,
-    validate_voxel_asset,
+from angrid.application.session import Session
+from angrid.importers import import_model
+from angrid.geometry.assets.voxel_assets import (
+    _asset_digest, iter_asset_voxels, read_octree_node, validate_voxel_asset,
 )
-from angrid.importers.gltf import MAX_SURFACE_PAGE_SIZE, _asset_digest
-from angrid.world import WorldError, read_json
+from angrid.geometry.editing.refinement import refine_boundary_leaf
+from angrid.geometry.assets.source_mesh import MAX_SURFACE_PAGE_SIZE
+from angrid.core.errors import WorldError
+from angrid.core.world import read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]

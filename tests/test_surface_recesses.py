@@ -5,11 +5,11 @@ from fractions import Fraction
 import trimesh
 
 from angrid.importers import import_model
-from angrid.native_geometry import generate_plate_asset, set_plate_hole
-from angrid.source_mesh import load_source_part_mesh
-from angrid.voxel_assets import read_octree_node
-from angrid.world import WorldError
-from angrid.surface_recesses import analyze_surface_recesses
+from angrid.geometry.assets.native_geometry import generate_plate_asset, set_plate_hole
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.geometry.assets.voxel_assets import read_octree_node
+from angrid.core.errors import WorldError
+from angrid.geometry.queries.surface_recesses import analyze_surface_recesses
 
 
 def pocket_mesh(*, extra_wall_level=False, undercut=False):
@@ -106,7 +106,7 @@ class SurfaceRecessTests(TestCase):
                     "solid_topology": {"volume_classifiable": True, "shell_count": 1,
                                        "shells": [{"orientation": "outward"}]}}
             asset = {"asset_ref": "fixture", "parts": [part]}
-            with patch("angrid.surface_recesses.load_source_part_mesh", return_value=mesh):
+            with patch("angrid.geometry.queries.surface_recesses.load_source_part_mesh", return_value=mesh):
                 result = analyze_surface_recesses(asset, b"", "component")
             if extra:
                 self.assertFalse(result["complete"])
@@ -134,7 +134,7 @@ class SurfaceRecessTests(TestCase):
         part = {"part_id": "component", "triangle_count": len(mesh.faces), "closed_mesh": True,
                 "solid_topology": {"volume_classifiable": True, "shell_count": 1,
                                    "shells": [{"orientation": "outward"}]}}
-        with patch("angrid.surface_recesses.load_source_part_mesh", return_value=mesh):
+        with patch("angrid.geometry.queries.surface_recesses.load_source_part_mesh", return_value=mesh):
             result = analyze_surface_recesses({"asset_ref": "fixture", "parts": [part]}, b"", "component")
         self.assertFalse(result["complete"])
         self.assertFalse(result["through_holes"])

@@ -1,0 +1,123 @@
+{
+  "experiment": "jev-octree-region-selection",
+  "mode": "offline-oracle-baseline",
+  "sample": "anonymous room, chair and room geometry",
+  "source_model": "competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb",
+  "anonymous_sha256": "da0b13d80f3216cfd6da3ae8422b890da6c01736539c27a88dfe9db55bf3101d",
+  "pitch_m": 0.25,
+  "seed": 20261128,
+  "candidate_depth": 3,
+  "tree": {
+    "part_count": 1,
+    "max_depth": 5,
+    "stored_nodes": 1740,
+    "candidate_regions": 76,
+    "candidate_enumeration_visits": 169,
+    "candidate_enumeration_reads": 97,
+    "full_depth_visits": 3001
+  },
+  "timing_seconds": {
+    "anonymous_import_and_voxelization": 1.5752,
+    "candidate_enumeration_and_encoding": 0.0263,
+    "full_depth_walk": 0.0031
+  },
+  "tasks": {
+    "chair": {
+      "selected_region_ids": [
+        "R002",
+        "R003",
+        "R006",
+        "R007"
+      ],
+      "selected_region_count": 4,
+      "target_face_ref_recall": 1.0,
+      "selected_face_ref_count": 205,
+      "selection_node_visits": 169,
+      "selected_query_node_visits": 199,
+      "total_node_visits": 368,
+      "full_query_node_visits": 3001,
+      "node_visit_reduction_factor": 8.155,
+      "selected_query_complete": true,
+      "selected_query_seconds": 0.0002969999914057553,
+      "region_precision": 1.0,
+      "region_recall": 1.0,
+      "oracle_region_ids": [
+        "R002",
+        "R003",
+        "R006",
+        "R007"
+      ]
+    },
+    "chair_back": {
+      "selected_region_ids": [
+        "R002",
+        "R003",
+        "R006",
+        "R007"
+      ],
+      "selected_region_count": 4,
+      "target_face_ref_recall": 1.0,
+      "selected_face_ref_count": 205,
+      "selection_node_visits": 169,
+      "selected_query_node_visits": 199,
+      "total_node_visits": 368,
+      "full_query_node_visits": 3001,
+      "node_visit_reduction_factor": 8.155,
+      "selected_query_complete": true,
+      "selected_query_seconds": 0.00023529998725280166,
+      "region_precision": 1.0,
+      "region_recall": 1.0,
+      "oracle_region_ids": [
+        "R002",
+        "R003",
+        "R006",
+        "R007"
+      ]
+    },
+    "chair_seat": {
+      "selected_region_ids": [
+        "R002",
+        "R003"
+      ],
+      "selected_region_count": 2,
+      "target_face_ref_recall": 1.0,
+      "selected_face_ref_count": 181,
+      "selection_node_visits": 169,
+      "selected_query_node_visits": 125,
+      "total_node_visits": 294,
+      "full_query_node_visits": 3001,
+      "node_visit_reduction_factor": 10.207,
+      "selected_query_complete": true,
+      "selected_query_seconds": 0.00014459999511018395,
+      "region_precision": 1.0,
+      "region_recall": 1.0,
+      "oracle_region_ids": [
+        "R002",
+        "R003"
+      ]
+    },
+    "chair_legs": {
+      "selected_region_ids": [
+        "R002",
+        "R003"
+      ],
+      "selected_region_count": 2,
+      "target_face_ref_recall": 1.0,
+      "selected_face_ref_count": 181,
+      "selection_node_visits": 169,
+      "selected_query_node_visits": 125,
+      "total_node_visits": 294,
+      "full_query_node_visits": 3001,
+      "node_visit_reduction_factor": 10.207,
+      "selected_query_complete": true,
+      "selected_query_seconds": 0.00013580001541413367,
+      "region_precision": 1.0,
+      "region_recall": 1.0,
+      "oracle_region_ids": [
+        "R002",
+        "R003"
+      ]
+    }
+  },
+  "ground_truth_note": "Oracle regions are derived from private source face ownership and conservative voxel surface_refs. They are an upper bound, not a Jev result."
+}

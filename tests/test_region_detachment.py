@@ -3,10 +3,10 @@ from unittest import TestCase
 import numpy as np
 import trimesh
 
-from angrid.importers.gltf import voxelize_glb
-from angrid.region_detachment import detach_region
-from angrid.source_mesh import load_source_part_mesh
-from angrid.world import WorldError
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.editing.region_detachment import detach_region
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.core.errors import WorldError
 
 
 def fixture(warped=False, sibling=False, apex_height=2):

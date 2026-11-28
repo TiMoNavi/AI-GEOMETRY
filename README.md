@@ -46,7 +46,7 @@ npm run dev
 
 **看 AI 和网页怎样执行同一项任务。** 在同一个工程打开右侧「调用记录」，窄屏点场景上方的调用记录按钮。选中一次调用可看浏览器、MCP 或 HTTP 来源、运行阶段、处理函数、耗时、输入和结果摘要、错误及前后游标。长查询运行时也会出现在列表。点击游标可回看相应快照。左侧「操作历史」按分支保存可回放步骤，撤销和重做移动该分支的执行位置。
 
-网页一次创建模型并加入场景会记录两次关联调用。AI 可给同一任务的多次调用传相同 `trace_id`，在右栏按链路顺序展开。每次写入仍单独使用 `call_id`。原始 HTTP 客户端可发送 `X-AnGrid-Trace-Id`，通过 `GET /api/documents/{id}/calls?trace_id=…&order=asc` 分页读取。执行记录自新版服务启用起保存在本机工作区，既有历史步仍可回放。工程文件携带世界与分支历史，工作区调用日志单独存储。[执行记录实现](angrid/call_log.py) · [浏览器与真实 MCP 验收](web/tests/call_trace_acceptance.py)
+网页一次创建模型并加入场景会记录两次关联调用。AI 可给同一任务的多次调用传相同 `trace_id`，在右栏按链路顺序展开。每次写入仍单独使用 `call_id`。原始 HTTP 客户端可发送 `X-AnGrid-Trace-Id`，通过 `GET /api/documents/{id}/calls?trace_id=…&order=asc` 分页读取。执行记录自新版服务启用起保存在本机工作区，既有历史步仍可回放。工程文件携带世界与分支历史，工作区调用日志单独存储。[执行记录实现](angrid/transport/call_log.py) · [浏览器与真实 MCP 验收](web/tests/call_trace_acceptance.py)
 
 开发和生产预览都会启动本机 Python 服务。首次启动用三步演示初始化项目根目录的 `.angrid/geometry-workbench.sqlite3`。此后同一文件保存各分支、修改步骤、选区及编辑位置，关闭工作台再打开即可继续。设置 `ANGRID_DB` 可以切换文件，独立运行时也可用 `python -m angrid serve --db 路径`。同一文件由一个服务打开，网页与 AI 连接到该服务。首次安装依赖后可以离线运行。在 `web/` 执行 `npm test` 复跑回放测试，执行 `npm run build` 和 `npm run preview` 查看生产构建。[世界格式与存档生成命令](docs/M1世界与回放.md)
 
@@ -62,19 +62,23 @@ npm run dev
 
 ## 让 AI 调用工作台工具
 
+内置 AI 每轮从 `.angrid/agent.json` 的顶层 `tool_profile` 读取工具模式。默认 `"voxel"` 使用体素工具目录。要恢复完整目录，在同一位置设置 `"tool_profile": "full"`，下一条工程消息即生效，已有会话也会更新。[配置示例](agent.example.json)
+
+两种模式都能调用只读工具 `geometry-prioritize-cell-regions`。当精查名额有限时，它从同一部件的粗格中提出优先读取的区域。默认使用本地排序，显式传 `strategy="jev"` 才会将目标描述和匿名区域观察发给 FoxAPI 的 Jev Choice。工作台后端优先读取 `FOXAPI_KEY`，Windows 也支持通过 pywin32 读取当前用户凭据管理器中与此工作目录绑定的凭据。回执的 `strategy_used` 和 `fallback_reason` 给出实际路径。[AI 选格指引](.agents/skills/angrid-geometry/references/voxel-workflows.md) · [接入与实测](competition/Jev选区接入方案.md)
+
 在支持 MCP 的客户端添加一个 stdio 服务，工作目录设为本项目根目录，命令和参数如下。将地址替换成当前工作台显示的地址。MCP 适配器使用 Python 3.10 或更高版本，首次使用时在该解释器中安装 `python -m pip install "mcp>=1.30,<2"`。
 
 ```sh
-python -m angrid.mcp --url http://127.0.0.1:5173
+python -m angrid.transport.mcp --url http://127.0.0.1:5173
 ```
 
-AnGrid MCP 的 `tools/list` 只列出三个入口。`search_tools` 用中英文关键词或命令名搜索当前工程的操作，候选带有用途、副作用和八叉树标记。`describe_tool` 返回选中操作的完整参数。`call_tool` 用名称和 `arguments` 执行，返回原操作的回执。例如先搜索 `家具占地边缘到门洞的距离`，再查看 `geometry-measure-projection-distance` 的定义。执行写操作时，将会话、版本和重试字段也放在 `arguments` 中。
+stdio MCP 默认使用 `voxel`，需完整目录时在启动命令后加 `--tool-profile full`。`tools/list` 列出三个入口。`search_tools` 用中英文关键词或命令名搜索当前模式的操作，候选带有用途、副作用和八叉树标记。`describe_tool` 返回选中操作的完整参数。`call_tool` 用名称和 `arguments` 执行，返回原操作的回执。例如先搜索 `家具占地边缘到门洞的距离`，再查看 `geometry-measure-cell-footprint-distance` 的定义。执行写操作时，将会话、版本和重试字段也放在 `arguments` 中。
 
 多个客户端可以同时连接同一工作台。所有 AnGrid MCP 客户端均使用按需发现工具目录。
 
-日常操作使用项目 skill `$angrid-geometry`，MCP 客户端可读取 `angrid://skills/angrid-geometry`。观察、测量与编辑的详细工作流在 `angrid://skills/angrid-geometry/workflows`。做解法对照或复现实验时，主 skill 指向原有研究指南 `angrid://skills/angrid-explore` 和经历记录 `angrid://skills/angrid-explore/experience`。[编辑器操作指南](.agents/skills/angrid-geometry/SKILL.md) · [解题试验指南](docs/skill工具调用研究草案/SKILL.md)
+项目 skill `$angrid-geometry` 和 MCP 资源 `angrid://skills/angrid-geometry/workflows` 按当前模式提供工作流。`voxel` 指导局部选区、材料测量和未决结果的报告，GLB 导出使用 `surface=voxel`。`full` 另提供源几何流程、研究指南 `angrid://skills/angrid-explore` 和实验记录 `angrid://skills/angrid-explore/experience`。网页与 HTTP 使用工作台的完整工具目录。[体素工作流](.agents/skills/angrid-geometry/references/voxel-workflows.md) · [编辑器操作指南](.agents/skills/angrid-geometry/SKILL.md)
 
-连接后可以让 AI “查看上一次移动影响了哪些方块”，或“撤销刚才的上移，把同一批方块向右移一格”。MCP 和 HTTP 都从同一份[工具注册表](angrid/tools.py)发现生成、选择、平移、读历史、撤销、重做和切换分支的工具。
+连接后可以让 AI “查看上一次移动影响了哪些方块”，或“撤销刚才的上移，把同一批方块向右移一格”。MCP 和 HTTP 都从同一份[工具注册表](angrid/protocol/tools.py)发现生成、选择、平移、读历史、撤销、重做和切换分支的工具。
 
 工作台和 MCP 的工具显示名用 `[非八叉树]` 标记完全不使用空间八叉树的工具，例如 `geometry-measure-surface-area [非八叉树]`。调用时使用目录中的 `name`。HTTP 的 `octree_usage` 和 MCP 的 `_meta.angrid.octree_usage` 可用于筛选。`none` 表示无八叉树操作，`used` 表示使用树，`conditional` 表示依输入或模式选择。截面、投影距、平面切割和网格导出还在回执中返回 `search_method`，可在执行详情查看本次实际路径。切割的路径指定位待裁三角面的方法。
 
@@ -130,6 +134,10 @@ foreach ($img in $views.result.images) {
 `state_read.result` 包含 `branch`、`step`、`world_version`、`world`、`selection` 和该步完整记录 `entry`。网页点历史行使用这个工具，点场景顶部“多视图”可以查看该步终态的四个标准投影。MCP 返回原生 PNG 图像内容与相机元数据，支持图像工具结果的 AI 客户端可直接看到图片。可选视角为正、后、左、右、俯、仰、等距，每边支持 64–1024 像素，默认 512。请求标准视图时无须打开浏览器。[存储结构与恢复过程](docs/安格世界模型核心设计.md#历史状态如何落盘和读取)
 
 对同一步进行精度查询时，把该步、实体、测点与容差一起传入。计算容差不读取网页画质档，也不会改世界。
+
+在「多视图」中选择取景对象和部件，可以单独查看装配或某个零件。「六视图拼图」把前、左、等距、后、右、俯视图放进同一张 PNG，六格共用比例尺。AI 调用 `capture_view` 时传 `entity_id`、可选的 `part_id` 和 `layout="sheet"` 即可取得相同视图。
+
+在「工具调用 → 建模、装配与网格导出」选择「按连通性拆件」，指定导入 GLB 的部件后点击「预览拆件」，可查看各候选的面数、封闭内腔数和局部范围。「拆为独立子件」把原实体保留为装配，子件保留原世界位姿。子件按导入时的格宽重建体素，已有的局部加密需在子件上重新执行。对于连在同一壳体上的局部特征，可按选定面区拆分。在「逐层观察立方格」中展开「局部字符切片」，可沿 X、Y、Z 任一轴查看当前格中央的截面及其图例。
 
 ```powershell
 $measurement = Invoke-AnGridTool @{
@@ -212,9 +220,9 @@ $asset.result.parts.part_id
 
 AI 可用 `geometry-create-plate` 和 `instantiate_geometry_asset` 建立实例，用 `geometry-preview-plate-hole` 获取 `preview_ref`，再将它与相同尺寸、目标、`base_version` 交给 `geometry-edit-plate-hole`。孔心是板局部 XY 坐标，新孔默认居中，调参时省略孔心会沿用原位置。当前特征为沿板局部 Z 贯穿的单个矩形孔。
 
-`model-export-geometry` 接受 `branch`、`step`、`entity_ids` 及单实体的 `part_ids`。用 `mode=parts` 保留部件，`mode=assembly` 求并集。用 `surface=exact` 输出方块及原生几何的解析边界，`surface=voxel` 输出实心格和边界格的外壳、略过未知格。`auto` 对原生部件采用解析边界，对导入模型采用占据格。回执逐部件注明表面依据、资产引用和几何版本，HTTP 返回 `content_base64`，MCP 返回 GLB 资源。文件使用米和 glTF 的 Y 向上坐标。[工具定义](angrid/tools.py) · [端到端测试](tests/test_geometry_authoring.py) · [浏览器验收](web/tests/native_geometry_acceptance.py)
+`model-export-geometry` 接受 `branch`、`step`、`entity_ids` 及单实体的 `part_ids`。用 `mode=parts` 保留部件，`mode=assembly` 求并集。用 `surface=exact` 输出方块及原生几何的解析边界，`surface=voxel` 输出实心格和边界格的外壳、略过未知格。`auto` 对原生部件采用解析边界，对导入模型采用占据格。回执逐部件注明表面依据、资产引用和几何版本，HTTP 返回 `content_base64`，MCP 返回 GLB 资源。文件使用米和 glTF 的 Y 向上坐标。[工具定义](angrid/protocol/tools.py) · [端到端测试](tests/test_geometry_authoring.py) · [浏览器验收](web/tests/native_geometry_acceptance.py)
 
-若要保留导入曲面及切割封口，指定 `surface=source`，多个部件选择 `mode=parts`。工作台的「逐层观察立方格」可从根格走到边界叶，查看格内源面并提交单格细化。运行 `python -m experiments.platform_recursive_document` 可生成包含火箭与独立发射台的可打开工程，第 2 至 4 步记录同一台面的三种局部观察尺度。[样例生成与重开验证](experiments/platform_recursive_document.py)
+若要保留导入曲面及切割封口，指定 `surface=source`，多个部件选择 `mode=parts`。工作台的「逐层观察立方格」可从根格走到边界叶，查看格内源面并提交单格细化。运行 `python -m experiments.observation.platform_recursive_document` 可生成包含火箭与独立发射台的可打开工程，第 2 至 4 步记录同一台面的三种局部观察尺度。[样例生成与重开验证](experiments/observation/platform_recursive_document.py)
 
 ## 跑一次开孔实验
 
@@ -234,8 +242,24 @@ python prototypes/voxel_demo.py
 
 | 目录 | 内容 |
 | --- | --- |
+| [angrid/](angrid/) | Python 后端。包根提供 `python -m angrid` 命令行入口 |
+| [angrid/core/](angrid/core/) | 世界模型、位姿、基础校验和异常 |
+| [angrid/geometry/](angrid/geometry/) | `assets/` 管理几何表示，`editing/` 修改几何，`queries/` 测量几何。运动检测、空间运算、实体拓扑和网格转换分别放在 `motion/`、`spatial/`、`topology/`、`io/` |
+| [angrid/importers/](angrid/importers/) · [angrid/generators/](angrid/generators/) · [angrid/visualization/](angrid/visualization/) | 将外部模型导入世界、按参数生成资产、把快照绘制成图像 |
+| [angrid/application/](angrid/application/) · [angrid/persistence/](angrid/persistence/) | 前者通过 `Documents` 管理工程，`Session` 协调工具调用、事务与历史。`handlers/` 按查询、运动、区域观察和资产编辑等职责拆分处理函数。后者管理 SQLite、工程文件格式和步骤回放 |
+| [angrid/protocol/](angrid/protocol/) · [angrid/transport/](angrid/transport/) | 工具声明与发现放在协议层。HTTP 服务、stdio MCP 适配器和调用日志放在传输层 |
+| [angrid/agent/](angrid/agent/) | 工作台内置 AI 的配置、对话执行和存储 |
+| [web/src/](web/src/) | React 与 Three.js 工作台。`app/` 组装页面，`api/` 与后端通信，`model/` 解码并回放状态，`geometry/` 处理空间计算。视口、编辑、工程、历史、工具目录和 AI 面板归入 `features/` |
+| [web/tests/](web/tests/) | 浏览器工作台的端到端验收。前端单元测试与被测模块放在一起 |
+| [tests/](tests/) · [examples/](examples/) | Python 测试与可直接读取的示例场景、回放记录 |
 | `docs/` | 安格的设计、研究命题和搭建计划 |
-| `prototypes/` | 可直接运行的实验代码 |
-| `experiments/evidence/` | 按运行日期保留的实验输出，作为状态登记的证据 |
+| [experiments/geometry/](experiments/geometry/) | 格内精度、几何观测和建模对照实验 |
+| [experiments/contest/](experiments/contest/) | 赛题几何检查、查询复核和评分器 |
+| [experiments/assembly/](experiments/assembly/) | 装配接口识别与对接实验 |
+| [experiments/replay/](experiments/replay/) | 赛题编辑步骤的独立回放 |
+| [experiments/observation/](experiments/observation/) | 八叉树局部观测和可回放工程生成 |
+| [experiments/workbench/](experiments/workbench/) | 经工作台 HTTP 或 MCP 接口运行的实验 |
+| [experiments/evidence/](experiments/evidence/) | 按运行日期保留的实验输出，作为状态登记的证据 |
+| [prototypes/](prototypes/) | 可直接运行的原型代码 |
 | `competition/` | 比赛资料、十题拆解、HTML 预览和原始附件。解压目录内保留官方格式分组及配套文件 |
 | `reference/` | 论文 PDF、索引和中文精读 |

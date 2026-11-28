@@ -1,0 +1,233 @@
+{
+  "repeats": 5,
+  "endpoint": "stdio MCP -> loopback HTTP -> Session",
+  "timing": "includes dispatch, persistence, JSON and geometry; excludes import and client startup",
+  "cache": "clear application node cache before every query; OS and SQLite caches may be warm",
+  "source_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2",
+  "q03": {
+    "profile": "full",
+    "pitch_m": 0.25,
+    "operation": "geometry-find-section",
+    "arguments": {
+      "entity_id": "q03",
+      "part_id": "A001",
+      "plane_normal": [
+        0,
+        0,
+        1
+      ],
+      "branch": "main",
+      "step": 4,
+      "plane_point_m": [
+        0,
+        0,
+        0.0
+      ],
+      "target_area_m2": 1,
+      "area_tolerance_m2": 1e-07,
+      "offset_range_m": [
+        0,
+        1
+      ]
+    },
+    "methods": {
+      "previous": {
+        "samples_ms": [
+          2483.6628999910317,
+          2397.502100036945,
+          2378.136099956464,
+          2394.962599966675,
+          2927.006999962032
+        ],
+        "output": {
+          "mcp_output_geometry_sha256": "ad5d2866091fda65bdcee0de2a1abb8ddc535fd7766edd992a8af7e427d55702",
+          "area_m2": 0.9999999228855674,
+          "final_contours": 1,
+          "search_method": "octree",
+          "offset_m": 0.1746808886528015,
+          "reads": {
+            "source_blob_reads": 1,
+            "source_scene_decodes": 1,
+            "source_mesh_faces_loaded": 16128,
+            "indexed_surface_face_reads": 0,
+            "indexed_node_lookups": 1744,
+            "indexed_node_db_reads": 206
+          }
+        },
+        "median_ms": 2397.502100036945,
+        "tested_per_plane": [
+          2688,
+          1536,
+          1792,
+          2304,
+          4736,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304,
+          2304
+        ],
+        "triangles_tested": 61440,
+        "all_planes_evidence_sha256": "0274772e83d5fe704a1adbe8f75b91ba9089eb4f97aae3b26ee8c3452d21f78d",
+        "execution_id": "14"
+      },
+      "integrated": {
+        "samples_ms": [
+          1567.5626000156626,
+          1515.0872999802232,
+          1570.5218000221066,
+          1653.8069000234827,
+          1535.27250001207
+        ],
+        "output": {
+          "mcp_output_geometry_sha256": "ad5d2866091fda65bdcee0de2a1abb8ddc535fd7766edd992a8af7e427d55702",
+          "area_m2": 0.9999999228855674,
+          "final_contours": 1,
+          "search_method": "axis_face_ranges",
+          "offset_m": 0.1746808886528015,
+          "reads": {
+            "source_blob_reads": 1,
+            "source_scene_decodes": 1,
+            "source_mesh_faces_loaded": 16128,
+            "indexed_surface_face_reads": 0,
+            "indexed_node_lookups": 112,
+            "indexed_node_db_reads": 108
+          }
+        },
+        "median_ms": 1567.5626000156626,
+        "tested_per_plane": [
+          2688,
+          1536,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256,
+          256
+        ],
+        "triangles_tested": 10368,
+        "all_planes_evidence_sha256": "0274772e83d5fe704a1adbe8f75b91ba9089eb4f97aae3b26ee8c3452d21f78d",
+        "execution_id": "15"
+      }
+    }
+  },
+  "q07": {
+    "profile": "voxel",
+    "pitch_m": 0.1,
+    "operation": "geometry-measure-section",
+    "arguments": {
+      "entity_id": "q07",
+      "part_id": "A001",
+      "plane_normal": [
+        0,
+        0,
+        1
+      ],
+      "branch": "main",
+      "step": 5,
+      "plane_point_m": [
+        0,
+        0,
+        0.5
+      ]
+    },
+    "methods": {
+      "previous": {
+        "samples_ms": [
+          111.51760001666844,
+          143.83600000292063,
+          102.05999994650483,
+          100.77499999897555,
+          99.49779999442399
+        ],
+        "output": {
+          "mcp_output_geometry_sha256": "568b7a50b1a56117d8f4543ee4afb2e69d6cc416e90bde8f9eab6889c66bdd21",
+          "area_m2": 2.3535729364796563,
+          "final_contours": 1,
+          "search_method": "octree",
+          "offset_m": null,
+          "reads": {
+            "source_blob_reads": 0,
+            "source_scene_decodes": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_surface_face_reads": 768,
+            "indexed_node_lookups": 199,
+            "indexed_node_db_reads": 199
+          }
+        },
+        "median_ms": 102.05999994650483,
+        "tested_per_plane": [
+          768
+        ],
+        "triangles_tested": 768,
+        "all_planes_evidence_sha256": "35ace942eed79d94283ffe8401f33a8bfb1e1917f482a5f2e127706d427f6ede",
+        "execution_id": "30"
+      },
+      "integrated": {
+        "samples_ms": [
+          113.02560003241524,
+          102.14039997663349,
+          103.7406999967061,
+          104.33799994643778,
+          101.57679999247193
+        ],
+        "output": {
+          "mcp_output_geometry_sha256": "568b7a50b1a56117d8f4543ee4afb2e69d6cc416e90bde8f9eab6889c66bdd21",
+          "area_m2": 2.3535729364796563,
+          "final_contours": 1,
+          "search_method": "octree",
+          "offset_m": null,
+          "reads": {
+            "source_blob_reads": 0,
+            "source_scene_decodes": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_surface_face_reads": 768,
+            "indexed_node_lookups": 199,
+            "indexed_node_db_reads": 199
+          }
+        },
+        "median_ms": 103.7406999967061,
+        "tested_per_plane": [
+          768
+        ],
+        "triangles_tested": 768,
+        "all_planes_evidence_sha256": "35ace942eed79d94283ffe8401f33a8bfb1e1917f482a5f2e127706d427f6ede",
+        "execution_id": "31"
+      }
+    }
+  }
+}

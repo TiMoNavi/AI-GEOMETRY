@@ -1,8 +1,8 @@
 import math
 from unittest import TestCase
 
-from angrid.planar_registration import match_planar_landmarks
-from angrid.world import WorldError
+from angrid.geometry.editing.planar_registration import match_planar_landmarks
+from angrid.core.errors import WorldError
 
 
 class PlanarRegistrationTests(TestCase):

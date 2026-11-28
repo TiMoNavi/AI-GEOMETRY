@@ -1,8 +1,12 @@
+from copy import deepcopy
 import unittest
 
-from angrid.importers import import_model, refine_region, validate_voxel_asset
-from angrid.importers.gltf import _cell_bounds
-from angrid.world import WorldError
+from angrid.importers import import_model
+from angrid.geometry.editing.refinement import refine_region
+from angrid.geometry.assets.cell_refinement import split_boundary_cell
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.geometry.assets.voxel_assets import _cell_bounds, validate_voxel_asset
+from angrid.core.errors import WorldError
 
 
 class AdaptiveRefinementTests(unittest.TestCase):
@@ -39,6 +43,7 @@ class AdaptiveRefinementTests(unittest.TestCase):
         )
         self.assertTrue(report["met_surface_resolution"])
         self.assertEqual(report["splits"], 1)
+        self.assertEqual(report["visited_nodes"], 5)
         self.assertAlmostEqual(report["max_boundary_cell_size_m"], 0.125)
         self.assertEqual(report["unresolved_boundary_leaves"], [])
         validate_voxel_asset(refined)
@@ -83,6 +88,58 @@ class AdaptiveRefinementTests(unittest.TestCase):
         with self.assertRaisesRegex(WorldError, "max_child_tests"):
             refine_region(self.asset, self.source, self.part["part_id"], [self.point, self.point],
                           target_cell_size_m=0.01, max_child_tests=True)
+
+    def test_cell_split_returns_eight_classifications_without_mutating_asset(self):
+        import numpy as np
+
+        original_tree = deepcopy(self.part["octree"])
+        mesh = load_source_part_mesh(self.source, self.asset, self.part)
+        triangles = mesh.triangles
+        result = split_boundary_cell(
+            self.part["octree"], self.leaf, triangles,
+            triangles.min(axis=1), triangles.max(axis=1),
+            classify_clear_point=lambda _point: "solid",
+        )
+
+        self.assertIsNone(result["stop_reason"])
+        self.assertEqual(result["child_tests"], 8)
+        self.assertEqual(len(result["children"]), 8)
+        self.assertEqual([child["morton"] for child in result["children"]],
+                         [self.leaf["morton"] * 8 + i for i in range(8)])
+        self.assertTrue(all(child["depth"] == self.leaf["depth"] + 1 for child in result["children"]))
+        self.assertTrue(all(child["state"] in {"boundary", "solid"} for child in result["children"]))
+        self.assertGreaterEqual(result["triangle_tests_charged"], result["triangle_tests_evaluated"])
+        self.assertTrue(all("surface_refs" in child for child in result["children"]
+                            if child["state"] == "boundary"))
+        self.assertTrue(np.array_equal(triangles, mesh.triangles))
+        self.assertEqual(self.part["octree"], original_tree)
+
+    def test_cell_split_triangle_budget_stop_has_no_partial_children(self):
+        mesh = load_source_part_mesh(self.source, self.asset, self.part)
+        triangles = mesh.triangles
+        result = split_boundary_cell(
+            self.part["octree"], self.leaf, triangles,
+            triangles.min(axis=1), triangles.max(axis=1), triangle_budget=0,
+        )
+
+        self.assertEqual(result["stop_reason"], "triangle_test_budget")
+        self.assertEqual(result["child_tests"], 8)
+        self.assertEqual(result["triangle_tests_charged"], 0)
+        self.assertEqual(result["triangle_tests_evaluated"], 0)
+        self.assertIsNone(result["children"])
+
+    def test_cell_split_reference_budget_returns_classified_but_uncommittable_children(self):
+        mesh = load_source_part_mesh(self.source, self.asset, self.part)
+        triangles = mesh.triangles
+        result = split_boundary_cell(
+            self.part["octree"], self.leaf, triangles,
+            triangles.min(axis=1), triangles.max(axis=1),
+            existing_surface_refs=len(self.leaf["surface_refs"]), max_surface_refs=0,
+        )
+
+        self.assertEqual(result["stop_reason"], "asset_reference_budget")
+        self.assertEqual(len(result["children"]), 8)
+        self.assertGreater(result["triangle_tests_evaluated"], 0)
 
 
 if __name__ == "__main__":

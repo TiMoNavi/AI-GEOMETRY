@@ -6,9 +6,13 @@ from unittest.mock import patch
 from pathlib import Path
 from uuid import uuid4
 
-from angrid.importers import import_model, iter_asset_voxels, read_octree_node, validate_voxel_asset
-from angrid.importers.gltf import MAX_OCTREE_DEPTH, MODEL_ROOT, _read_glb_header, _source_file
-from angrid.world import WorldError
+from angrid.importers import import_model
+from angrid.geometry.assets.voxel_assets import (
+    MAX_OCTREE_DEPTH, iter_asset_voxels, read_octree_node, validate_voxel_asset,
+)
+from angrid.importers.gltf import FIXED_INPUT_MODEL_ROOT, MODEL_ROOT, _source_file
+from angrid.geometry.assets.source_mesh import validate_glb_header
+from angrid.core.errors import WorldError
 
 
 SAMPLE_GLB = "GLTF/AI_Geometry_Input.glb"
@@ -21,6 +25,25 @@ def _minimal_glb(header):
 
 
 class ModelImporterTests(unittest.TestCase):
+    def test_over_budget_batch_reports_one_candidate_before_voxelizing_any_part(self):
+        import re
+        import trimesh
+        from angrid.geometry.io import glb_voxelization as voxel
+
+        scene = trimesh.Scene()
+        scene.add_geometry(trimesh.creation.box(extents=[.01, .01, .01]), node_name="first")
+        scene.add_geometry(trimesh.creation.box(extents=[1, 1, 1]), node_name="last")
+        source = scene.export(file_type="glb")
+        with patch.object(voxel, "MAX_PART_GRID_CELLS", 2500):
+            with patch.object(voxel, "_voxelize_mesh") as build:
+                with self.assertRaisesRegex(WorldError, "last: voxel grid") as caught:
+                    voxel.voxelize_glb(source, .01)
+                build.assert_not_called()
+            pitch = float(re.search(r"Try voxel_size_m=([\d.e+-]+)", str(caught.exception))[1])
+            asset = voxel.voxelize_glb(source, pitch)
+            self.assertEqual(asset["voxel_size_m"], pitch)
+            self.assertEqual(asset["import_report"]["part_count"], 2)
+
     def test_default_part_selection_imports_the_complete_sample(self):
         asset, source = import_model(SAMPLE_GLB, voxel_size_m=0.4, part_ids=None)
 
@@ -146,7 +169,7 @@ class ModelImporterTests(unittest.TestCase):
         try:
             # The outer box spans 17³ grid positions, including the inner air.
             # Only occupied positions count towards the import budget.
-            with patch("angrid.importers.gltf.MAX_TOTAL_VOXELS", 17 ** 3 - 1):
+            with patch("angrid.geometry.io.glb_voxelization.MAX_TOTAL_VOXELS", 17 ** 3 - 1):
                 asset, _ = import_model(path.name, voxel_size_m=0.125)
         finally:
             path.unlink(missing_ok=True)
@@ -172,11 +195,11 @@ class ModelImporterTests(unittest.TestCase):
 
     def test_glb_container_blocks_external_resources_and_truncation(self):
         header = {"asset": {"version": "2.0"}, "accessors": [], "meshes": []}
-        _read_glb_header(_minimal_glb(header))
+        validate_glb_header(_minimal_glb(header))
         with self.assertRaisesRegex(WorldError, "external GLB resources"):
-            _read_glb_header(_minimal_glb({**header, "buffers": [{"uri": "../../payload.bin"}]}))
+            validate_glb_header(_minimal_glb({**header, "buffers": [{"uri": "../../payload.bin"}]}))
         with self.assertRaises(WorldError):
-            _read_glb_header(b"glTF")
+            validate_glb_header(b"glTF")
 
     def test_path_policy_and_manifest_hash_are_enforced(self):
         with self.assertRaises(WorldError):
@@ -192,6 +215,16 @@ class ModelImporterTests(unittest.TestCase):
         asset["parts"][0]["octree"]["max_depth"] = MAX_OCTREE_DEPTH + 1
         with self.assertRaisesRegex(WorldError, "content hash"):
             validate_voxel_asset(asset)
+
+    def test_fixed_input_paths_resolve_and_preserve_their_source_uri(self):
+        path = FIXED_INPUT_MODEL_ROOT / "B-platform.glb"
+        relative = path.relative_to(MODEL_ROOT.parent.parent).as_posix()
+        self.assertEqual(_source_file(relative), _source_file(str(path)))
+        asset, _ = import_model(relative, voxel_size_m=.5)
+        self.assertEqual(asset["source"]["path"], relative)
+        self.assertEqual([part["part_id"] for part in asset["parts"]], ["B002"])
+        with self.assertRaises(WorldError):
+            _source_file(str(FIXED_INPUT_MODEL_ROOT / ".." / ".." / "比赛题目.md"))
 
 
 if __name__ == "__main__":

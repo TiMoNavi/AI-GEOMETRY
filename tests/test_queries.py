@@ -4,9 +4,10 @@ from fractions import Fraction
 from pathlib import Path
 import unittest
 
-from angrid.operations import generate_stack
-from angrid.queries import query_cube_clearance
-from angrid.world import WorldError, load_world
+from angrid.geometry.editing.operations import generate_stack
+from angrid.geometry.queries.queries import query_cube_clearance
+from angrid.core.errors import WorldError
+from angrid.core.world import load_world
 
 
 ROOT = Path(__file__).resolve().parents[1]

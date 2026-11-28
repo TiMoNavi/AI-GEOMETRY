@@ -6,11 +6,11 @@ from unittest.mock import patch
 
 import trimesh
 
-from angrid.geometry_volume import measure_asset_volume
-from angrid.history import Session
-from angrid.importers.gltf import voxelize_glb
-from angrid.importers.refinement import refine_region
-from angrid.world import WorldError
+from angrid.geometry.queries.geometry_volume import measure_asset_volume
+from angrid.application.session import Session
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.editing.refinement import refine_region
+from angrid.core.errors import WorldError
 from tests.test_geometry_relations import world_with_cubes
 
 
@@ -49,6 +49,19 @@ class GeometryVolumeTests(unittest.TestCase):
         self.assertEqual(ball["step"], 1)
         self.assertEqual(ball["parts"][0]["source_triangle_count"], 16128)
         self.assertAlmostEqual(ball["volume_m3"], 4.184582186970585)
+        indexed_args = {**args, "surface_policy": "indexed_only"}
+        with patch.object(session._store, "surface_bytes", side_effect=AssertionError("archived source read")):
+            for expected_reads in (16128, 0):
+                response = session.invoke("geometry-measure-volume", indexed_args)
+                self.assertEqual(response["status"], "ok", response)
+                result = response["result"]
+                self.assertEqual(result["volume_m3"], ball["volume_m3"])
+                self.assertEqual(result["geometry_basis"], "indexed_surface_triangles")
+                self.assertEqual(result["geometry_reads"]["indexed_surface_face_reads"], expected_reads)
+                self.assertEqual(result["geometry_reads"]["volume_cache_hit"], expected_reads == 0)
+            denied = session.invoke("geometry-measure-volume", {**indexed_args, "triangle_budget": 10})
+            self.assertEqual(denied["status"], "failed")
+            self.assertEqual(denied["geometry_reads"]["indexed_surface_face_reads"], 0)
         self.assertLess(abs(ball["volume_m3"] / (4 * math.pi / 3) - 1), .003)
         cells = session.invoke("geometry-measure-volume", {**args, "method": "octree_bounds"})
         self.assertEqual(cells["status"], "ok", cells)
@@ -64,6 +77,33 @@ class GeometryVolumeTests(unittest.TestCase):
         result = measure_asset_volume(asset, source)
         self.assertEqual(result["volume_m3"], 64 - 8 + 1)
         self.assertEqual(result["parts"][0]["shell_count"], 3)
+        halves = measure_asset_volume(asset, source, part_id="p0", plane_point_m=[2, 2, 2], plane_normal=[1, -2, 3])
+        for key in ("negative_halfspace", "positive_halfspace"):
+            self.assertLessEqual(halves[key]["lower_bound_m3"], 57 / 2)
+            self.assertGreaterEqual(halves[key]["upper_bound_m3"], 57 / 2)
+
+    def test_halfspace_exact_oblique_boundary_tangency_and_far_plane_anchor(self):
+        asset, source = _source(trimesh.creation.box())
+        cases = [
+            ([.5, 0, 0], [1, 1, 1], Fraction(1, 48)),
+            ([2**55, 1 - 2**55, 0], [1, 1, 0], Fraction(1, 2)),
+            ([0, 0, 0], [0, 1, 0], 0), ([1, 1, 1], [0, 0, 2], 1), ([-1, 0, 0], [2, 0, 0], 0),
+        ]
+        for point, normal, expected in cases:
+            for sign in (-1, 1):
+                with self.subTest(point=point, normal=normal, sign=sign):
+                    measured = measure_asset_volume(asset, source, part_id="p0", plane_point_m=point,
+                                                    plane_normal=[sign * n for n in normal])
+                    fraction = expected if sign == 1 else 1 - expected
+                    for key, value in (("negative_halfspace", fraction), ("positive_halfspace", 1 - fraction)):
+                        bounds = measured[key]
+                        self.assertLessEqual(bounds["lower_bound_m3"], value)
+                        self.assertGreaterEqual(bounds["upper_bound_m3"], value)
+                        self.assertLess(bounds["upper_bound_m3"] - bounds["lower_bound_m3"], 1e-15)
+                    self.assertEqual(measured["volume_m3"], 1)
+        for args in ({"plane_normal": [1, 0, 0]}, {"plane_point_m": [0, 0, 0], "plane_normal": [0, 0, 0]}):
+            with self.assertRaises(WorldError):
+                measure_asset_volume(asset, source, part_id="p0", **args)
 
     def test_overlapping_parts_are_counted_once_with_one_glb_parse(self):
         a, b = trimesh.creation.box(), trimesh.creation.box()
@@ -105,6 +145,8 @@ class GeometryVolumeTests(unittest.TestCase):
             self.assertEqual(result["status"], "unknown")
             self.assertIsNone(result["volume_m3"])
             self.assertIsNone(result["upper_bound_m3"])
+        cut = measure_asset_volume(asset, source, part_id="p0", plane_point_m=[0, 0, 0], plane_normal=[1, 0, 0])
+        self.assertEqual(cut["positive_halfspace"]["status"], "unknown")
         legacy, _ = _source(trimesh.creation.box())
         legacy = deepcopy(legacy)
         del legacy["parts"][0]["solid_topology"]

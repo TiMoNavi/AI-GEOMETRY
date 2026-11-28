@@ -3,14 +3,16 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from angrid.geometry_inspection import query_entity_bounds
-from angrid.history import Session, replay
-from angrid.operations import create_assembly, reparent_entity, select_top, translate
-from angrid.queries import query_cube_clearance
-from angrid.render import render_views
-from angrid.scene_distance import query_scene_distance
-from angrid.world import (WorldError, assembly_members, cell_corner_m, geometry_entity_ids,
-                          geometry_world, load_world, validate_world, world_translations)
+from angrid.geometry.queries.geometry_inspection import query_entity_bounds
+from angrid.application.session import Session
+from angrid.persistence.records import replay
+from angrid.geometry.editing.operations import create_assembly, reparent_entity, select_top, translate
+from angrid.geometry.queries.queries import query_cube_clearance
+from angrid.visualization.render import render_views
+from angrid.geometry.queries.scene_distance import query_scene_distance
+from angrid.core.errors import WorldError
+from angrid.core.world import (assembly_members, cell_corner_m, geometry_entity_ids, geometry_world,
+                               load_world, validate_world, world_translations)
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "m1"

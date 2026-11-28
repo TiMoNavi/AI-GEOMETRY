@@ -10,8 +10,8 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 
-from angrid.server import create_server
-from angrid.tools import tool_definitions
+from angrid.transport.server import create_server
+from angrid.protocol.tools import tool_definitions
 
 
 @contextmanager
@@ -46,6 +46,49 @@ def call(server, doc_id, tool, args=None, **opts):
 
 
 class DocumentTests(unittest.TestCase):
+    def test_replay_notes_route_pages_only_selected_trace_notes(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            store = server.agent._store("default")
+            store.add_event("default", "assistant", "progress", "阶段一", "trace-a")
+            store.add_event("default", "assistant", "activity", "内部活动", "trace-a")
+            store.add_event("default", "assistant", "progress", "阶段二", "trace-a")
+            store.add_event("default", "assistant", "progress", "另一轮", "trace-b")
+            endpoint = "/api/documents/default/agent/replay"
+
+            status, first = request(server, "GET", endpoint + "?trace_id=trace-a&limit=1")
+            status2, second = request(server, "GET", endpoint +
+                                      f"?trace_id=trace-a&after={first['next_after']}&limit=2")
+
+            self.assertEqual(status, 200)
+            self.assertEqual(status2, 200)
+            self.assertEqual([event["content"] for event in first["events"]], ["阶段一"])
+            self.assertEqual([event["content"] for event in second["events"]], ["阶段二"])
+            self.assertIsNone(second["next_after"])
+            self.assertEqual(request(server, "GET", endpoint + "?trace_id=x&trace_id=x")[0], 400)
+
+    def test_project_agent_settings_enforce_model_import_precision(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            status, payload = request(server, "POST", "/api/documents", {"name": "Precision"})
+            self.assertEqual(status, 201)
+            document_id = payload["document"]["id"]
+            settings = {"import_voxel_size_m": 0.1, "minimum_cell_size_m": 0.05}
+            status, payload = request(server, "POST", f"/api/documents/{document_id}/agent/settings",
+                                     {"project_settings": settings})
+            self.assertEqual(status, 200)
+            self.assertEqual(payload["project_settings"], settings)
+
+            status, rejected = request(server, "POST", f"/api/documents/{document_id}/tools/call",
+                                       {"tool": "import_model", "args": {
+                                           "source_path": "missing.glb", "voxel_size_m": 0.01}})
+            self.assertEqual(status, 400)
+            self.assertIn("最小", rejected["error"])
+
+            status, defaulted = request(server, "POST", f"/api/documents/{document_id}/tools/call",
+                                        {"tool": "import_model", "args": {"source_path": "missing.glb"}})
+            self.assertEqual(status, 200)
+            self.assertEqual(defaulted["status"], "failed")
+            self.assertNotIn("最小计算格宽", defaulted.get("error", ""))
+
     def test_catalog_reports_persistent_file_locations(self):
         with TemporaryDirectory(dir=".") as directory:
             db = Path(directory).resolve() / "workspace.db"

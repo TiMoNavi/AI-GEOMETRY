@@ -7,7 +7,7 @@ from pathlib import Path
 from threading import Thread
 from unittest.mock import patch
 
-from angrid.server import create_server, serve
+from angrid.transport.server import create_server, serve
 
 
 class ServiceStartupTests(unittest.TestCase):
@@ -20,7 +20,7 @@ class ServiceStartupTests(unittest.TestCase):
             ("cli.db", "env.db", "seed.json", "cli.db"),
         ):
             with self.subTest(expected=expected), patch.dict(os.environ, ANGRID_DB=env), \
-                    patch("angrid.server.create_server") as factory, patch("builtins.print"):
+                    patch("angrid.transport.server.create_server") as factory, patch("builtins.print"):
                 serve(record, 0, db_path=explicit)
                 self.assertEqual(Path(factory.call_args.kwargs["db_path"]), Path(expected))
 

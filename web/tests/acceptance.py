@@ -73,7 +73,7 @@ def verify_view(page, url, narrow, shots):
     def sequence():
         if narrow:
             button(page, "打开操作历史").click()
-        button(page, "从此步连续播放").click()
+        button(page, "从当前步骤开始回放").click()
 
     archive = json.loads(RECORD.read_text(encoding="utf-8"))
     moves = {c["after"]["id"]: c for c in archive["steps"][2]["changes"]}

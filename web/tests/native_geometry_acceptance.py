@@ -21,8 +21,8 @@ import trimesh
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from angrid.server import create_server
-from angrid.world import read_json
+from angrid.transport.server import create_server
+from angrid.core.world import read_json
 
 
 @contextmanager

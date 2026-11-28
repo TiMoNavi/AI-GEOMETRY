@@ -4,7 +4,7 @@
 
 vengi 的 VoxEdit 是安格“同一对象上编辑、撤销、再查询”的直接参照。已固定上游提交 `39bc937f0fbc7719461b5b0ee633f42d20268d34`。精读从一个带状态断言的笔刷测试出发，追踪对象身份、局部更新、存档与回放，并记录了上游 Lua 连通拆分脚本的小实验。[VoxEdit 中文精读](vengi-VoxEdit-精读.md) · [本地源码](vengi/) · [编辑与撤销测试](vengi/src/tools/voxedit/modules/voxedit-mcp/tests/ToolsTest.cpp)
 
-单独的应用研究用“两块板共享几何，只给 A 开方孔”推演安格的写入、测量和历史接口，并附可复跑的板件对照。研究还核查了跨块接缝、装配重挂，以及人和 AI 共用生成参数时的尺寸偏差。[VoxEdit 模块在安格中的应用研究](../docs/VoxEdit模块在安格中的应用研究.md) · [板件实验](../experiments/voxedit_plate_reference.py)
+单独的应用研究用“两块板共享几何，只给 A 开方孔”推演安格的写入、测量和历史接口，并附可复跑的板件对照。研究还核查了跨块接缝、装配重挂，以及人和 AI 共用生成参数时的尺寸偏差。[VoxEdit 模块在安格中的应用研究](../docs/VoxEdit模块在安格中的应用研究.md) · [板件实验](../experiments/geometry/voxedit_plate_reference.py)
 
 ## 按三个通用性命题选读
 

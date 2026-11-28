@@ -6,8 +6,10 @@ from threading import Barrier, Event
 import unittest
 from unittest.mock import patch
 
-from angrid.history import Session, replay, tool_definitions
-from angrid.world import read_json
+from angrid.application.session import Session
+from angrid.persistence.records import replay
+from angrid.protocol.tools import tool_definitions
+from angrid.core.world import read_json
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "m1"
@@ -18,6 +20,17 @@ class HistoryTools(unittest.TestCase):
         self.archive = read_json(EXAMPLES / "three_steps.json")
         self.session = Session.from_record(self.archive)
         self.addCleanup(self.session.close)
+
+    def test_agent_visibility_marks_cell_and_source_detail_operations_as_diagnostic(self):
+        definitions = {tool["name"]: tool for tool in tool_definitions()}
+
+        for name in ("geometry-observe-cells", "geometry-read-cell-surface",
+                     "geometry-refine-region", "analyze_geometry_components"):
+            with self.subTest(name=name):
+                self.assertEqual(definitions[name]["agent_visibility"], "diagnostic")
+        self.assertEqual(definitions["query_entity_relation"]["agent_visibility"], "default")
+        self.assertEqual(definitions["query_entity_relation"]["inputSchema"]["properties"]
+                         ["query_options"]["properties"]["source_policy"]["default"], "adaptive_cells")
 
     def write(self, name, **args):
         return self.session.invoke(name, args, expected_revision=self.session.revision)
@@ -31,6 +44,25 @@ class HistoryTools(unittest.TestCase):
         self.assertEqual(self.session.invoke("project-save-finding", args, call_id="save-fit",
                                              expected_revision=0), first)
         self.assertEqual(self.session.invoke("project-list-findings", {})["result"]["findings"], [first["result"]])
+
+    def test_findings_can_be_recalled_from_one_snapshot_without_moving_the_cursor(self):
+        fact = {"id": "offset", "title": "Offset", "summary": "Original position"}
+        original = self.write("project-save-finding", **fact)["result"]
+        self.write("history_undo")
+        self.write("translate", base_version=1, ids=self.session.selection, unit="m", delta=[.25, 0, 0])
+        moved = self.write("project-save-finding", **{**fact, "summary": "Moved position"})["result"]
+        self.assertNotEqual(original["branch"], moved["branch"])
+        self.assertEqual(original["step"], moved["step"])
+        for query, expected in [
+            ({"branch": original["branch"], "step": original["step"]}, [original]),
+            ({"step": moved["step"]}, [moved]),
+            ({"branch": original["branch"]}, []),  # Its saved head is still at the undo position.
+            ({}, [moved, original]),
+        ]:
+            with self.subTest(query=query):
+                reply = self.session.invoke("project-list-findings", query)
+                self.assertEqual(reply["result"]["findings"], expected)
+                self.assertEqual((reply["state"]["branch"], reply["state"]["head"]), (moved["branch"], moved["step"]))
 
     def test_read_pages_details_and_definitions_without_moving_head(self):
         tools = {tool["name"]: tool for tool in tool_definitions()}
@@ -47,14 +79,25 @@ class HistoryTools(unittest.TestCase):
         self.assertEqual(tools["create_project"]["tool_group"], "project")
         self.assertEqual({name for name, tool in tools.items() if tool["annotations"]["readOnlyHint"]},
                          {"history_read", "capture_view", "state_read", "project-list-findings", "query_cube_clearance",
-                          "query_scene_distance", "query_entity_relation",
-                          "list_geometry_parts", "query_entity_bounds", "analyze_geometry_components",
+                          "query_scene_distance", "query_entity_relation", "geometry-transform-datum", "geometry-measure-constraint",
+                          "geometry-solve-translation",
+                          "geometry-preview-split-components", "geometry-prioritize-cell-regions",
+                          "list_geometry_parts", "geometry-locate-bounds", "query_entity_bounds", "analyze_geometry_components",
                           "query_point_to_part", "geometry-measure-projection-distance",
                           "geometry-measure-projection", "geometry-measure-volume", "geometry-find-section",
                           "geometry-derive-equal-area-profile", "geometry-query-projection-containment",
                           "geometry-inspect-planar-patch", "geometry-analyze-recesses", "geometry-survey-surface-levels",
                           "geometry-match-planar-landmarks", "motion-check-translation", "motion-check-rotation",
                           "resume_geometry_query", "geometry-measure-section",
+                          "geometry-select-cells", "geometry-measure-cells", "geometry-bound-cell-volume", "geometry-align-cells", "geometry-locate-cell-anchor",
+                          "geometry-measure-cell-clearance", "geometry-group-cells", "geometry-combine-cells",
+                          "geometry-find-cell-sections", "geometry-compare-cell-footprints",
+                          "geometry-measure-cell-footprint-distance", "geometry-measure-cell-opening-distance",
+                          "geometry-measure-cell-support-contact",
+                          "geometry-check-cell-passage", "geometry-track-cell-layers", "geometry-compare-cell-material",
+                          "geometry-fit-cell-datum", "geometry-measure-cell-datum-angle",
+                          "motion-check-cell-rotation", "motion-check-cell-translation", "geometry-match-cell-features",
+                          "geometry-match-section-contours",
                           "geometry-measure-surface-area", "geometry-observe-cells", "geometry-read-cell-surface",
                           "geometry-measure-plane-angle", "geometry-inspect-surface-region",
                           "model-export-geometry", "model-export-posed-glb", "geometry-list-children", "geometry-preview-plate-hole",
@@ -263,7 +306,7 @@ class HistoryTools(unittest.TestCase):
 
     def test_capture_defaults_and_invalid_inputs_leave_the_session_untouched(self):
         state = self.session.invoke("history_read", {"limit": 0})["state"]
-        with patch("angrid.history.render_views", return_value=[]) as renderer:
+        with patch("angrid.visualization.render.render_views", return_value=[]) as renderer:
             reply = self.session.invoke("capture_view", {}, call_id="capture-defaults")
             self.assertEqual((reply["state"], reply["call_id"]), (state, "capture-defaults"))
             renderer.assert_called_once_with(self.session.world, self.session.selection,
@@ -290,7 +333,7 @@ class HistoryTools(unittest.TestCase):
             self.assertEqual((world, selection), (expected_world, expected_selection))
             return []
 
-        with patch("angrid.history.render_views", slow_renderer), ThreadPoolExecutor(max_workers=2) as pool:
+        with patch("angrid.visualization.render.render_views", slow_renderer), ThreadPoolExecutor(max_workers=2) as pool:
             capture = pool.submit(self.session.call, "capture_view", {}, "")
             try:
                 self.assertTrue(rendering.wait(timeout=5))

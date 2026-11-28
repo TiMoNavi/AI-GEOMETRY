@@ -4,8 +4,8 @@ import unittest
 
 import trimesh
 
-from angrid.surface_topology import query_surface_topology
-from angrid.triangle_contact import triangle_contact
+from angrid.geometry.queries.surface_topology import query_surface_topology
+from angrid.geometry.spatial.triangle_contact import triangle_contact
 from tests.test_geometry_point import import_mesh
 from tests.test_geometry_relations import world_with_cubes
 

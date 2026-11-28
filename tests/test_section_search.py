@@ -3,10 +3,10 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from angrid.history import Session
-from angrid.section_search import find_section
-from angrid.source_mesh import load_source_part_mesh
-from angrid.world import read_json
+from angrid.application.session import Session
+from angrid.geometry.queries.section_search import find_section
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.core.world import read_json
 
 
 class SectionSearchTests(unittest.TestCase):
@@ -23,7 +23,7 @@ class SectionSearchTests(unittest.TestCase):
             call("instantiate_geometry_asset", base_version=0, asset_ref=asset["asset_ref"],
                  entity_id="mesh", translation_m=[0, 0, 3])
             low = asset["parts"][0]["bounds_m"]["min"][2] + 3
-            with patch("angrid.source_mesh.load_source_part_mesh", wraps=load_source_part_mesh) as load:
+            with patch("angrid.geometry.assets.source_mesh.load_source_part_mesh", wraps=load_source_part_mesh) as load:
                 result = call("geometry-find-section", entity_id="mesh", part_id="A001",
                               plane_point_m=[0, 0, low], plane_normal=[0, 0, 2], offset_range_m=[0, 1],
                               target_area_m2=1)

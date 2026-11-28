@@ -1,8 +1,8 @@
 import unittest
 
-from angrid.importers.leaf_surface import read_leaf_surface_patches
-from angrid.native_geometry import generate_plate_asset
-from angrid.surface_levels import survey_surface_levels
+from angrid.geometry.queries.leaf_surface import read_leaf_surface_patches
+from angrid.geometry.assets.native_geometry import generate_plate_asset
+from angrid.geometry.queries.surface_levels import survey_surface_levels
 
 
 class SurfaceLevelTests(unittest.TestCase):

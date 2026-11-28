@@ -7,10 +7,11 @@ from unittest.mock import patch
 import numpy as np
 import trimesh
 
-from angrid.geometry_sections import measure_triangle_mesh_section
-from angrid.history import Session
-from angrid.plane_candidates import plane_face_candidates
-from angrid.world import WorldError, read_json
+from angrid.geometry.queries.geometry_sections import measure_triangle_mesh_section
+from angrid.application.session import Session
+from angrid.geometry.queries.plane_candidates import plane_face_candidates
+from angrid.core.errors import WorldError
+from angrid.core.world import read_json
 
 
 def octahedron():
@@ -55,7 +56,7 @@ class GeometrySectionTests(unittest.TestCase):
             self.assertEqual(actual["candidate_triangle_count"], actual["triangles_tested"])
             self.assertTrue(actual["complete_for_section"])
             self.assertFalse(actual["source_complete"])  # Source faces away from this plane were pruned.
-            with patch("angrid.plane_candidates.plane_face_candidates",
+            with patch("angrid.geometry.queries.plane_candidates.plane_face_candidates",
                        return_value=(None, {"search_method": "direct", "visited_nodes": 0})):
                 direct = call("geometry-measure-section", **args)
             for field in ("segments", "contours", "touch_points_m", "intersected_face_ids", "section_area_m2"):
@@ -126,7 +127,7 @@ class GeometrySectionTests(unittest.TestCase):
                 actual = call("geometry-measure-section", **args)
                 self.assertEqual(actual["search_method"], "octree")
                 self.assertEqual(actual["section_area_m2"], area)
-                with patch("angrid.plane_candidates.plane_face_candidates",
+                with patch("angrid.geometry.queries.plane_candidates.plane_face_candidates",
                            return_value=(None, {"search_method": "direct", "visited_nodes": 0})):
                     direct = call("geometry-measure-section", **args)
                 self.assertEqual(actual["segments"], direct["segments"])

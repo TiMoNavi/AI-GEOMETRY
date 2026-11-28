@@ -1,19 +1,114 @@
 import math
+from fractions import Fraction
 import unittest
+from unittest.mock import patch
 
-from shapely.geometry import box
+from shapely.geometry import Polygon, box
 import trimesh
 
-from angrid.angular_contact import convex_rotation_intervals
-from angrid.documents import EMPTY_WORLD
-from angrid.history import Session
-from angrid.importers.gltf import voxelize_glb
-from angrid.rotation_sweep import check_rotation
-from angrid.tools import tool_definitions
-from angrid.world import read_json
+from angrid.geometry.motion.angular_contact import UnresolvedRotation, _quadrant, convex_rotation_intervals
+from angrid.application.documents import EMPTY_WORLD
+from angrid.application.session import Session
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.motion.rotation_sweep import check_rotation
+from angrid.protocol.tools import tool_definitions
+from angrid.core.world import read_json
 
 
 class RotationSweepTests(unittest.TestCase):
+    def test_unrepresentably_close_features_only_block_distinct_contact_boundaries(self):
+        # With t = tan(angle/2), these half-planes change sign at t = a and b.
+        # The roots are distinct rationals whose angles round to the same binary64.
+        a = Fraction(1, 2)
+        b = a + Fraction(1, 2**72)
+        above_a = (-a / 2, Fraction(1, 2), -a / 2)
+        below_b = (b / 2, Fraction(-1, 2), b / 2)
+        always_inside = (Fraction(0), Fraction(0), Fraction(1))
+        contact, overlap, _ = _quadrant([[above_a, below_b, always_inside]], 0, 0)
+        self.assertEqual(contact, [(0., 90., True, True)])
+        self.assertEqual(overlap, contact)
+        with self.assertRaisesRegex(UnresolvedRotation, "angular_roots_below_output_precision"):
+            _quadrant([[above_a], [below_b]], 0, 0)
+
+    def test_indexed_official_door_measures_hinge_and_certifies_both_layouts(self):
+        from experiments.contest.contest_door_clearance import C_NODES, SOURCE, call
+
+        session = Session(read_json(EMPTY_WORLD))
+        self.addCleanup(session.close)
+        imported = call(session, "import_model", source_path=SOURCE, part_ids=C_NODES, voxel_size_m=.1)
+        call(session, "instantiate_geometry_asset", asset_ref=imported["asset_ref"], entity_id="room",
+             translation_m=[0, 0, 0], base_version=session.world["version"])
+        call(session, "geometry-extract-part", entity_id="room", part_id="C040", new_entity_id="chair",
+             base_version=session.world["version"])
+        original = session.head
+        from angrid.geometry.assets.adaptive import octree_parts
+        from angrid.geometry.assets.voxel_assets import _coverage
+
+        asset = session._store.indexed_asset(imported["asset_ref"], session._lock, include_surface=True)
+        by_id = {}
+        for part in asset["parts"]:
+            name = part["part_id"]
+            if name not in ("C001", "C012", "C040"):
+                continue
+            _, _, read = next(octree_parts(asset, name))
+            pending, face_ids = [(0, 0)], set()
+            while pending and len(face_ids) < part["triangle_count"]:
+                depth, morton = pending.pop()
+                node = read(depth, morton)
+                face_ids.update(node.get("surface_refs", ()))
+                pending.extend((depth+1, 8*morton+i) for i in range(8) if node.get("child_mask", 0) & (1 << i))
+            self.assertEqual(_coverage(part, len(face_ids)), "conservative_complete")
+            points = asset.read_surface_faces(name, sorted(face_ids)).reshape(-1, 3)
+            by_id[name] = {"min": points.min(axis=0).tolist(), "max": points.max(axis=0).tolist()}
+        floor = by_id["C001"]
+        chair_bounds = by_id["C040"]
+        handle_bounds = by_id["C012"]
+        handle = [(lo + hi) / 2 for lo, hi in zip(handle_bounds["min"][:2], handle_bounds["max"][:2])]
+        center = [(lo + hi) / 2 for lo, hi in zip(chair_bounds["min"][:2], chair_bounds["max"][:2])]
+        target = [floor["min"][0] + .55, floor["min"][1] + .95]
+        call(session, "translate", ids=["chair"], unit="m", delta=[target[0]-center[0], target[1]-center[1], 0],
+             base_version=session.world["version"])
+
+        with patch.object(session._store, "surface_bytes", side_effect=AssertionError("unexpected source read")):
+            section = call(session, "geometry-measure-section", entity_id="room", part_id="C011",
+                           plane_point_m=[0, 0, floor["max"][2]+.44], plane_normal=[0, 0, 1],
+                           surface_policy="indexed_only")
+            self.assertTrue(section["complete_for_section"])
+            contour, = section["contours"]
+            corners = list(Polygon([p[:2] for p in contour["points_m"]]).simplify(1e-9).exterior.coords)
+            self.assertEqual(len(corners), 5)
+            edges = sorted((math.dist(a, b), [(x+y)/2 for x, y in zip(a, b)]) for a, b in zip(corners, corners[1:]))
+            latch, hinge = sorted((midpoint for _, midpoint in edges[:2]), key=lambda p: math.dist(handle, p))
+            angle = math.degrees(math.atan2(latch[0]-hinge[0], latch[1]-hinge[1]))
+            self.assertAlmostEqual(angle, 65, places=3)
+            sweep = dict(moving=[{"entity_id": "room", "part_id": part} for part in ("C011", "C012")],
+                         obstacles=[{"entity_id": "chair", "part_id": "C040"}], axis=[0, 0, -1],
+                         pivot_m=[*hinge, floor["max"][2]], angle_range_deg=[0, 90],
+                         reference_angle_deg=angle, surface_policy="indexed_only")
+            clear = call(session, "motion-check-rotation", **sweep, step=original)
+            self.assertTrue(clear["complete"])
+            self.assertIsNone(clear["first_contact_deg"])
+            self.assertEqual(clear["indexed_faces_read"], 0)
+            hit = call(session, "motion-check-rotation", **sweep)
+            self.assertTrue(hit["complete"], hit["pairs"])
+            self.assertAlmostEqual(hit["first_contact_deg"], 20.90761, places=4)
+            interval, = hit["overlap_intervals_deg"]
+            self.assertAlmostEqual(interval["end_deg"], 77.18326, places=4)
+            self.assertFalse(interval["include_start"] or interval["include_end"])
+            self.assertEqual(hit["indexed_faces_read"], hit["geometry_reads"]["indexed_surface_face_reads"])
+            self.assertGreaterEqual(hit["indexed_faces_read"], 188)
+            self.assertEqual(hit["geometry_reads"]["source_scene_decodes"], 0)
+            self.assertEqual(hit["pairs"][1]["contact_intervals_deg"], [])
+            chair = hit["surface_traversal"][-1]
+            self.assertGreater(chair["projected_leaf_patches"], 0)
+            self.assertFalse(chair["source_fallback"])
+            for limit in ({"feature_budget": 1}, {"max_faces": 11}):
+                limited = call(session, "motion-check-rotation", **sweep, **limit)
+                self.assertFalse(limited["complete"])
+                self.assertIsNone(limited["first_contact_deg"])
+                self.assertEqual(limited["unresolved_intervals_deg"], [
+                    {"start_deg": 0, "end_deg": 90, "include_start": True, "include_end": True}])
+
     def test_empty_channel_inside_projected_hull_is_cleared_by_occupied_cells(self):
         walls = []
         for x in (-2, 2):

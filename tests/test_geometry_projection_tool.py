@@ -4,10 +4,10 @@ import unittest
 
 import trimesh
 
-from angrid.history import Session
+from angrid.application.session import Session
 from angrid.importers.gltf import MODEL_ROOT
-from angrid.projected_distance import query_projected_distance
-from angrid.world import read_json
+from angrid.geometry.queries.projected_distance import query_projected_distance
+from angrid.core.world import read_json
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -83,6 +83,14 @@ class GeometryProjectionToolTests(unittest.TestCase):
         self.assertAlmostEqual(punctured["outside_area_m2"], .03125 ** 2)
         self.assertEqual(punctured["outside_witness_uv_m"], [.0625, .0625])
         self.assertTrue(check(step=step)["contained"])
+        for snapshot in ({}, {"step": step}):
+            original = check(**snapshot)
+            indexed = check(surface_policy="indexed_only", **snapshot)
+            for key in ("contained", "outside_area_m2", "outside_witness_uv_m"):
+                self.assertEqual(original[key], indexed[key])
+            self.assertEqual(indexed["geometry_reads"]["source_blob_reads"], 0)
+            self.assertEqual(indexed["geometry_reads"]["indexed_node_lookups"], 0)
+            self.assertGreater(indexed["geometry_reads"]["indexed_surface_face_reads"], 0)
         hit = self.measure(entity_id="support", projection_target="boundary", threshold_m=0,
                            gate_segment_m=[[.0390625, .0625], [.0390625, .0625]])["result"]
         self.assertEqual(hit["distance_interval_m"], [.0078125, .0078125])
@@ -105,6 +113,27 @@ class GeometryProjectionToolTests(unittest.TestCase):
         self.assertEqual(both["distance_interval_m"], [2, 2])
         self.assertTrue(both["meets_threshold"])
         self.assertEqual(self.measure(**args, part_id="left", part_ids=["right"])["status"], "failed")
+
+    def test_indexed_containment_opens_only_faces_near_subject_on_a_large_container(self):
+        _, asset = import_mesh(self.session, trimesh.creation.icosphere(subdivisions=2), voxel_size_m=.125)
+        bounds = asset["parts"][0]["bounds_m"]
+        center = [(a + b) / 2 + t for a, b, t in zip(bounds["min"], bounds["max"], [4, -2, 1])]
+        plate = self.session.invoke("geometry-create-plate", {}, expected_revision=self.session.revision)
+        placed = self.session.invoke("instantiate_geometry_asset", {
+            "asset_ref": plate["result"]["asset_ref"], "base_version": self.session.world["version"],
+            "entity_id": "probe", "translation_m": center}, expected_revision=self.session.revision)
+        self.assertEqual(placed["status"], "ok", placed)
+        args = {"entity_id": "probe", "container_entity_id": "measured"}
+        op = "geometry-query-projection-containment"
+        source = self.session.invoke(op, args)["result"]
+        indexed = self.session.invoke(op, {**args, "surface_policy": "indexed_only"})["result"]
+        self.assertTrue(source["contained"])
+        self.assertEqual(indexed["contained"], source["contained"])
+        self.assertEqual(indexed["geometry_reads"]["source_blob_reads"], 0)
+        container = indexed["container"]
+        costs = container["traversal"]
+        self.assertGreater(costs["octree_cells_pruned"], 0)
+        self.assertLess(costs["source_triangles_projected"], container["source_triangle_count"])
 
     def test_tool_binds_requested_snapshot_and_applies_instance_translation(self):
         asset_ref, asset = import_mesh(self.session, trimesh.creation.box(extents=[2, 2, 2]))
@@ -194,8 +223,8 @@ class GeometryProjectionToolTests(unittest.TestCase):
         self.assertEqual(result["source_completeness_basis"], "caller_assertion")
 
     def test_rotated_projected_tree_matches_full_mesh_and_prunes_faces(self):
-        from angrid.rotation import rotate_vector
-        from angrid.source_mesh import load_source_part_mesh
+        from angrid.core.rotation import rotate_vector
+        from angrid.geometry.assets.source_mesh import load_source_part_mesh
 
         mesh = trimesh.creation.icosphere(subdivisions=2)
         mesh.apply_scale([3, 1, .5])

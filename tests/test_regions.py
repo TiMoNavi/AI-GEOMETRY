@@ -4,9 +4,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from angrid.history import Session
-from angrid.importers import read_octree_node
-from angrid.world import read_json
+from angrid.application.session import Session
+from angrid.geometry.assets.voxel_assets import read_octree_node
+from angrid.core.world import read_json
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "m1"

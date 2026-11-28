@@ -1,14 +1,19 @@
 from copy import deepcopy
+from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 import trimesh
 
-from angrid.geometry_components import DEFAULT_TRIANGLE_BUDGET, analyze_connected_components
+from angrid.application.documents import EMPTY_WORLD
+from angrid.application.session import Session
+from angrid.core.world import read_json
+from angrid.geometry.queries.geometry_components import DEFAULT_TRIANGLE_BUDGET, analyze_connected_components
 from angrid.importers import import_model
-from angrid.importers.gltf import MAX_TRIANGLES, _asset_digest
-from angrid.world import WorldError
+from angrid.geometry.assets.voxel_assets import MAX_TRIANGLES, _asset_digest
+from angrid.core.errors import WorldError
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +31,38 @@ def imported_mesh(vertices, faces):
 
 
 class GeometryComponentTests(unittest.TestCase):
+    def test_session_reuses_groups_across_different_pages_and_triangles_without_reloading(self):
+        asset, source, part = imported_mesh(
+            [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [3, 0, 0], [4, 0, 0], [3, 1, 0]],
+            [[0, 1, 2], [4, 5, 6], [1, 3, 2]])
+        with closing(Session(read_json(EMPTY_WORLD))) as session:
+            with session.locked_store() as store:
+                store.put_asset(asset["asset_ref"], asset)
+                store.put_geometry_blob(asset["source_blob_ref"], source)
+
+            def call(**kwargs):
+                return session.invoke("analyze_geometry_components", {
+                    "asset_ref": asset["asset_ref"], "part_id": part, **kwargs})
+
+            first = call(component_limit=1)
+            self.assertEqual(first["status"], "ok", first.get("error"))
+            self.assertFalse(first["result"]["geometry_reads"]["component_index_cache_hit"])
+            self.assertEqual(first["result"]["geometry_reads"]["source_mesh_faces_loaded"], 3)
+            name = first["result"]["components"][0]["component_id"]
+            with patch.object(store, "get_asset", side_effect=AssertionError("manifest re-read")):
+                for face_offset, ids in [(0, [0]), (1, [2]), (2, [])]:
+                    page = call(component_offset=1, component_id=name, face_offset=face_offset, face_limit=1,
+                                triangle_budget=3, include_triangles=True)["result"]
+                    reference = analyze_connected_components(
+                        asset, source, part, component_offset=1, component_id=name, face_offset=face_offset,
+                        face_limit=1, triangle_budget=3, include_triangles=True)
+                    self.assertEqual(page["selected_component"]["face_ids"], ids)
+                    self.assertEqual({k: page[k] for k in reference}, reference)
+                    self.assertTrue(page["geometry_reads"]["component_index_cache_hit"])
+                    self.assertEqual(page["source_triangle_reads"], 0)
+                self.assertIn("exceeds triangle_budget", call(triangle_budget=2)["error"])
+                self.assertIn("unknown component_id", call(component_id="missing")["error"])
+
     def test_triangles_sharing_indexed_vertices_form_one_component(self):
         asset, source_bytes, part_id = imported_mesh(
             [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]],

@@ -1,0 +1,2579 @@
+{
+  "backend": "http://127.0.0.1:18778",
+  "workspace": ".angrid/precision-ai-followup/bench.sqlite3",
+  "trial_design": "two new projects, independent histories, no prior geometry or answers",
+  "trials": [
+    {
+      "task": "08",
+      "project": "bf0bd9c7836a40a9bc4d64b9ab464c88",
+      "project_url": "http://127.0.0.1:18779/project/bf0bd9c7836a40a9bc4d64b9ab464c88/",
+      "prompt": "请在当前绑定的独立新工程中用 AnGrid 工具亲自完成题08，测量模型 C，报告米和角度。先用原文件 competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb，按 C 组有实际形状的部件导入。可将 C040 椅、C011 门扇、C012 把手拆作可单独变换的实例，其余房间件作为背景。以 pose_space=file 或等效的导入登记变换恢复源相对位置，导入可从粗格开始。\n【赛题】\n08　检查开门时是否碰到椅子\n\n使用模型 C · 房间\n\n1. 准备两个独立的房间副本：状态 1 保持椅子的原始位置；状态 2 将椅子占地中心移至距左墙内侧平面 0.55 m、距地板前边界 0.95 m 的位置，距离沿地板平面垂直测量。保持椅子的朝向、尺寸不变，椅脚落地。\n2. 在两个状态中，分别让门从关闭位置（0°）向室内连续打开至 90°，门把手随门一起转动。转轴取门扇远离把手一侧的竖直窄面中心线，即穿过门扇厚度中点的竖直线。\n3. 检查整个开门过程，报告首次碰到椅子的角度，以及所有发生实体重叠的角度区间。没有接触或重叠时，分别注明“无”。\n4. 角度结果精确到 0.1°，并说明检查方法，不能只检查起点和终点。只检查门扇及门把手与椅子的关系，不改变它们的形状。\n【几何口径】从房间敞开侧向内看，地板顶面是范围，左墙取内侧面，前边界是地板近侧，整椅投影并集的左右/前后轴向包围矩形中心为占地中心。长度误差1 mm。只验证门扇及把手和整椅。全程以真实关闭位为零。\n【工具】通过 search_tools/describe_tool 确认参数。新导入已建可寻址面索引。优先用 geometry-survey-surface-levels / geometry-measure-section 的 indexed_faces（或当前描述中的索引策略）读门扇与椅子截面位置；用门扇截形、把手所在端和墙向确定真实保存角和铰轴，切勿把存档门角当作已知。把 relative snapshot reference 映射到题目的 0°–90°，在两个独立快照用 motion-check-rotation 的 indexed_faces 策略检查门+把手对椅子，若仅粗格未决请继续走索引曲面路径；不要用手填结果替代覆盖。用世界坐标和分支/步说明落位，报告每个碰撞端点与接触/重叠类型、完整性、证据来源和实际读面数。只读取本工程回执、所给原始模型和技能，本次不引用旧工程、仓库测试、已有报告或外部求解脚本。",
+      "status": "completed",
+      "same_snapshot_independent_motion_audit": [
+        {
+          "ai_call_id": 45,
+          "snapshot": {
+            "branch": "main",
+            "step": 1
+          },
+          "sweep_arguments": {
+            "branch": "main",
+            "step": 1,
+            "moving": [
+              {
+                "entity_id": "door",
+                "part_id": "C011"
+              },
+              {
+                "entity_id": "handle",
+                "part_id": "C012"
+              }
+            ],
+            "obstacles": [
+              {
+                "entity_id": "chair",
+                "part_id": "C040"
+              }
+            ],
+            "pivot_m": [
+              4.634999752044678,
+              -1.4899999499320984,
+              1
+            ],
+            "axis": [
+              0,
+              0,
+              -1
+            ],
+            "angle_range_deg": [
+              -65.0000115567173,
+              24.999988443282703
+            ],
+            "surface_policy": "indexed_only",
+            "reference_angle_deg": 0,
+            "min_interval_deg": 0.05,
+            "max_faces": 10000,
+            "feature_budget": 4096,
+            "cell_pair_budget": 4096
+          },
+          "actual_ai_receipt": {
+            "complete": true,
+            "geometry_basis": null,
+            "first_contact_deg": null,
+            "contact_intervals_deg": [],
+            "overlap_intervals_deg": [],
+            "unresolved_intervals_deg": [],
+            "reference_angle_deg": 0
+          },
+          "latest_code_replay": {
+            "complete": true,
+            "geometry_basis": null,
+            "first_contact_deg": null,
+            "contact_intervals_deg": [],
+            "overlap_intervals_deg": [],
+            "unresolved_intervals_deg": [],
+            "reference_angle_deg": 0
+          },
+          "latest_code_read_counts": {
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_part_mesh_loads": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 144,
+            "indexed_node_db_reads": 144,
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          }
+        },
+        {
+          "ai_call_id": 54,
+          "snapshot": {
+            "branch": "branch-1",
+            "step": 1
+          },
+          "sweep_arguments": {
+            "branch": "branch-1",
+            "step": 1,
+            "moving": [
+              {
+                "entity_id": "door-2",
+                "part_id": "C011"
+              },
+              {
+                "entity_id": "handle-2",
+                "part_id": "C012"
+              }
+            ],
+            "obstacles": [
+              {
+                "entity_id": "chair-2",
+                "part_id": "C040"
+              }
+            ],
+            "pivot_m": [
+              4.634999752044678,
+              -1.4899999499320984,
+              1
+            ],
+            "axis": [
+              0,
+              0,
+              -1
+            ],
+            "angle_range_deg": [
+              -65.0000115567173,
+              24.999988443282703
+            ],
+            "surface_policy": "indexed_only",
+            "reference_angle_deg": 0,
+            "min_interval_deg": 0.05,
+            "max_faces": 10000,
+            "feature_budget": 4096,
+            "cell_pair_budget": 4096
+          },
+          "actual_ai_receipt": {
+            "complete": true,
+            "geometry_basis": null,
+            "first_contact_deg": -44.09239951354403,
+            "contact_intervals_deg": [
+              {
+                "start_deg": -44.09239951354403,
+                "end_deg": 12.183244559071776,
+                "include_start": true,
+                "include_end": true
+              }
+            ],
+            "overlap_intervals_deg": [
+              {
+                "start_deg": -44.09239951354403,
+                "end_deg": 12.183244559071776,
+                "include_start": false,
+                "include_end": false
+              }
+            ],
+            "unresolved_intervals_deg": [],
+            "reference_angle_deg": 0
+          },
+          "latest_code_replay": {
+            "complete": true,
+            "geometry_basis": null,
+            "first_contact_deg": -44.09239951354403,
+            "contact_intervals_deg": [
+              {
+                "start_deg": -44.09239951354403,
+                "end_deg": 12.183244559071776,
+                "include_start": true,
+                "include_end": true
+              }
+            ],
+            "overlap_intervals_deg": [
+              {
+                "start_deg": -44.09239951354403,
+                "end_deg": 12.183244559071776,
+                "include_start": false,
+                "include_end": false
+              }
+            ],
+            "unresolved_intervals_deg": [],
+            "reference_angle_deg": 0
+          },
+          "latest_code_read_counts": {
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_part_mesh_loads": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 284,
+            "indexed_node_db_reads": 100,
+            "indexed_surface_face_reads": 716,
+            "indexed_surface_face_bytes": 51552,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          }
+        }
+      ],
+      "thread_id": "01a2216e-ecd4-7fc2-881f-b3f9442a76ad",
+      "turns": [
+        {
+          "document_id": "bf0bd9c7836a40a9bc4d64b9ab464c88",
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "codex_thread_id": "01a2216e-ecd4-7fc2-881f-b3f9442a76ad",
+          "started_at": 1795857246.878479,
+          "completed_at": 1795857806.4771168,
+          "status": "completed",
+          "duration_ms": 559610,
+          "model": "gpt-6.2-astra",
+          "reasoning_effort": "high",
+          "error": null,
+          "exit_code": 0,
+          "token_usage": null,
+          "total_token_usage": null,
+          "finished_at": 1795857806.4771168,
+          "usage_samples": []
+        }
+      ],
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "tool_profile": "voxel",
+      "user_turn_count": 1,
+      "final_reply": "**状态 1 全程无接触、无重叠。状态 2 的门扇在 20.9° 首次碰到椅子，在 77.2° 脱离。** 两个端点都仅接触，端点之间发生实体重叠。门把手在两个状态下均未碰到椅子。角度均以门的真实关闭位为 0°。\n\n| 房间快照 | 检查对象 | 首次接触 | 仅接触的角度 | 全部实体重叠区间 |\n|---|---|---:|---|---|\n| 状态 1 · `main` 步 1 | 门扇、把手与原位整椅 | 无 | 无 | 无 |\n| 状态 2 · `branch-1` 步 1 | 门扇与移位整椅 | 20.9° | 20.9°、77.2° | **(20.9°, 77.2°)** |\n| 状态 2 · `branch-1` 步 1 | 把手与移位整椅 | 无 | 无 | 无 |\n\n### 房间落位与铰轴\n\n从指定原文件导入了模型 C 的 14 个有形部件，按文件登记变换恢复相对位置。按题设，`C011` 为门扇，`C012` 为把手，`C040` 为整椅，其余 11 件组成房间背景。世界坐标中，从敞开侧向内看，`+X` 向右，`+Y` 向内，`+Z` 向上。\n\n地板 `C001` 的竖直截面给出顶面 `z = 0.000 m`、前边界 `y = −2.000 m`。左墙 `C002` 在 `z = 1.000 m` 的截面给出内侧面 `x = 4.600 m`，门洞沿 `+Y` 延伸。整椅三轴索引面极值和座面截面给出以下世界坐标，长度列至 0.001 m。\n\n| 快照 | 整椅 X 支撑范围（m） | 整椅 Y 支撑范围（m） | 占地矩形中心（m） | 椅脚最低点（m） |\n|---|---|---|---|---:|\n| 状态 1 | [5.070, 5.530] | [−0.630, −0.130] | (5.300, −0.380) | 0.000 |\n| 状态 2 | [4.920, 5.380] | [−1.300, −0.800] | (5.150, −1.050) | 0.000 |\n\n状态 2 的椅子仅平移了 `（−0.150，−0.670，0.000）m`。在该分支复测，中心到左墙内侧的垂距为 **0.550 m**，到地板前边界的垂距为 **0.950 m**，两项均满足 1 mm 容差，椅脚与地板顶面同高。\n\n门扇在 `z = 1.000 m` 的闭合截面长 0.880 m、厚 0.040 m。把手截面位于较大 X 的一端，因此取另一端窄边的中点 **`(4.635, −1.490, 1.000) m`** 为铰轴上的点，转轴竖直。两个快照的截面均复测到同一轴点和同一离轴点，即把手端窄边中点 `(5.433, −1.118, 1.000) m`。由两点连线与门洞方向测得，**存档位已向室内打开 65.0°**。绕世界 `−Z` 开门时，快照相对角 `−65.0°` 至 `+25.0°` 对应题目的 `0.0°` 至 `90.0°`。\n\n### 连续检查与读面证据\n\n两个快照均把 `C011 + C012` 作为同一运动组，以整个 `C040` 为唯一障碍。先用格子覆盖完整转程，再用 `motion-check-rotation` 的 `indexed_only` 策略核验。两次最终回执均为 `complete=true`，未决角区间均为空。\n\n- **状态 1**　门扇、把手到铰轴的半径平方上界分别为 0.857826、0.779826 m²，均小于椅子的下界 0.877825 m²。该界覆盖整个转程，运动查询实际读取 **0 个索引面**。\n- **状态 2**　粗格检查留下未决区间。索引面查询用连续分离轴方法核验门扇与椅子，检查了 28 个角度事件。回执给出的相对角端点为 `−44.092400°` 和 `+12.183245°`，换算为题目角度是 `20.9076°` 和 `77.1833°`。接触区间含两端，正体积重叠区间开两端。把手最低 `z = 0.965 m`，椅子最高 `z = 0.900 m`，全程竖向净距为 **0.065 m**。\n- **读取核对**　状态 2 的运动查询实际读 **716 个索引面**，其中门扇 12、把手 528、椅子 176，低于 10,000 面预算；椅子覆盖遍历了 140 个节点和 104 个边界叶格。另计两个快照的层位与截面测量，查询阶段累计读索引面 **2,676 次**。所有几何查询的 `source_blob_reads` 和 `source_scene_decodes` 均为 0。四次成功导入建树合计载入 924 个所选部件面，另一次节点名筛选未载入部件面。\n\n### 问题回答情况\n\n- [x] **两个独立房间副本**已保存在 `main` 步 1 和 `branch-1` 步 1，分别保留原椅位和实测达标的目标椅位。\n- [x] **转轴、零位与随动**已由门扇截形、把手端和墙向确定，门扇与把手按同一刚体转程检查。\n- [x] **首次接触与全部重叠区间**已给出，只有状态 2 的门扇在 20.9° 至 77.2° 两端之间与整椅实体重叠。\n- [x] **精度与全程覆盖**已核对，位置按 0.001 m、角度按 0.1° 报告，两个快照均完整覆盖 0°–90°。",
+      "transcript_path": ".angrid/agent-workspaces/bf0bd9c7836a40a9bc4d64b9ab464c88/sessions/2026/11/28/rollout-2026-11-28T17-14-07-01a2216e-ecd4-7fc2-881f-b3f9442a76ad.jsonl",
+      "mcp_counts": {
+        "search_tools": 15,
+        "describe_tool": 16,
+        "call_tool": 33
+      },
+      "non_mcp_execution_counts": {
+        "CommandExecution": 2
+      },
+      "thread_usage": {
+        "input_tokens": 925271,
+        "cached_input_tokens": 730999,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 6043,
+        "reasoning_output_tokens": 332,
+        "total_tokens": 931314
+      },
+      "http_tool_call_count": 33,
+      "http_tool_call_failures": 1,
+      "operation_counts": {
+        "history_read": 1,
+        "import_model": 5,
+        "model-instantiate-geometry-assets": 2,
+        "list_geometry_parts": 1,
+        "geometry-measure-section": 9,
+        "geometry-survey-surface-levels": 5,
+        "geometry-measure-cells": 1,
+        "geometry-select-cells": 1,
+        "geometry-locate-cell-anchor": 1,
+        "motion-check-cell-rotation": 2,
+        "motion-check-rotation": 2,
+        "history_undo": 1,
+        "history_switch": 1,
+        "history_redo": 1
+      },
+      "http_tool_calls": [
+        {
+          "id": 3,
+          "tool": "history_read",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "核对当前工程的初始分支、步骤和版本。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 0,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 0,
+            "world_version": 0
+          },
+          "duration_ms": 125.0
+        },
+        {
+          "id": 5,
+          "tool": "import_model",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "从赛题原文件导入可独立摆放的 C040 椅子。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 0,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 1,
+            "world_version": 0
+          },
+          "duration_ms": 562.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 1,
+            "source_blob_bytes": 404304,
+            "source_scene_decodes": 1,
+            "source_scene_faces_decoded": 18402,
+            "source_mesh_faces_loaded": 176,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 13,
+          "tool": "import_model",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "从原文件导入 C011，供开门刚体组使用。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 1,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 2,
+            "world_version": 0
+          },
+          "duration_ms": 266.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 1,
+            "source_blob_bytes": 404304,
+            "source_scene_decodes": 1,
+            "source_scene_faces_decoded": 18402,
+            "source_mesh_faces_loaded": 12,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 14,
+          "tool": "import_model",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "从原文件导入 C012，供开门刚体组使用。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 2,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 3,
+            "world_version": 0
+          },
+          "duration_ms": 47.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 1,
+            "source_blob_bytes": 404304,
+            "source_scene_decodes": 1,
+            "source_scene_faces_decoded": 18402,
+            "source_mesh_faces_loaded": 528,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 15,
+          "tool": "import_model",
+          "status": "failed",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "按 C 组节点筛选并导入其余有形房间件作为背景。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 3,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 3,
+            "world_version": 0
+          },
+          "duration_ms": 31.0,
+          "error": "unknown glTF node names: ['C000', 'C008', 'C009', 'C010', 'C013', 'C014', 'C015', 'C016', 'C017', 'C018', 'C019', 'C022', 'C023', 'C024', 'C025', 'C026', 'C027', 'C028', 'C029', 'C032', 'C033', 'C034', 'C035', 'C036', 'C037', 'C038', 'C039', 'C041', 'C042', 'C043', 'C044', 'C045', 'C046', 'C047', 'C048', 'C049', 'C050', 'C051', 'C052', 'C053', 'C054', 'C055', 'C056', 'C057', 'C058'…",
+          "error_code": "invalid_arguments"
+        },
+        {
+          "id": 17,
+          "tool": "import_model",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "导入已确认存在的 C 组房间背景部件。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 3,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 4,
+            "world_version": 0
+          },
+          "duration_ms": 5516.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 1,
+            "source_blob_bytes": 404304,
+            "source_scene_decodes": 1,
+            "source_scene_faces_decoded": 18402,
+            "source_mesh_faces_loaded": 208,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 20,
+          "tool": "model-instantiate-geometry-assets",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "按原文件登记位置组装状态一的房间、椅子、门扇和把手。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 4,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 47.0
+        },
+        {
+          "id": 26,
+          "tool": "list_geometry_parts",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "在背景部件格包围中定位地板、左墙和房间敞开侧。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 157.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 27,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C011 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 8,
+            "indexed_surface_face_bytes": 576,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 35
+          }
+        },
+        {
+          "id": 28,
+          "tool": "geometry-survey-surface-levels",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "读取 C040 在 z 方向的索引面层位以确定截面和支撑极值。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 32.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 176,
+            "indexed_surface_face_bytes": 12672,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 140
+          }
+        },
+        {
+          "id": 29,
+          "tool": "geometry-survey-surface-levels",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "读取 C012 在 z 方向的索引面层位以确定截面和支撑极值。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 32.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 528,
+            "indexed_surface_face_bytes": 38016,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 3
+          }
+        },
+        {
+          "id": 30,
+          "tool": "geometry-measure-cells",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "测量原位整椅的格占地包围和支撑区间。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 15.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 140
+          }
+        },
+        {
+          "id": 35,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C040 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 68,
+            "indexed_surface_face_bytes": 4896,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 45
+          }
+        },
+        {
+          "id": 36,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C002 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 16,
+            "indexed_surface_face_bytes": 1152,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 152
+          }
+        },
+        {
+          "id": 37,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C001 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 8,
+            "indexed_surface_face_bytes": 576,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 126
+          }
+        },
+        {
+          "id": 38,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C012 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 15.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 528,
+            "indexed_surface_face_bytes": 38016,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 3
+          }
+        },
+        {
+          "id": 39,
+          "tool": "geometry-survey-surface-levels",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "读取 C040 在 x 方向的索引面层位以确定截面和支撑极值。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 16.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 176,
+            "indexed_surface_face_bytes": 12672,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 140
+          }
+        },
+        {
+          "id": 40,
+          "tool": "geometry-survey-surface-levels",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "读取 C040 在 y 方向的索引面层位以确定截面和支撑极值。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 31.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 176,
+            "indexed_surface_face_bytes": 12672,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 140
+          }
+        },
+        {
+          "id": 42,
+          "tool": "geometry-select-cells",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "选出门扇近铰端的格支撑，用于枢轴粗定位。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 44
+          }
+        },
+        {
+          "id": 43,
+          "tool": "geometry-locate-cell-anchor",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "检查铰端格支撑是否足以将门轴定位到 1 mm。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 44
+          }
+        },
+        {
+          "id": 44,
+          "tool": "motion-check-cell-rotation",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "连续检查状态1的门扇和把手从关闭到直角时与整椅的格覆盖关系。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 32.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 638
+          }
+        },
+        {
+          "id": 45,
+          "tool": "motion-check-rotation",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "连续检查状态1的门扇和把手从关闭到直角时与整椅的索引曲面接触和实体重叠区间。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "duration_ms": 15.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 144
+          },
+          "arguments": {
+            "branch": "main",
+            "step": 1,
+            "moving": [
+              {
+                "entity_id": "door",
+                "part_id": "C011"
+              },
+              {
+                "entity_id": "handle",
+                "part_id": "C012"
+              }
+            ],
+            "obstacles": [
+              {
+                "entity_id": "chair",
+                "part_id": "C040"
+              }
+            ],
+            "pivot_m": [
+              4.634999752044678,
+              -1.4899999499320984,
+              1
+            ],
+            "axis": [
+              0,
+              0,
+              -1
+            ],
+            "angle_range_deg": [
+              -65.0000115567173,
+              24.999988443282703
+            ],
+            "surface_policy": "indexed_only",
+            "reference_angle_deg": 0,
+            "min_interval_deg": 0.05,
+            "max_faces": 10000,
+            "feature_budget": 4096,
+            "cell_pair_budget": 4096
+          },
+          "certificate": {
+            "complete": true,
+            "first_contact_deg": null,
+            "contact_intervals_deg": [],
+            "overlap_intervals_deg": [],
+            "unresolved_intervals_deg": []
+          }
+        },
+        {
+          "id": 46,
+          "tool": "history_undo",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "回到两套房间的共同起点，以便在独立分支建立状态二。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 5,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 1,
+            "revision": 6,
+            "world_version": 0
+          },
+          "duration_ms": 15.0
+        },
+        {
+          "id": 47,
+          "tool": "model-instantiate-geometry-assets",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "建立独立状态二房间，将整椅仅平移到距左墙 0.55 m、距地板前边 0.95 m 处。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 1,
+            "revision": 6,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 31.0
+        },
+        {
+          "id": 48,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C002 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 16,
+            "indexed_surface_face_bytes": 1152,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 152
+          }
+        },
+        {
+          "id": 49,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C011 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 8,
+            "indexed_surface_face_bytes": 576,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 35
+          }
+        },
+        {
+          "id": 50,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C001 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 16.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 8,
+            "indexed_surface_face_bytes": 576,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 229
+          }
+        },
+        {
+          "id": 51,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "用索引面测量 C040 的世界截面并核对支撑位置。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 68,
+            "indexed_surface_face_bytes": 4896,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 45
+          }
+        },
+        {
+          "id": 52,
+          "tool": "geometry-survey-surface-levels",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "读取 C040 在 z 方向的索引面层位以确定截面和支撑极值。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 31.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 176,
+            "indexed_surface_face_bytes": 12672,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 140
+          }
+        },
+        {
+          "id": 53,
+          "tool": "motion-check-cell-rotation",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "连续检查状态2的门扇和把手从关闭到直角时与整椅的格覆盖关系。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 640.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 638
+          }
+        },
+        {
+          "id": 54,
+          "tool": "motion-check-rotation",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "连续检查状态2的门扇和把手从关闭到直角时与整椅的索引曲面接触和实体重叠区间。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "duration_ms": 453.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 716,
+            "indexed_surface_face_bytes": 51552,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 284
+          },
+          "arguments": {
+            "branch": "branch-1",
+            "step": 1,
+            "moving": [
+              {
+                "entity_id": "door-2",
+                "part_id": "C011"
+              },
+              {
+                "entity_id": "handle-2",
+                "part_id": "C012"
+              }
+            ],
+            "obstacles": [
+              {
+                "entity_id": "chair-2",
+                "part_id": "C040"
+              }
+            ],
+            "pivot_m": [
+              4.634999752044678,
+              -1.4899999499320984,
+              1
+            ],
+            "axis": [
+              0,
+              0,
+              -1
+            ],
+            "angle_range_deg": [
+              -65.0000115567173,
+              24.999988443282703
+            ],
+            "surface_policy": "indexed_only",
+            "reference_angle_deg": 0,
+            "min_interval_deg": 0.05,
+            "max_faces": 10000,
+            "feature_budget": 4096,
+            "cell_pair_budget": 4096
+          },
+          "certificate": {
+            "complete": true,
+            "first_contact_deg": -44.09239951354403,
+            "contact_intervals_deg": [
+              {
+                "start_deg": -44.09239951354403,
+                "end_deg": 12.183244559071776,
+                "include_start": true,
+                "include_end": true
+              }
+            ],
+            "overlap_intervals_deg": [
+              {
+                "start_deg": -44.09239951354403,
+                "end_deg": 12.183244559071776,
+                "include_start": false,
+                "include_end": false
+              }
+            ],
+            "unresolved_intervals_deg": []
+          }
+        },
+        {
+          "id": 55,
+          "tool": "history_switch",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "检查状态一分支的打开位置，便于切换后直接查看原位房间。",
+          "snapshot_before": {
+            "branch": "branch-1",
+            "head": 1,
+            "tip": 1,
+            "revision": 7,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 1,
+            "revision": 8,
+            "world_version": 0
+          },
+          "duration_ms": 16.0
+        },
+        {
+          "id": 56,
+          "tool": "history_redo",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "3484244d729f4bf8b0ea310df794878b",
+          "source_message": "将状态一的显示位置恢复到已验证的完整房间。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 1,
+            "revision": 8,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 9,
+            "world_version": 1
+          },
+          "duration_ms": 16.0
+        }
+      ],
+      "independent_verdict": {
+        "ai_result": "pass",
+        "state_1": "clear with no contact on the full 0 to 90 degree path",
+        "state_2_door_leaf_first_contact_deg": 20.90761204317327,
+        "state_2_door_leaf_final_contact_deg": 77.18325611578906,
+        "state_2_positive_overlap_interval": "open interval between the two contact events",
+        "handle": "no contact or penetration in either snapshot",
+        "note": "File orientation and hinge centerline were inferred from the indexed wall, door leaf and handle sections. Audited by replaying both saved snapshots under the current code."
+      }
+    },
+    {
+      "task": "10",
+      "project": "f42f95e29a8449949aaabdfd63c2cf37",
+      "project_url": "http://127.0.0.1:18779/project/f42f95e29a8449949aaabdfd63c2cf37/",
+      "prompt": "请在当前绑定独立新工程中实际完成第10题，场景完全限于题给数字模型的几何配合。原始输入 competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb，B001、B002 分别作为独立刚体导入，可从粗格工作，使用导入登记变换保持两件原始世界姿态（model-instantiate-geometry-assets 的文件姿态）。不要更改接口、尺寸或固定件。\n【赛题】\n10　将火箭与发射台对接\n\n使用模型 B · 火箭与发射台\n\n1. 根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系，计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。\n2. 将火箭所有部件作为一个整体移动和转动，保持火箭中轴线垂直于平台上表面。先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。不得缩放、修改接口或移动发射台。\n3. 对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。\n4. 检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。\n【工具】先 search_tools/describe_tool 确认输入。在新导入的持久化面索引上用 geometry-survey-surface-levels 找承托、三个销和槽的有效高度，geometry-measure-section 读销截面与槽内轮廓，geometry-match-section-contours 实际对三组轮廓做统一刚体匹配；相同源面的角和顶点应合并，保留各销各槽之间正确对应。以平台上表面为基准。先整体定向及平移，再在下降前的正确工程快照调用 motion-check-translation 的 indexed_faces 策略，检查连贯全行程；末端有承托面正面积、无实体穿插才视为通过。核对 source geometry读取计数、基准、参照位置和位姿；应用最终下降并导出供复核的修改后模型，优先用 model-export-geometry 的 indexed 面导出（按工具描述选择准确值）。目标文件为 outputs/voxel-precision-08-10/ai-run10-docked.glb，如导出工具返回 base64 可只用于将该回执内容落盘及校验。长度容差 1 mm。明确哪些子项通过或仍未决。仅依据本工程回执和原始模型操作，不读取其他项目、已有答案、仓库测试或输出报告，不用本地脚本绕过工具做几何推算。",
+      "status": "completed",
+      "same_pose_independent_export_audit": {
+        "ai_export_path": "outputs/voxel-precision-08-10/ai-run10-docked.glb",
+        "ai_export": {
+          "length": 26916,
+          "sha256": "e51b0cd1f235ef4502e213d5a9287070f19cbdba16a354751a533d90f1f2122e",
+          "meshes": {
+            "B001": 1278,
+            "B002": 60
+          },
+          "witness_face_ids": [
+            99,
+            18
+          ],
+          "world_z_m": [
+            [
+              0.6000000834465027,
+              0.6000000834465027,
+              0.6000000834465027
+            ],
+            [
+              0.6000000238418579,
+              0.6000000238418579,
+              0.6000000238418579
+            ]
+          ],
+          "contact_dimension": -1,
+          "xy_contact_area_m2": 0.0,
+          "all_bearing_face_audit": {
+            "moving_downward_face_count": 113,
+            "fixed_upward_face_count": 20,
+            "possible_pairs": 2260,
+            "exact_positive_area_pair_count": 0,
+            "coplanar_contact_union_area_m2": 0.0,
+            "signed_height_differences_m": [
+              5.960464477539063e-08
+            ]
+          }
+        },
+        "ai_export_call_id": 41,
+        "ai_sweep_call_id": 24,
+        "latest_code_same_snapshot_export": {
+          "length": 26932,
+          "sha256": "bdcc03101ff32a3099e12d387caee8202fc1948e1a3722079784cf744af412e0",
+          "meshes": {
+            "B001": 1278,
+            "B002": 60
+          },
+          "witness_face_ids": [
+            99,
+            18
+          ],
+          "world_z_m": [
+            [
+              0.5999999642372131,
+              0.5999999642372131,
+              0.5999999642372131
+            ],
+            [
+              0.5999999642372131,
+              0.5999999642372131,
+              0.5999999642372131
+            ]
+          ],
+          "contact_dimension": 2,
+          "xy_contact_area_m2": 0.0019303926993274973,
+          "all_bearing_face_audit": {
+            "moving_downward_face_count": 113,
+            "fixed_upward_face_count": 20,
+            "possible_pairs": 2260,
+            "exact_positive_area_pair_count": 240,
+            "coplanar_contact_union_area_m2": 1.2835236613455516,
+            "signed_height_differences_m": [
+              0.0
+            ]
+          }
+        },
+        "replayed_sweep": {
+          "complete": true,
+          "penetration": false,
+          "end_support_contact": true,
+          "first_boundary_contact_t_exact": "1",
+          "displacement_m": [
+            0,
+            0,
+            -0.8999999761581421
+          ]
+        },
+        "checked_at_utc": "2026-11-28T09:19:24.792647+00:00",
+        "latest_code_same_snapshot_export_path": "outputs/voxel-precision-08-10/ai-run10-docked-reexport.glb"
+      },
+      "latest_code_axis_independent_audit": [
+        {
+          "status": "measured",
+          "vertex_event_band_m": [
+            2.6628429889678955,
+            4.150000095367432
+          ],
+          "axis_direction": [
+            -6.861214934221372e-10,
+            1.1967044374906816e-12,
+            1.0
+          ],
+          "platform_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_to_normal_deg": 3.9311925601331117e-08,
+          "max_xy_fit_residual_m": 6.165047061243345e-11,
+          "min_circularity_required": 0.99,
+          "fit_tolerance_m": 1e-06,
+          "branch": "main",
+          "step": 1,
+          "section_centers": [
+            [
+              0.6499999735861299,
+              0.2500000012967697,
+              2.960274410247803
+            ],
+            [
+              0.6499999731875659,
+              0.25000000129524896,
+              3.4064215421676636
+            ],
+            [
+              0.6499999729739077,
+              0.2500000012978375,
+              3.8525686740875242
+            ]
+          ]
+        },
+        {
+          "status": "measured",
+          "vertex_event_band_m": [
+            1.7628430128097534,
+            3.2500001192092896
+          ],
+          "axis_direction": [
+            -5.26368479521165e-10,
+            -4.4011407948995084e-10,
+            1.0
+          ],
+          "platform_normal": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "axis_to_normal_deg": 3.93119274118122e-08,
+          "max_xy_fit_residual_m": 6.165055319451632e-11,
+          "min_circularity_required": 0.99,
+          "fit_tolerance_m": 1e-06,
+          "branch": "main",
+          "step": 4,
+          "section_centers": [
+            [
+              -1.1896013661765572e-08,
+              -1.5104005380287343e-09,
+              2.060274434089661
+            ],
+            [
+              -1.220035398570523e-08,
+              -1.767757619180072e-09,
+              2.5064215660095215
+            ],
+            [
+              -1.2365689236708343e-08,
+              -1.9031118065927166e-09,
+              2.952568697929382
+            ]
+          ]
+        }
+      ],
+      "thread_id": "01a2216e-ecd4-7110-9a8d-998b635a496b",
+      "turns": [
+        {
+          "document_id": "f42f95e29a8449949aaabdfd63c2cf37",
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "codex_thread_id": "01a2216e-ecd4-7110-9a8d-998b635a496b",
+          "started_at": 1795857246.8480012,
+          "completed_at": 1795857554.673211,
+          "status": "completed",
+          "duration_ms": 307844,
+          "model": "gpt-6.2-astra",
+          "reasoning_effort": "high",
+          "error": null,
+          "exit_code": 0,
+          "token_usage": null,
+          "total_token_usage": null,
+          "finished_at": 1795857554.673211,
+          "usage_samples": []
+        }
+      ],
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "tool_profile": "voxel",
+      "user_turn_count": 1,
+      "final_reply": "**第 10 题已完成，按 1 mm 长度容差通过。** 火箭 B001 在平台上方绕竖直轴逆时针转动 **40.000°**，水平移动 **675.625 mm**，随后竖直下降 **900.000 mm**。三个插脚均进入对应凹槽，整个下降过程无实体穿入，首次接触发生在终点，火箭底部与平台形成正面积承托。[下载对接后的模型](<D:/CS_homework/creation/AI + GEOMETRY/outputs/voxel-precision-08-10/ai-run10-docked.glb>)\n\n### 位姿与参照位置\n\n采用 AnGrid 世界坐标，`+Z` 向上，平台 B002 上表面为 `Z = 0.600000 m`。两件从文件原始姿态开始，所有编辑仅作用于 B001 整体。\n\n| 操作 | 实际施加的变换 |\n|---|---|\n| 平台上方定向 | 以三个插脚截面形心的平均位置 `P = (0.664019, 0.219758, 1.300000) m` 为枢点，绕世界 `+Z` 轴转动 `+40.000°`，从上方俯视为逆时针 |\n| 水平对齐 | 世界位移 `(−633.840, −233.914, 0) mm`，即从 `−X` 向 `−Y` 偏 `20.256°`，距离 `675.625 mm` |\n| 竖直下降 | 沿平台法线的反向 `−Z` 下降 `900.000 mm`，火箭承托面从 `Z = 1.500000 m` 到达 `Z = 0.600000 m` |\n\n终态复核得到 `P` 的世界坐标为 `(0.030178, −0.014156, 0.400000) m`。原始 0 号销的一个离轴角点从 `(1.024486, −0.248759, 1.300000) m` 到达 `(0.607469, −0.141357, 0.400000) m`。刚体旋转保持竖直方向 `(0, 0, 1)`，平台保持文件姿态。\n\n### 三组销槽配合\n\n在原始快照分别取 B001 的 `Z = 1.300 m` 截面和 B002 的 `Z = 0.400 m` 截面。按闭合轮廓识别出三个矩形销和三个矩形内槽，平台外框排除在匹配之外。统一刚体匹配穷尽 6 种对应关系，只有下表这一组满足容差。编号均取自**原始快照**。\n\n| B001 销轮廓 | B002 槽轮廓 | 销截面积（mm²） | 槽截面积（mm²） | 最小侧隙（mm） |\n|---|---|---:|---:|---:|\n| 0 | 2 | 56,000 | 59,904 | 4.000 |\n| 1 | 1 | 60,000 | 64,064 | 4.000 |\n| 2 | 3 | 40,800 | 44,144 | 4.000 |\n\n在终态同一世界高度 `Z = 0.400 m` 复测，三对仍全部包含，最大形心残差小于 **0.00003 mm**。三个销端均位于 `Z = 0.200 m`，槽底位于 `Z = 0.170 m`，因此插入深度为 **400 mm**，槽底余量为 **30 mm**。\n\n### 下降与导出核验\n\n- **全程碰撞。** 在水平对齐后的 `main` 第 3 步，0.1 m 粗格对行程后段给出未决区间。随后从同一快照、零起始偏移调用 `motion-check-translation`，以 `surface_policy=indexed_only` 连续检查完整行程 `t ∈ [0,1]`。回执为 `complete=true`、`penetration=false`、`separated_until_end`，无待查面片对。实际访问 17,367 个格对、测试 2,185 个三角形对，均在各自 100,000 的预算内。\n- **终点承托。** 首次边界接触精确发生在 `t=1`，`end_support_contact=true`。B001 的面 99 与 B002 的面 18 在平台上表面形成四边形接触区，证实存在正面积承托。\n- **读取与交付。** 两次独立导入建树各读取并解码源 GLB 一次。后续测量、匹配、运动核验和导出的 `geometry_reads` 均为源文件读取 0 次、源字节 0、源场景解码 0 次。连续运动检查读取 386 个索引面。最终从 `main` 第 4 步按 `surface=indexed`、`mode=parts` 导出 1,338 个三角面。两个网格均封闭、绕序一致，落盘文件 26,916 字节，SHA-256 与导出回执一致。\n\n### 问题回答情况\n\n- [x] **销槽对应及位姿。** 唯一通过的原始轮廓对应为 `0→2、1→1、2→3`，旋转轴、角度、水平位移及参照点均已给出。\n- [x] **整体移动与约束。** 已先在平台上方完成定向和水平移动，再竖直下降；火箭中轴保持竖直，两件尺寸和接口均保持原样。\n- [x] **终态配合与承托。** 三销全部入槽，最小侧隙约 4 mm，槽底余量约 30 mm，平台上表面正面积承托成立。\n- [x] **全程碰撞与模型交付。** 下降全程无穿入，仅在终点接触；指定路径的最终 GLB 已落盘并校验。",
+      "transcript_path": ".angrid/agent-workspaces/f42f95e29a8449949aaabdfd63c2cf37/sessions/2026/11/28/rollout-2026-11-28T17-14-07-01a2216e-ecd4-7110-9a8d-998b635a496b.jsonl",
+      "mcp_counts": {
+        "search_tools": 16,
+        "describe_tool": 13,
+        "call_tool": 23
+      },
+      "non_mcp_execution_counts": {
+        "CommandExecution": 9
+      },
+      "thread_usage": {
+        "input_tokens": 1314822,
+        "cached_input_tokens": 1064138,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 9082,
+        "reasoning_output_tokens": 315,
+        "total_tokens": 1323904
+      },
+      "http_tool_call_count": 23,
+      "http_tool_call_failures": 0,
+      "operation_counts": {
+        "history_read": 1,
+        "import_model": 2,
+        "model-instantiate-geometry-assets": 1,
+        "geometry-survey-surface-levels": 2,
+        "geometry-measure-cells": 2,
+        "geometry-measure-section": 2,
+        "geometry-match-section-contours": 2,
+        "geometry-rotate": 1,
+        "translate": 2,
+        "motion-check-cell-translation": 1,
+        "geometry-transform-datum": 4,
+        "motion-check-translation": 1,
+        "model-export-geometry": 2
+      },
+      "http_tool_calls": [
+        {
+          "id": 1,
+          "tool": "history_read",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "核对第10题绑定新工程的初始游标和版本。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 0,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 0,
+            "world_version": 0
+          },
+          "duration_ms": 16.0
+        },
+        {
+          "id": 2,
+          "tool": "import_model",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "独立导入 B001 并建立体素树和持久面索引。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 0,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 1,
+            "world_version": 0
+          },
+          "duration_ms": 8985.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 1,
+            "source_blob_bytes": 404304,
+            "source_scene_decodes": 1,
+            "source_scene_faces_decoded": 18402,
+            "source_mesh_faces_loaded": 1278,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 4,
+          "tool": "import_model",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "独立导入 B002 并建立体素树和持久面索引。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 1,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 2,
+            "world_version": 0
+          },
+          "duration_ms": 1141.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 1,
+            "source_blob_bytes": 404304,
+            "source_scene_decodes": 1,
+            "source_scene_faces_decoded": 18402,
+            "source_mesh_faces_loaded": 60,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 6,
+          "tool": "model-instantiate-geometry-assets",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "按文件登记位姿放置 B001 与 B002 两个独立刚体。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 0,
+            "tip": 0,
+            "revision": 2,
+            "world_version": 0
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 31.0
+        },
+        {
+          "id": 7,
+          "tool": "geometry-survey-surface-levels",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "测量该刚体的世界水平面层，定位销槽和承托高度。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 391.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 1278,
+            "indexed_surface_face_bytes": 92016,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 5045
+          }
+        },
+        {
+          "id": 8,
+          "tool": "geometry-measure-cells",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "测量该刚体完整格选区的竖直支撑范围。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 234.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 5045
+          }
+        },
+        {
+          "id": 9,
+          "tool": "geometry-measure-cells",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "测量该刚体完整格选区的竖直支撑范围。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 250.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 5870
+          }
+        },
+        {
+          "id": 10,
+          "tool": "geometry-survey-surface-levels",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "测量该刚体的世界水平面层，定位销槽和承托高度。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 390.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 60,
+            "indexed_surface_face_bytes": 4320,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 5870
+          }
+        },
+        {
+          "id": 11,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "在世界高度 0.4 m 测量 B002 的闭合接口截面。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 31.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 32,
+            "indexed_surface_face_bytes": 2304,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 665
+          }
+        },
+        {
+          "id": 12,
+          "tool": "geometry-measure-section",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "在世界高度 1.3 m 测量 B001 的闭合接口截面。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 16.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 25,
+            "indexed_surface_face_bytes": 1800,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 78
+          }
+        },
+        {
+          "id": 16,
+          "tool": "geometry-match-section-contours",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "对三销及三个内槽闭环统一拟合，核验包含关系和最小侧隙。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "duration_ms": 16.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 57,
+            "indexed_surface_face_bytes": 4104,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 743
+          },
+          "arguments": {
+            "branch": "main",
+            "step": 1,
+            "moving_entity_id": "B001",
+            "moving_part_id": "B001",
+            "fixed_entity_id": "B002",
+            "fixed_part_id": "B002",
+            "moving_section_z_m": 1.3,
+            "fixed_section_z_m": 0.4,
+            "rms_tolerance_m": 0.001,
+            "min_clearance_m": 0.001
+          },
+          "certificate": {
+            "geometry_basis": "indexed_horizontal_section_polygons",
+            "status": "matched",
+            "search_complete": true,
+            "accepted_count": 1
+          }
+        },
+        {
+          "id": 18,
+          "tool": "geometry-rotate",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "将 B001 整体绕三销截面中心的竖直轴旋至槽口朝向。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 1,
+            "tip": 1,
+            "revision": 3,
+            "world_version": 1
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 2,
+            "tip": 2,
+            "revision": 4,
+            "world_version": 2
+          },
+          "duration_ms": 16.0,
+          "arguments": {
+            "base_version": 1,
+            "ids": [
+              "B001"
+            ],
+            "pivot_m": [
+              0.6640186311447858,
+              0.2197578250092893,
+              1.3
+            ],
+            "axis": "z",
+            "angle_deg": 40.00000083287413
+          },
+          "certificate": {}
+        },
+        {
+          "id": 19,
+          "tool": "translate",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "在原始高度水平移动 B001，使三销与 B002 三槽对齐。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 2,
+            "tip": 2,
+            "revision": 4,
+            "world_version": 2
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "duration_ms": 16.0,
+          "arguments": {
+            "base_version": 2,
+            "ids": [
+              "B001"
+            ],
+            "unit": "m",
+            "delta": [
+              -0.63384043190468,
+              -0.23391365779071405,
+              0
+            ]
+          },
+          "certificate": {}
+        },
+        {
+          "id": 21,
+          "tool": "motion-check-cell-translation",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "在下降前快照遍历 B001 相对 B002 的整个竖直行程，检查格证据。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "duration_ms": 734.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 10915
+          }
+        },
+        {
+          "id": 22,
+          "tool": "geometry-transform-datum",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "把初始三销匹配枢点登记到 B001 局部坐标以供终态复核。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 23,
+          "tool": "geometry-transform-datum",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "登记原始销轮廓零号的离轴角点以供终态复核。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 24,
+          "tool": "motion-check-translation",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "由对齐快照连续扫过完整下降行程，用索引面核验穿入、首次接触及末端承托。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "duration_ms": 1062.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 386,
+            "indexed_surface_face_bytes": 27792,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 1412
+          },
+          "arguments": {
+            "branch": "main",
+            "step": 3,
+            "moving_entity_id": "B001",
+            "moving_part_id": "B001",
+            "fixed_entity_id": "B002",
+            "fixed_part_id": "B002",
+            "displacement_m": [
+              0,
+              0,
+              -0.8999999761581421
+            ],
+            "surface_policy": "indexed_only",
+            "max_cells": 100000,
+            "triangle_budget": 100000
+          },
+          "certificate": {
+            "geometry_basis": "continuous_translation_indexed_triangles",
+            "complete": true,
+            "penetration": false,
+            "end_support_contact": true,
+            "first_boundary_contact_t_exact": "1",
+            "support_witness": {
+              "moving_part_id": "B001",
+              "moving_face_id": 99,
+              "fixed_part_id": "B002",
+              "fixed_face_id": 18,
+              "polygon_m": [
+                [
+                  -0.17742712073716815,
+                  0.6249230944518166,
+                  0.6000000238418579
+                ],
+                [
+                  -0.19597348699577583,
+                  0.651148528796499,
+                  0.6000000238418579
+                ],
+                [
+                  -0.15296672144403037,
+                  0.6625716481512626,
+                  0.6000000238418579
+                ],
+                [
+                  -0.12783948331525052,
+                  0.5981797671483597,
+                  0.6000000238418579
+                ]
+              ]
+            }
+          }
+        },
+        {
+          "id": 25,
+          "tool": "translate",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "将 B001 沿已验证的竖直行程下降至 B002 平台承托面。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 3,
+            "tip": 3,
+            "revision": 5,
+            "world_version": 3
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "duration_ms": 16.0,
+          "arguments": {
+            "base_version": 3,
+            "ids": [
+              "B001"
+            ],
+            "unit": "m",
+            "delta": [
+              0,
+              0,
+              -0.8999999761581421
+            ]
+          },
+          "certificate": {}
+        },
+        {
+          "id": 31,
+          "tool": "model-export-geometry",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "导出到位快照的两个索引面刚体并验证 GLB 网格。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "duration_ms": 32.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 1338,
+            "indexed_surface_face_bytes": 96336,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0
+          },
+          "arguments": {
+            "branch": "main",
+            "step": 4,
+            "entity_ids": [
+              "B001",
+              "B002"
+            ],
+            "mode": "parts",
+            "surface": "indexed",
+            "verify_mesh": true
+          },
+          "certificate": {
+            "triangle_count": 1338,
+            "byte_length": 26916,
+            "mesh_verification": {
+              "sha256": "e51b0cd1f235ef4502e213d5a9287070f19cbdba16a354751a533d90f1f2122e",
+              "basis": "decoded_glb_per_node_exact_vertex_equality",
+              "meshes": [
+                {
+                  "node": "B001",
+                  "triangle_count": 1278,
+                  "boundary_edge_count": 0,
+                  "nonmanifold_edge_count": 0,
+                  "duplicate_face_count": 0,
+                  "degenerate_face_count": 0,
+                  "watertight": true,
+                  "winding_consistent": true
+                },
+                {
+                  "node": "B002",
+                  "triangle_count": 60,
+                  "boundary_edge_count": 0,
+                  "nonmanifold_edge_count": 0,
+                  "duplicate_face_count": 0,
+                  "degenerate_face_count": 0,
+                  "watertight": true,
+                  "winding_consistent": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "id": 32,
+          "tool": "geometry-match-section-contours",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "在终态同一世界高度复测三销入槽及剩余配准偏差。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "duration_ms": 16.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 57,
+            "indexed_surface_face_bytes": 4104,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 743
+          },
+          "arguments": {
+            "branch": "main",
+            "step": 4,
+            "moving_entity_id": "B001",
+            "moving_part_id": "B001",
+            "fixed_entity_id": "B002",
+            "fixed_part_id": "B002",
+            "moving_section_z_m": 0.4,
+            "fixed_section_z_m": 0.4,
+            "rms_tolerance_m": 0.001,
+            "min_clearance_m": 0.001
+          },
+          "certificate": {
+            "geometry_basis": "indexed_horizontal_section_polygons",
+            "status": "matched",
+            "search_complete": true,
+            "accepted_count": 1
+          }
+        },
+        {
+          "id": 33,
+          "tool": "geometry-transform-datum",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "复核终态 B001 离轴角点的世界位置。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 34,
+          "tool": "geometry-transform-datum",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "复核终态 B001 枢点的世界位置。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "duration_ms": 0.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0
+          }
+        },
+        {
+          "id": 41,
+          "tool": "model-export-geometry",
+          "status": "ok",
+          "http_status": 200,
+          "trace_id": "9b55649dc71748f5b6aa0cff8d28c01c",
+          "source_message": "恢复终态导出传输，取得已验证的 GLB 字节用于落盘。",
+          "snapshot_before": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "snapshot_after": {
+            "branch": "main",
+            "head": 4,
+            "tip": 4,
+            "revision": 6,
+            "world_version": 4
+          },
+          "duration_ms": 16.0,
+          "geometry_reads": {
+            "indexed_surface_face_reads": 1338,
+            "indexed_surface_face_bytes": 96336,
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0
+          },
+          "arguments": {
+            "branch": "main",
+            "step": 4,
+            "entity_ids": [
+              "B001",
+              "B002"
+            ],
+            "mode": "parts",
+            "surface": "indexed",
+            "verify_mesh": true
+          },
+          "certificate": {
+            "triangle_count": 1338,
+            "byte_length": 26916,
+            "mesh_verification": {
+              "sha256": "e51b0cd1f235ef4502e213d5a9287070f19cbdba16a354751a533d90f1f2122e",
+              "basis": "decoded_glb_per_node_exact_vertex_equality",
+              "meshes": [
+                {
+                  "node": "B001",
+                  "triangle_count": 1278,
+                  "boundary_edge_count": 0,
+                  "nonmanifold_edge_count": 0,
+                  "duplicate_face_count": 0,
+                  "degenerate_face_count": 0,
+                  "watertight": true,
+                  "winding_consistent": true
+                },
+                {
+                  "node": "B002",
+                  "triangle_count": 60,
+                  "boundary_edge_count": 0,
+                  "nonmanifold_edge_count": 0,
+                  "duplicate_face_count": 0,
+                  "degenerate_face_count": 0,
+                  "watertight": true,
+                  "winding_consistent": true
+                }
+              ]
+            }
+          }
+        }
+      ],
+      "independent_verdict": {
+        "ai_scene_and_path": "pass",
+        "ai_original_export": "strict contact failed; the raw GLB has a 5.96046448e-8 m gap between all bearing faces",
+        "same_pose_current_code_reexport": "pass; see the separately named re-export, exact all-face comparison and axis audits",
+        "ai_claim": "full success at 1 mm",
+        "axis_note": "AI relied on preserving a vertical direction; independent post-run sections verified the actual body axis before and after."
+      }
+    }
+  ],
+  "backend_started_local": "2026-11-28T17:13:15+08:00",
+  "version_note": "The service was started while the latest rotation projection bounds and GLB float32 support-plane encoding were being completed. It has not been restarted. Current-code replays ran in a new Python process from isolated copies of the AI-created snapshots. Counts below include only the original AI session, with audits separately identified.",
+  "prompt_note": "The prompts used indexed_faces and pose_space=file as descriptive hints. The actual supported surface policy is indexed_only and the batch placement accepts world/parent coordinates with source registration. The AI was instructed to discover the schema before use and used the valid indexed_only policy.",
+  "generated_at_utc": "2026-11-28T09:24:56.780452+00:00"
+}

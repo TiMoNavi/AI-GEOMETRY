@@ -11,12 +11,15 @@ import numpy as np
 import trimesh
 
 from angrid.generators.chair import PART_IDS, ChairParameters, generate_chair
-from angrid.history import Session
-from angrid.importers.gltf import MODEL_ROOT, _asset_digest, import_glb, voxelize_glb
-from angrid.mesh_export import export_mesh
-from angrid.native_geometry import chair_to_voxel_asset, generate_plate_asset, set_plate_hole
-from angrid.source_mesh import load_source_part_mesh
-from angrid.world import WorldError, read_json
+from angrid.application.session import Session
+from angrid.importers.gltf import MODEL_ROOT, import_glb
+from angrid.geometry.assets.voxel_assets import _asset_digest
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.io.mesh_export import export_mesh
+from angrid.geometry.assets.native_geometry import chair_to_voxel_asset, generate_plate_asset, set_plate_hole
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.core.errors import WorldError
+from angrid.core.world import read_json
 
 
 def cube(entity_id, offset=(0, 0, 0), **fields):
@@ -58,7 +61,7 @@ def adaptive_asset():
 
 class MeshExportTests(unittest.TestCase):
     def test_source_packing_preserves_exact_heights_with_submetre_translation(self):
-        from angrid.mesh_export import encode_source_mesh
+        from angrid.geometry.io.mesh_export import encode_source_mesh
 
         heights = np.array([1.1, 1.5, 4.15], dtype=np.float32).astype(np.float64)
         points = np.column_stack(([0, 1, 0], [0, 0, 1], heights))
@@ -179,6 +182,61 @@ class MeshExportTests(unittest.TestCase):
             mesh = parsed.geometry[key].copy()
             mesh.apply_transform(transform)
             np.testing.assert_array_equal(mesh.bounds, standalone.bounds)
+
+    def test_indexed_glb_preserves_order_and_rotated_world_poses_without_source(self):
+        from experiments.contest.contest_door_clearance import call
+
+        path = Path(__file__).resolve().parents[1] / "examples/m1/empty.json"
+        with closing(Session(read_json(path))) as session:
+            imported = call(session, "import_model", source_path="GLTF/AI_Geometry_Input.glb",
+                            part_ids=["C011", "C012"], voxel_size_m=.1)
+            for entity, x in (("one", 1.), ("two", 3.)):
+                call(session, "instantiate_geometry_asset", base_version=session.world["version"],
+                     asset_ref=imported["asset_ref"], entity_id=entity, translation_m=[x, 2, 3])
+            call(session, "geometry-rotate", base_version=session.world["version"], ids=["two"],
+                 pivot_m=[1, 2, 0], axis="z", angle_deg=23)
+            expected = glb_scene(call(session, "model-export-geometry", mode="parts", surface="source"))
+            with patch.object(session._store, "surface_bytes", side_effect=AssertionError("unexpected source read")):
+                output = call(session, "model-export-geometry", mode="parts", surface="indexed", verify_mesh=True)
+                emitted = glb_scene(output)
+                self.assertEqual(output["search_method"], "indexed_faces")
+                self.assertEqual(output["geometry_reads"]["source_scene_decodes"], 0)
+                self.assertEqual(output["geometry_reads"]["indexed_surface_face_reads"] * 2, output["triangle_count"])
+                self.assertEqual(set(emitted.graph.nodes_geometry), set(expected.graph.nodes_geometry))
+                for name in expected.graph.nodes_geometry:
+                    transform, key = emitted.graph[name]
+                    wanted, reference = expected.graph[name]
+                    np.testing.assert_allclose(emitted.geometry[key].triangles + transform[:3, 3],
+                                               expected.geometry[reference].triangles + wanted[:3, 3],
+                                               rtol=0, atol=2e-7)
+                with patch.object(session._store, "indexed_surface_faces", side_effect=AssertionError("over budget")):
+                    limited = session.invoke("model-export-geometry", {"mode": "parts", "surface": "indexed",
+                                                                     "max_triangles": output["triangle_count"] - 1})
+                self.assertEqual(limited["status"], "failed")
+                self.assertIn("max_triangles", limited["error"])
+
+        with self.assertRaisesRegex(WorldError, "surface face index"):
+            export_mesh(world(cube("unindexed")), {}, surface="indexed")
+
+    def test_indexed_parts_keep_coincident_support_planes_after_float32_encoding(self):
+        from angrid.geometry.assets.adaptive import IndexedAsset
+
+        support_z = float(np.float32(.6))
+        assets, entities = {}, []
+        for name, bottom, top, shift in (("base", 0., support_z, 0.), ("upper", 1.5, 4.15, support_z-1.5)):
+            mesh = trimesh.creation.box(bounds=[[0, 0, bottom], [1, 1, top]])
+            ref = "sha256:" + sha256(name.encode()).hexdigest()
+            assets[ref] = IndexedAsset({"asset_ref": ref, "source": {"format": "angrid_native"},
+                                        "parts": [{"part_id": name, "triangle_count": len(mesh.faces)}]},
+                                       None, lambda part, ids, mesh=mesh: mesh.triangles)
+            entities.append(cube(name, [0, 0, shift], geometry_ref=ref,
+                                 local_bounds_m={"min": [0, 0, bottom], "max": [1, 1, top]}))
+        emitted = glb_scene(export_mesh(world(*entities), assets, mode="parts", surface="indexed"))
+        heights = {}
+        for name in emitted.graph.nodes_geometry:
+            transform, key = emitted.graph[name]
+            heights[name] = emitted.geometry[key].vertices[:, 1] + transform[1, 3]
+        self.assertEqual(heights["base"].max(), heights["upper"].min())
 
     def test_unions_remove_contacts_and_overlaps_and_retain_triangle_sources(self):
         scene = world(cube("A"), cube("B", (1, 0, 0)))

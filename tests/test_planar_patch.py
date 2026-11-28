@@ -5,21 +5,87 @@ from contextlib import closing
 from io import BytesIO
 from pathlib import Path
 import unittest
+from unittest.mock import patch
 
 import numpy as np
 import trimesh
 
-from angrid.history import Session
-from angrid.importers.gltf import voxelize_glb
-from angrid.planar_patch import inspect_planar_patch, offset_planar_patch
-from angrid.source_mesh import load_source_part_mesh
-from angrid.world import read_json
+from angrid.application.session import Session
+from angrid.geometry.io.glb_voxelization import voxelize_glb
+from angrid.geometry.editing.planar_patch import inspect_planar_patch, offset_planar_patch
+from angrid.geometry.assets.source_mesh import load_source_part_mesh
+from angrid.core.world import read_json
 
 
 EMPTY = Path(__file__).resolve().parents[1] / "examples/m1/empty.json"
 
 
 class PlanarPatchTests(unittest.TestCase):
+    def test_indexed_offset_updates_original_entity_and_preserves_old_snapshot(self):
+        with closing(Session(read_json(EMPTY))) as session:
+            def call(name, **args):
+                reply = session.invoke(name, args, expected_revision=session.revision)
+                self.assertEqual(reply["status"], "ok", reply.get("error"))
+                return reply["result"]
+
+            asset = call("import_model", source_path="GLTF/AI_Geometry_Input.glb", part_ids=["A002"],
+                         voxel_size_m=.1)
+            call("instantiate_geometry_asset", asset_ref=asset["asset_ref"], entity_id="original",
+                 base_version=0, translation_m=[-6.5, -1.25, 0.])
+            target = dict(entity_id="original", part_id="A002", surface_policy="indexed_only")
+            cap = call("geometry-measure-section", **target, plane_normal=[0, 0, 1], plane_point_m=[0, 0, 2.5],
+                       coordinate_space="asset_local")
+            seed = cap["coplanar_face_ids"][0]
+            with patch.object(session._store, "surface_bytes", side_effect=AssertionError("unexpected source read")):
+                selected = call("geometry-inspect-planar-patch", **target, seed_face_id=seed)
+                self.assertEqual(selected["normal"], [0., 0., 1.])
+                self.assertEqual(selected["patch_area_m2"], 6.25)
+                edit = call("geometry-offset-planar-patch", **target, seed_face_id=seed, asset_ref=selected["asset_ref"],
+                            base_version=1, offset_m=.5)
+                self.assertEqual(edit["step"]["geometry_edit"]["surface_policy"], "indexed_only")
+                for result in (selected, edit):
+                    self.assertEqual(result["geometry_reads"]["source_blob_reads"], 0)
+                    self.assertEqual(result["geometry_reads"]["indexed_surface_face_reads"], 12)
+                self.assertEqual([e["id"] for e in session.world["entities"]], ["original"])
+                for step, height, volume in [(1, 2.5, 15.625), (2, 3., 18.75)]:
+                    result = call("model-export-geometry", branch="main", step=step, entity_ids=["original"],
+                                  surface="indexed", mode="parts", verify_mesh=True)
+                    mesh = trimesh.load_scene(BytesIO(b64decode(result["content_base64"])), file_type="glb").to_geometry()
+                    np.testing.assert_allclose(mesh.bounds[:, 1], [0., height])
+                    self.assertEqual(mesh.volume, volume)
+                    self.assertTrue(mesh.is_watertight)
+                session._store.db.execute("DELETE FROM surface_faces WHERE face_id=3")
+                denied = session.invoke("geometry-inspect-planar-patch", {**target, "seed_face_id": seed})
+                self.assertEqual(denied["status"], "failed")
+                self.assertIn("missing indexed triangle", denied["error"])
+                denied_edit = session.invoke("geometry-offset-planar-patch", {
+                    **target, "base_version": 2, "asset_ref": edit["step"]["geometry_edit"]["after_ref"],
+                    "seed_face_id": seed, "offset_m": .1}, expected_revision=session.revision)
+                self.assertEqual(denied_edit["status"], "failed")
+                self.assertIn("missing indexed triangle", denied_edit["error"])
+                self.assertEqual(session.world["version"], 2)
+
+    def test_multipart_indexed_offset_refuses_before_reading_or_modifying_siblings(self):
+        with closing(Session(read_json(EMPTY))) as session:
+            def run(name, **args):
+                return session.invoke(name, args, expected_revision=session.revision)
+
+            asset = run("import_model", source_path="GLTF/AI_Geometry_Input.glb", part_ids=["B001", "B002"],
+                        voxel_size_m=.2)
+            self.assertEqual(asset["status"], "ok", asset.get("error"))
+            ref = asset["result"]["asset_ref"]
+            placed = run("instantiate_geometry_asset", base_version=0, entity_id="assembly", asset_ref=ref,
+                         translation_m=[0, 0, 0])
+            self.assertEqual(placed["status"], "ok")
+            with patch.object(session._store, "surface_bytes", side_effect=AssertionError("unexpected source read")):
+                denied = run("geometry-offset-planar-patch", entity_id="assembly", part_id="B002", asset_ref=ref,
+                             seed_face_id=0, offset_m=.5, base_version=1, surface_policy="indexed_only")
+            self.assertEqual(denied["status"], "failed")
+            self.assertIn("single-part instance", denied["error"])
+            self.assertEqual(denied["geometry_reads"]["indexed_surface_face_reads"], 0)
+            self.assertEqual(session.world["version"], 1)
+            self.assertEqual(session.world["entities"][0]["geometry_ref"], ref)
+
     def test_same_plane_on_a_disconnected_shell_stays_fixed(self):
         first, second = trimesh.creation.box(), trimesh.creation.box()
         second.apply_translation([2, 0, 0])
@@ -84,6 +150,13 @@ class PlanarPatchTests(unittest.TestCase):
             edited = call("geometry-offset-planar-patch", **args, base_version=2, offset_m=.03125)
             after_ref = edited["step"]["geometry_edit"]["after_ref"]
             self.assertNotEqual(after_ref, asset["asset_ref"])
+            edited_top = call("geometry-inspect-planar-patch", **target, seed_face_id=seed)
+            fixed_top = call("geometry-inspect-planar-patch", entity_id="two", part_id="plate", seed_face_id=seed)
+            comparison = call("geometry-measure-constraint", first=edited_top["datum"], first_entity_id="one",
+                              second=fixed_top["datum"], second_entity_id="two", relation="coplanar",
+                              branch=edited_top["branch"], step=edited_top["step"])
+            self.assertEqual(comparison["distance_residual_m"], .03125)
+            self.assertEqual(comparison["angle_residual_deg"], 0)
             self.assertEqual(invoke("geometry-offset-planar-patch", **args, base_version=3, offset_m=.03125)["status"],
                              "failed")
             self.assertEqual(session.world["version"], 3)

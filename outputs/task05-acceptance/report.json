@@ -1,0 +1,1033 @@
+{
+  "source": "GLTF/AI_Geometry_Input.glb",
+  "source_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2",
+  "roles": {
+    "floor": [
+      "C001"
+    ],
+    "walls": [
+      "C002",
+      "C003",
+      "C004"
+    ],
+    "door_and_frame": [
+      "C005",
+      "C006",
+      "C007",
+      "C011",
+      "C012"
+    ],
+    "window_and_frame": [
+      "C020",
+      "C021"
+    ],
+    "wall_art": [
+      "C030",
+      "C031"
+    ],
+    "furniture": [
+      "C040"
+    ]
+  },
+  "scope": "Official Model C, one room; official semantic inventory. X right, Y back, Z up, metres.",
+  "method": "Registered source projection, boundary-to-door-segment and solid topology tools. Independent raw GLB triangles verify floor top, full chair silhouette, door gaps on every wall, each foot and wall separation.",
+  "voxel_size_m": 0.4,
+  "source_asset_ref": "sha256:10426a9aea1bd79eeeacaeef487f81fd363835910da007da86a972f3220b29c3",
+  "gate_world_xy_m": [
+    [
+      4.599999904632568,
+      -1.5499999523162842
+    ],
+    [
+      4.599999904632568,
+      -0.5499999523162842
+    ]
+  ],
+  "floor_front_y_m": -2.0,
+  "floor_top_z_m": 0.0,
+  "independent_floor_level_wall_gaps_m": {
+    "C002": [
+      [
+        -1.5499999523162842,
+        -0.5499999523162842
+      ]
+    ],
+    "C003": [],
+    "C004": []
+  },
+  "original_q04": {
+    "snapshot_before_queries": {
+      "branch": "main",
+      "step": 1,
+      "world_version": 1
+    },
+    "snapshot_after_queries": {
+      "branch": "main",
+      "step": 1,
+      "world_version": 1
+    },
+    "chair_entity": "room",
+    "parts_by_entity": {
+      "room": [
+        "C001",
+        "C002",
+        "C003",
+        "C004",
+        "C005",
+        "C006",
+        "C007",
+        "C011",
+        "C012",
+        "C020",
+        "C021",
+        "C030",
+        "C031",
+        "C040"
+      ]
+    },
+    "room_furniture_count": 1,
+    "room_furniture": [
+      "C040"
+    ],
+    "checks": {
+      "room_has_furniture": true,
+      "full_footprint_on_floor": true,
+      "distance_to_every_door_at_least_1m": false,
+      "no_wall_penetration": true
+    },
+    "all_four_pass": false,
+    "grounded": true,
+    "center_world_xy_m": [
+      5.299999713897705,
+      -0.3799999952316284
+    ],
+    "footprint_bounds_m": {
+      "min": [
+        5.069999694824219,
+        -0.6299999952316284
+      ],
+      "max": [
+        5.529999732971191,
+        -0.12999999523162842
+      ]
+    },
+    "footprint_area_m2": 0.23000001907348633,
+    "outside_area_m2": 0.0,
+    "from_original_delta_m": [
+      0,
+      0,
+      0
+    ],
+    "distance_moved_from_original_m": 0.0,
+    "door": {
+      "distance_interval_m": [
+        0.4699997901916504,
+        0.4699997901916504
+      ],
+      "witness": {
+        "face_id": 0,
+        "triangle_point_xy_m": [
+          5.069999694824219,
+          -0.6299999952316284
+        ],
+        "gate_point_xy_m": [
+          4.599999904632568,
+          -0.6299999952316284
+        ],
+        "part_id": "C040",
+        "source_face_id": 0,
+        "boundary_point_xy_m": [
+          5.069999694824219,
+          -0.6299999952316284
+        ]
+      },
+      "search_method": "octree",
+      "projection_target": "boundary",
+      "source_complete": true,
+      "triangles_tested": 1,
+      "meets_threshold": false,
+      "stop_reason": "aabb_lower_bound_proved_minimum"
+    },
+    "floor_and_wall_topology": {
+      "C001": {
+        "boundary_relation": "area",
+        "boundary_witness": {
+          "part_a_id": "C040",
+          "face_a": 135,
+          "part_b_id": "C001",
+          "face_b": 5,
+          "points_m": [
+            [
+              5.452499866485596,
+              -0.16249999403953552,
+              0.0
+            ],
+            [
+              5.507499694824219,
+              -0.16249999403953552,
+              0.0
+            ],
+            [
+              5.507499694824219,
+              -0.2175000011920929,
+              0.0
+            ]
+          ]
+        },
+        "interiors_overlap": false,
+        "solid_relation": "touching",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 344
+      },
+      "C002": {
+        "boundary_relation": "disjoint",
+        "boundary_witness": null,
+        "interiors_overlap": false,
+        "solid_relation": "disjoint",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 0
+      },
+      "C003": {
+        "boundary_relation": "disjoint",
+        "boundary_witness": null,
+        "interiors_overlap": false,
+        "solid_relation": "disjoint",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 0
+      },
+      "C004": {
+        "boundary_relation": "disjoint",
+        "boundary_witness": null,
+        "interiors_overlap": false,
+        "solid_relation": "disjoint",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 0
+      }
+    },
+    "independent_glb_mesh_check": {
+      "center_world_xy_m": [
+        5.299999713897705,
+        -0.3799999952316284
+      ],
+      "outside_area_m2": 0.0,
+      "contained": true,
+      "floor_contains_center": true,
+      "door_distance_m": 0.4699997901916504,
+      "footprint_area_m2": 0.23000001907348633,
+      "floor_to_feet_height_m": 0.0,
+      "foot_contact_patch_areas_m2": [
+        0.0030249876737684644,
+        0.0030249876737684644,
+        0.0030249909520136953,
+        0.0030249909520136953
+      ],
+      "separation_from_wall_material": {
+        "C002": {
+          "axis": "x",
+          "separating_gap_m": 0.4699997901916504
+        },
+        "C003": {
+          "axis": "y",
+          "separating_gap_m": 2.129999876022339
+        },
+        "C004": {
+          "axis": "x",
+          "separating_gap_m": 3.869999885559082
+        }
+      }
+    }
+  },
+  "original_candidates_q05": {
+    "position_1": {
+      "snapshot_before_queries": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "snapshot_after_queries": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "chair_entity": "chair",
+      "parts_by_entity": {
+        "room": [
+          "C001",
+          "C002",
+          "C003",
+          "C004",
+          "C005",
+          "C006",
+          "C007",
+          "C011",
+          "C012",
+          "C020",
+          "C021",
+          "C030",
+          "C031"
+        ],
+        "chair": [
+          "C040"
+        ]
+      },
+      "room_furniture_count": 1,
+      "room_furniture": [
+        "C040"
+      ],
+      "checks": {
+        "room_has_furniture": true,
+        "full_footprint_on_floor": true,
+        "distance_to_every_door_at_least_1m": false,
+        "no_wall_penetration": true
+      },
+      "all_four_pass": false,
+      "grounded": true,
+      "center_world_xy_m": [
+        5.2999999046325685,
+        -0.3799999999999999
+      ],
+      "footprint_bounds_m": {
+        "min": [
+          5.069999885559082,
+          -0.6299999999999999
+        ],
+        "max": [
+          5.529999923706055,
+          -0.1299999999999999
+        ]
+      },
+      "footprint_area_m2": 0.23000001907348633,
+      "outside_area_m2": 0.0,
+      "from_original_delta_m": [
+        1.9073486345888568e-07,
+        -4.76837147544984e-09,
+        0.0
+      ],
+      "distance_moved_from_original_m": 1.907944587906254e-07,
+      "door": {
+        "distance_interval_m": [
+          0.46999998092651385,
+          0.46999998092651385
+        ],
+        "witness": {
+          "face_id": 0,
+          "triangle_point_xy_m": [
+            5.069999885559082,
+            -0.6299999999999999
+          ],
+          "gate_point_xy_m": [
+            4.599999904632568,
+            -0.6299999999999999
+          ],
+          "part_id": "C040",
+          "source_face_id": 0,
+          "boundary_point_xy_m": [
+            5.069999885559082,
+            -0.6299999999999999
+          ]
+        },
+        "search_method": "octree",
+        "projection_target": "boundary",
+        "source_complete": true,
+        "triangles_tested": 1,
+        "meets_threshold": false,
+        "stop_reason": "aabb_lower_bound_proved_minimum"
+      },
+      "floor_and_wall_topology": {
+        "C001": {
+          "boundary_relation": "area",
+          "boundary_witness": {
+            "part_a_id": "C040",
+            "face_a": 135,
+            "part_b_id": "C001",
+            "face_b": 5,
+            "points_m": [
+              [
+                5.452500057220459,
+                -0.162499998807907,
+                0.0
+              ],
+              [
+                5.507499885559082,
+                -0.162499998807907,
+                0.0
+              ],
+              [
+                5.507499885559082,
+                -0.21750000596046437,
+                0.0
+              ]
+            ]
+          },
+          "interiors_overlap": false,
+          "solid_relation": "touching",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 404
+        },
+        "C002": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        },
+        "C003": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        },
+        "C004": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        }
+      },
+      "independent_glb_mesh_check": {
+        "center_world_xy_m": [
+          5.2999999046325685,
+          -0.3799999999999999
+        ],
+        "outside_area_m2": 0.0,
+        "contained": true,
+        "floor_contains_center": true,
+        "door_distance_m": 0.46999998092651385,
+        "footprint_area_m2": 0.23000001907348633,
+        "floor_to_feet_height_m": 0.0,
+        "foot_contact_patch_areas_m2": [
+          0.0030249876737684644,
+          0.0030249876737684644,
+          0.0030249909520136953,
+          0.0030249909520136953
+        ],
+        "separation_from_wall_material": {
+          "C002": {
+            "axis": "x",
+            "separating_gap_m": 0.46999998092651385
+          },
+          "C003": {
+            "axis": "y",
+            "separating_gap_m": 2.1299998807907103
+          },
+          "C004": {
+            "axis": "x",
+            "separating_gap_m": 3.8699996948242186
+          }
+        }
+      },
+      "chair_asset_ref": "sha256:555c27bf40f58bd9e2020f65e4d741c6fbb28dc6fb5b8727aa31063e2a3d50ed",
+      "room_asset_ref": "sha256:820bd30ed40c926269cff30f8987bfd0b7ba8216b8a93b7a0e7759b8f048cba0",
+      "chair_rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "target_center_from_left_front_m": [
+        0.7,
+        1.62
+      ],
+      "cloned_from": "Q04_original/main/1"
+    },
+    "position_2": {
+      "snapshot_before_queries": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "snapshot_after_queries": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "chair_entity": "chair",
+      "parts_by_entity": {
+        "room": [
+          "C001",
+          "C002",
+          "C003",
+          "C004",
+          "C005",
+          "C006",
+          "C007",
+          "C011",
+          "C012",
+          "C020",
+          "C021",
+          "C030",
+          "C031"
+        ],
+        "chair": [
+          "C040"
+        ]
+      },
+      "room_furniture_count": 1,
+      "room_furniture": [
+        "C040"
+      ],
+      "checks": {
+        "room_has_furniture": true,
+        "full_footprint_on_floor": true,
+        "distance_to_every_door_at_least_1m": true,
+        "no_wall_penetration": true
+      },
+      "all_four_pass": true,
+      "grounded": true,
+      "center_world_xy_m": [
+        6.199999904632568,
+        -0.3799999999999999
+      ],
+      "footprint_bounds_m": {
+        "min": [
+          5.969999885559082,
+          -0.6299999999999999
+        ],
+        "max": [
+          6.429999923706054,
+          -0.1299999999999999
+        ]
+      },
+      "footprint_area_m2": 0.23000001907348633,
+      "outside_area_m2": 0.0,
+      "from_original_delta_m": [
+        0.9000001907348629,
+        -4.76837147544984e-09,
+        0.0
+      ],
+      "distance_moved_from_original_m": 0.9000001907348629,
+      "door": {
+        "distance_interval_m": [
+          1.3699999809265133,
+          1.3699999809265133
+        ],
+        "witness": {
+          "face_id": 0,
+          "triangle_point_xy_m": [
+            5.969999885559082,
+            -0.6299999999999999
+          ],
+          "gate_point_xy_m": [
+            4.599999904632568,
+            -0.6299999999999999
+          ],
+          "part_id": "C040",
+          "source_face_id": 0,
+          "boundary_point_xy_m": [
+            5.969999885559082,
+            -0.6299999999999999
+          ]
+        },
+        "search_method": "octree",
+        "projection_target": "boundary",
+        "source_complete": true,
+        "triangles_tested": 1,
+        "meets_threshold": true,
+        "stop_reason": "aabb_lower_bound_proved_minimum"
+      },
+      "floor_and_wall_topology": {
+        "C001": {
+          "boundary_relation": "area",
+          "boundary_witness": {
+            "part_a_id": "C040",
+            "face_a": 135,
+            "part_b_id": "C001",
+            "face_b": 5,
+            "points_m": [
+              [
+                6.352500057220459,
+                -0.162499998807907,
+                0.0
+              ],
+              [
+                6.407499885559082,
+                -0.162499998807907,
+                0.0
+              ],
+              [
+                6.407499885559082,
+                -0.21750000596046437,
+                0.0
+              ]
+            ]
+          },
+          "interiors_overlap": false,
+          "solid_relation": "touching",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 440
+        },
+        "C002": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        },
+        "C003": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        },
+        "C004": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        }
+      },
+      "independent_glb_mesh_check": {
+        "center_world_xy_m": [
+          6.199999904632568,
+          -0.3799999999999999
+        ],
+        "outside_area_m2": 0.0,
+        "contained": true,
+        "floor_contains_center": true,
+        "door_distance_m": 1.3699999809265133,
+        "footprint_area_m2": 0.23000001907348633,
+        "floor_to_feet_height_m": 0.0,
+        "foot_contact_patch_areas_m2": [
+          0.0030249876737684644,
+          0.0030249876737684644,
+          0.0030249909520136953,
+          0.0030249909520136953
+        ],
+        "separation_from_wall_material": {
+          "C002": {
+            "axis": "x",
+            "separating_gap_m": 1.3699999809265133
+          },
+          "C003": {
+            "axis": "y",
+            "separating_gap_m": 2.1299998807907103
+          },
+          "C004": {
+            "axis": "x",
+            "separating_gap_m": 2.969999694824219
+          }
+        }
+      },
+      "chair_asset_ref": "sha256:555c27bf40f58bd9e2020f65e4d741c6fbb28dc6fb5b8727aa31063e2a3d50ed",
+      "room_asset_ref": "sha256:820bd30ed40c926269cff30f8987bfd0b7ba8216b8a93b7a0e7759b8f048cba0",
+      "chair_rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "target_center_from_left_front_m": [
+        1.6,
+        1.62
+      ],
+      "cloned_from": "Q04_original/main/1"
+    },
+    "position_3": {
+      "snapshot_before_queries": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "snapshot_after_queries": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "chair_entity": "chair",
+      "parts_by_entity": {
+        "room": [
+          "C001",
+          "C002",
+          "C003",
+          "C004",
+          "C005",
+          "C006",
+          "C007",
+          "C011",
+          "C012",
+          "C020",
+          "C021",
+          "C030",
+          "C031"
+        ],
+        "chair": [
+          "C040"
+        ]
+      },
+      "room_furniture_count": 1,
+      "room_furniture": [
+        "C040"
+      ],
+      "checks": {
+        "room_has_furniture": true,
+        "full_footprint_on_floor": true,
+        "distance_to_every_door_at_least_1m": true,
+        "no_wall_penetration": true
+      },
+      "all_four_pass": true,
+      "grounded": true,
+      "center_world_xy_m": [
+        5.7999999046325685,
+        0.3999999999999999
+      ],
+      "footprint_bounds_m": {
+        "min": [
+          5.569999885559082,
+          0.1499999999999999
+        ],
+        "max": [
+          6.029999923706055,
+          0.6499999999999999
+        ]
+      },
+      "footprint_area_m2": 0.23000001907348633,
+      "outside_area_m2": 0.0,
+      "from_original_delta_m": [
+        0.5000001907348635,
+        0.7799999952316283,
+        0.0
+      ],
+      "distance_moved_from_original_m": 0.926498884670802,
+      "door": {
+        "distance_interval_m": [
+          1.1962022806533337,
+          1.196202280653334
+        ],
+        "witness": {
+          "face_id": 0,
+          "triangle_point_xy_m": [
+            5.569999885559082,
+            0.1499999999999999
+          ],
+          "gate_point_xy_m": [
+            4.599999904632568,
+            -0.5499999523162842
+          ],
+          "part_id": "C040",
+          "source_face_id": 0,
+          "boundary_point_xy_m": [
+            5.569999885559082,
+            0.1499999999999999
+          ]
+        },
+        "search_method": "octree",
+        "projection_target": "boundary",
+        "source_complete": true,
+        "triangles_tested": 1,
+        "meets_threshold": true,
+        "stop_reason": "aabb_lower_bound_proved_minimum"
+      },
+      "floor_and_wall_topology": {
+        "C001": {
+          "boundary_relation": "area",
+          "boundary_witness": {
+            "part_a_id": "C040",
+            "face_a": 135,
+            "part_b_id": "C001",
+            "face_b": 5,
+            "points_m": [
+              [
+                5.952500057220459,
+                0.6175000011920928,
+                0.0
+              ],
+              [
+                6.007499885559082,
+                0.6175000011920928,
+                0.0
+              ],
+              [
+                6.007499885559082,
+                0.5624999940395354,
+                0.0
+              ]
+            ]
+          },
+          "interiors_overlap": false,
+          "solid_relation": "touching",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 244
+        },
+        "C002": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        },
+        "C003": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        },
+        "C004": {
+          "boundary_relation": "disjoint",
+          "boundary_witness": null,
+          "interiors_overlap": false,
+          "solid_relation": "disjoint",
+          "stop_reason": "classification_complete",
+          "triangle_pairs_tested": 0
+        }
+      },
+      "independent_glb_mesh_check": {
+        "center_world_xy_m": [
+          5.7999999046325685,
+          0.3999999999999999
+        ],
+        "outside_area_m2": 0.0,
+        "contained": true,
+        "floor_contains_center": true,
+        "door_distance_m": 1.196202280653334,
+        "footprint_area_m2": 0.23000001907348633,
+        "floor_to_feet_height_m": 0.0,
+        "foot_contact_patch_areas_m2": [
+          0.0030249876737684644,
+          0.0030249876737684644,
+          0.0030249909520136953,
+          0.0030249909520136953
+        ],
+        "separation_from_wall_material": {
+          "C002": {
+            "axis": "x",
+            "separating_gap_m": 0.9699999809265138
+          },
+          "C003": {
+            "axis": "y",
+            "separating_gap_m": 1.3499998807907105
+          },
+          "C004": {
+            "axis": "x",
+            "separating_gap_m": 3.3699996948242186
+          }
+        }
+      },
+      "chair_asset_ref": "sha256:555c27bf40f58bd9e2020f65e4d741c6fbb28dc6fb5b8727aa31063e2a3d50ed",
+      "room_asset_ref": "sha256:820bd30ed40c926269cff30f8987bfd0b7ba8216b8a93b7a0e7759b8f048cba0",
+      "chair_rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "target_center_from_left_front_m": [
+        1.2,
+        2.4
+      ],
+      "cloned_from": "Q04_original/main/1"
+    }
+  },
+  "repaired": {
+    "snapshot_before_queries": {
+      "branch": "main",
+      "step": 4,
+      "world_version": 4
+    },
+    "snapshot_after_queries": {
+      "branch": "main",
+      "step": 4,
+      "world_version": 4
+    },
+    "chair_entity": "chair",
+    "parts_by_entity": {
+      "room": [
+        "C001",
+        "C002",
+        "C003",
+        "C004",
+        "C005",
+        "C006",
+        "C007",
+        "C011",
+        "C012",
+        "C020",
+        "C021",
+        "C030",
+        "C031"
+      ],
+      "chair": [
+        "C040"
+      ]
+    },
+    "room_furniture_count": 1,
+    "room_furniture": [
+      "C040"
+    ],
+    "checks": {
+      "room_has_furniture": true,
+      "full_footprint_on_floor": true,
+      "distance_to_every_door_at_least_1m": true,
+      "no_wall_penetration": true
+    },
+    "all_four_pass": true,
+    "grounded": true,
+    "center_world_xy_m": [
+      5.899999904632568,
+      -0.3799999999999999
+    ],
+    "footprint_bounds_m": {
+      "min": [
+        5.669999885559082,
+        -0.6299999999999999
+      ],
+      "max": [
+        6.1299999237060545,
+        -0.1299999999999999
+      ]
+    },
+    "footprint_area_m2": 0.23000001907348633,
+    "outside_area_m2": 0.0,
+    "from_original_delta_m": [
+      0.6000001907348631,
+      -4.76837147544984e-09,
+      0.0
+    ],
+    "distance_moved_from_original_m": 0.6000001907348631,
+    "door": {
+      "distance_interval_m": [
+        1.0699999809265135,
+        1.0699999809265135
+      ],
+      "witness": {
+        "face_id": 0,
+        "triangle_point_xy_m": [
+          5.669999885559082,
+          -0.6299999999999999
+        ],
+        "gate_point_xy_m": [
+          4.599999904632568,
+          -0.6299999999999999
+        ],
+        "part_id": "C040",
+        "source_face_id": 0,
+        "boundary_point_xy_m": [
+          5.669999885559082,
+          -0.6299999999999999
+        ]
+      },
+      "search_method": "octree",
+      "projection_target": "boundary",
+      "source_complete": true,
+      "triangles_tested": 1,
+      "meets_threshold": true,
+      "stop_reason": "aabb_lower_bound_proved_minimum"
+    },
+    "floor_and_wall_topology": {
+      "C001": {
+        "boundary_relation": "area",
+        "boundary_witness": {
+          "part_a_id": "C040",
+          "face_a": 135,
+          "part_b_id": "C001",
+          "face_b": 5,
+          "points_m": [
+            [
+              6.052500057220459,
+              -0.162499998807907,
+              0.0
+            ],
+            [
+              6.107499885559082,
+              -0.162499998807907,
+              0.0
+            ],
+            [
+              6.107499885559082,
+              -0.21750000596046437,
+              0.0
+            ]
+          ]
+        },
+        "interiors_overlap": false,
+        "solid_relation": "touching",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 426
+      },
+      "C002": {
+        "boundary_relation": "disjoint",
+        "boundary_witness": null,
+        "interiors_overlap": false,
+        "solid_relation": "disjoint",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 0
+      },
+      "C003": {
+        "boundary_relation": "disjoint",
+        "boundary_witness": null,
+        "interiors_overlap": false,
+        "solid_relation": "disjoint",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 0
+      },
+      "C004": {
+        "boundary_relation": "disjoint",
+        "boundary_witness": null,
+        "interiors_overlap": false,
+        "solid_relation": "disjoint",
+        "stop_reason": "classification_complete",
+        "triangle_pairs_tested": 0
+      }
+    },
+    "independent_glb_mesh_check": {
+      "center_world_xy_m": [
+        5.899999904632568,
+        -0.3799999999999999
+      ],
+      "outside_area_m2": 0.0,
+      "contained": true,
+      "floor_contains_center": true,
+      "door_distance_m": 1.0699999809265133,
+      "footprint_area_m2": 0.23000001907348633,
+      "floor_to_feet_height_m": 0.0,
+      "foot_contact_patch_areas_m2": [
+        0.0030249876737684644,
+        0.0030249876737684644,
+        0.0030249909520136953,
+        0.0030249909520136953
+      ],
+      "separation_from_wall_material": {
+        "C002": {
+          "axis": "x",
+          "separating_gap_m": 1.0699999809265135
+        },
+        "C003": {
+          "axis": "y",
+          "separating_gap_m": 2.1299998807907103
+        },
+        "C004": {
+          "axis": "x",
+          "separating_gap_m": 3.269999694824219
+        }
+      }
+    },
+    "chair_asset_ref": "sha256:555c27bf40f58bd9e2020f65e4d741c6fbb28dc6fb5b8727aa31063e2a3d50ed",
+    "room_asset_ref": "sha256:820bd30ed40c926269cff30f8987bfd0b7ba8216b8a93b7a0e7759b8f048cba0",
+    "chair_rotation_axes": [
+      1,
+      2,
+      3
+    ],
+    "repair_from": "position_1",
+    "repair_right_back_up_m": [
+      0.6,
+      0,
+      0
+    ]
+  },
+  "eligible_original_candidates_by_movement": [
+    "position_2",
+    "position_3"
+  ],
+  "winner": "position_2",
+  "reproduce": "python -m experiments.contest.task05_acceptance"
+}

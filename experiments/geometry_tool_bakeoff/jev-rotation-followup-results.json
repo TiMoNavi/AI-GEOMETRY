@@ -1,0 +1,752 @@
+{
+  "input_project": "competition/angrid-run-20261129/题08-连续开门碰撞检查/结果/题08-连续开门碰撞检查-运行结果.angrid",
+  "sweep_args_from_call": 162,
+  "reference_source": "outputs/task08-acceptance/report.json",
+  "archived_verification": {
+    "original": {
+      "event_angles_deg": [],
+      "display_deg": []
+    },
+    "moved": {
+      "event_angles_deg": [
+        20.90761204317326,
+        77.18325611578905
+      ],
+      "display_deg": [
+        20.9,
+        77.2
+      ]
+    }
+  },
+  "method": "One fresh copy per arm and case. Same indexed sweep, candidate actions and next-query budget. A survey may use a second observation to section the first adjacent downward/upward face levels. Section success is a complete closed cut covering the whole obstacle XY box within 1e-9 m2. Offline scoring also slices the moving member at the chosen height, samples both polygons at one-degree increments and bisects detected area transitions to .00001 degrees. This tests the chosen plane; sub-grid intervals may be missed. These floating-point brackets refer to the returned 2D contours only, and are not conservative enclosures of full 3D contact events. Latency includes public sweep/routing/observations, excludes setup and offline scoring (bounds, the moving member's check section, and polygon calculations). Indexed sweep and routing execute together. The fixed_midpoint control always takes the offered central plane without the level survey or a remote request. One timing per arm with fresh project copies; interpreter and OS caches may be warm. Replacement plate has no archived motion answer. A single section cannot certify all contact angles or the whole motion.",
+  "plate": {
+    "dimensions_m": [
+      0.32,
+      0.42,
+      0.08
+    ],
+    "translation_m": [
+      4.95,
+      -1.32,
+      0.38
+    ]
+  },
+  "cases": {
+    "original": {
+      "local": {
+        "complete": true,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [],
+        "pair_reasons": [
+          null,
+          null
+        ],
+        "indexed_faces_read": 716,
+        "branch": "main",
+        "step": 2,
+        "followup": {
+          "status": "sweep_complete",
+          "strategy_requested": "local",
+          "strategy_used": "none",
+          "fallback_reason": null,
+          "unresolved_pair_count": 0
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 70.57
+          }
+        ],
+        "total_ms": 70.57
+      },
+      "jev": {
+        "complete": true,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [],
+        "pair_reasons": [
+          null,
+          null
+        ],
+        "indexed_faces_read": 716,
+        "branch": "main",
+        "step": 2,
+        "followup": {
+          "status": "sweep_complete",
+          "strategy_requested": "jev",
+          "strategy_used": "none",
+          "fallback_reason": null,
+          "unresolved_pair_count": 0
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 5.8
+          }
+        ],
+        "total_ms": 5.8
+      }
+    },
+    "moved": {
+      "local": {
+        "complete": false,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [
+          {
+            "start_deg": 20.907598232890525,
+            "end_deg": 77.18325261500192,
+            "include_start": true,
+            "include_end": true
+          }
+        ],
+        "pair_reasons": [
+          "oblique_projection_roundoff_enclosure",
+          null
+        ],
+        "indexed_faces_read": 716,
+        "branch": "branch-1",
+        "step": 3,
+        "followup": {
+          "status": "proposed",
+          "strategy_requested": "local",
+          "strategy_used": "local",
+          "fallback_reason": null,
+          "unresolved_pair_count": 1,
+          "available_actions": [
+            "measure_axial_section",
+            "survey_axial_levels"
+          ],
+          "pair": {
+            "moving": {
+              "entity_id": "door",
+              "part_id": "C011",
+              "asset_ref": "sha256:0ec33715c702031c21e0e921327561fbb339638fabba023c2e5b722cd568159b"
+            },
+            "obstacle": {
+              "entity_id": "chair",
+              "part_id": "C040",
+              "asset_ref": "sha256:47b9983ac72b8601c58007743faabae8d62a6b0c4e89eb441537109bc32b5a47"
+            }
+          },
+          "stop_reason": "oblique_projection_roundoff_enclosure",
+          "shared_axial_range_m": [
+            0.10000002384185791,
+            0.9900000095367432
+          ],
+          "selected_action": "survey_axial_levels",
+          "observation_purpose": "Survey indexed vertex heights and faces perpendicular to the sweep axis throughout the shared axial range. The returned levels can locate changes in section geometry before choosing a plane that passes through material.",
+          "next_call": {
+            "name": "geometry-survey-surface-levels",
+            "include_diagnostics": true,
+            "arguments": {
+              "branch": "branch-1",
+              "step": 3,
+              "entity_id": "chair",
+              "part_id": "C040",
+              "surface_policy": "indexed_only",
+              "axis": "z",
+              "range_m": [
+                0.009999990463256723,
+                0.8999999761581422
+              ]
+            }
+          },
+          "verification": "Check observation completeness. Bound the moving and fixed contact features, the other heights, every remaining pair and the whole angular domain before reporting first contact or all penetration intervals."
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 69.08
+          },
+          {
+            "name": "geometry-survey-surface-levels",
+            "elapsed_ms": 22.21
+          },
+          {
+            "name": "geometry-measure-section",
+            "elapsed_ms": 6.08
+          }
+        ],
+        "total_ms": 97.37,
+        "surface_survey": {
+          "complete": true,
+          "level_count": 10,
+          "levels_local_m": [
+            0.39500001072883606,
+            0.45000001788139343,
+            0.6399999856948853,
+            0.6527173519134521,
+            0.6677607297897339,
+            0.6686963438987732,
+            0.6838043332099915,
+            0.8863388299942017,
+            0.8872826099395752,
+            0.8999999761581421
+          ]
+        },
+        "section": {
+          "height_world_m": 0.42250001430511475,
+          "complete": true,
+          "area_status": "determined",
+          "area_m2": 0.23000001907348633,
+          "contour_count": 1,
+          "whole_xy_box_area_m2": 0.23000001907348633,
+          "covers_whole_xy_box": true,
+          "box_difference_area_m2": 0.0,
+          "sampled_slice_transitions": [
+            {
+              "inside_after": true,
+              "bracket_deg": [
+                20.9075927734375,
+                20.90760040283203
+              ]
+            },
+            {
+              "inside_after": false,
+              "bracket_deg": [
+                77.1832504272461,
+                77.18325805664062
+              ]
+            }
+          ]
+        }
+      },
+      "jev": {
+        "complete": false,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [
+          {
+            "start_deg": 20.907598232890525,
+            "end_deg": 77.18325261500192,
+            "include_start": true,
+            "include_end": true
+          }
+        ],
+        "pair_reasons": [
+          "oblique_projection_roundoff_enclosure",
+          null
+        ],
+        "indexed_faces_read": 716,
+        "branch": "branch-1",
+        "step": 3,
+        "followup": {
+          "status": "proposed",
+          "strategy_requested": "jev",
+          "strategy_used": "jev",
+          "fallback_reason": null,
+          "unresolved_pair_count": 1,
+          "available_actions": [
+            "measure_axial_section",
+            "survey_axial_levels"
+          ],
+          "pair": {
+            "moving": {
+              "entity_id": "door",
+              "part_id": "C011",
+              "asset_ref": "sha256:0ec33715c702031c21e0e921327561fbb339638fabba023c2e5b722cd568159b"
+            },
+            "obstacle": {
+              "entity_id": "chair",
+              "part_id": "C040",
+              "asset_ref": "sha256:47b9983ac72b8601c58007743faabae8d62a6b0c4e89eb441537109bc32b5a47"
+            }
+          },
+          "stop_reason": "oblique_projection_roundoff_enclosure",
+          "shared_axial_range_m": [
+            0.10000002384185791,
+            0.9900000095367432
+          ],
+          "jev": {
+            "model": "jev-1.14.0",
+            "usage": {
+              "prompt_tokens": 655,
+              "completion_tokens": 40,
+              "total_tokens": 695
+            },
+            "elapsed_ms": 1152.44
+          },
+          "selected_action": "survey_axial_levels",
+          "observation_purpose": "Survey indexed vertex heights and faces perpendicular to the sweep axis throughout the shared axial range. The returned levels can locate changes in section geometry before choosing a plane that passes through material.",
+          "next_call": {
+            "name": "geometry-survey-surface-levels",
+            "include_diagnostics": true,
+            "arguments": {
+              "branch": "branch-1",
+              "step": 3,
+              "entity_id": "chair",
+              "part_id": "C040",
+              "surface_policy": "indexed_only",
+              "axis": "z",
+              "range_m": [
+                0.009999990463256723,
+                0.8999999761581422
+              ]
+            }
+          },
+          "verification": "Check observation completeness. Bound the moving and fixed contact features, the other heights, every remaining pair and the whole angular domain before reporting first contact or all penetration intervals."
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 1266.16
+          },
+          {
+            "name": "geometry-survey-surface-levels",
+            "elapsed_ms": 28.58
+          },
+          {
+            "name": "geometry-measure-section",
+            "elapsed_ms": 2.79
+          }
+        ],
+        "total_ms": 1297.53,
+        "surface_survey": {
+          "complete": true,
+          "level_count": 10,
+          "levels_local_m": [
+            0.39500001072883606,
+            0.45000001788139343,
+            0.6399999856948853,
+            0.6527173519134521,
+            0.6677607297897339,
+            0.6686963438987732,
+            0.6838043332099915,
+            0.8863388299942017,
+            0.8872826099395752,
+            0.8999999761581421
+          ]
+        },
+        "section": {
+          "height_world_m": 0.42250001430511475,
+          "complete": true,
+          "area_status": "determined",
+          "area_m2": 0.23000001907348633,
+          "contour_count": 1,
+          "whole_xy_box_area_m2": 0.23000001907348633,
+          "covers_whole_xy_box": true,
+          "box_difference_area_m2": 0.0,
+          "sampled_slice_transitions": [
+            {
+              "inside_after": true,
+              "bracket_deg": [
+                20.9075927734375,
+                20.90760040283203
+              ]
+            },
+            {
+              "inside_after": false,
+              "bracket_deg": [
+                77.1832504272461,
+                77.18325805664062
+              ]
+            }
+          ]
+        }
+      },
+      "fixed_midpoint": {
+        "complete": false,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [
+          {
+            "start_deg": 20.907598232890525,
+            "end_deg": 77.18325261500192,
+            "include_start": true,
+            "include_end": true
+          }
+        ],
+        "pair_reasons": [
+          "oblique_projection_roundoff_enclosure",
+          null
+        ],
+        "indexed_faces_read": 716,
+        "branch": "branch-1",
+        "step": 3,
+        "followup": {
+          "status": "proposed",
+          "strategy_used": "fixed_midpoint",
+          "selected_action": "measure_axial_section",
+          "next_call": {
+            "name": "geometry-measure-section",
+            "arguments": {
+              "branch": "branch-1",
+              "step": 3,
+              "entity_id": "chair",
+              "part_id": "C040",
+              "surface_policy": "indexed_only",
+              "coordinate_space": "world",
+              "plane_normal": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "plane_point_m": [
+                4.634999752044678,
+                -1.4899999499320984,
+                0.45499998331069946
+              ]
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 69.27
+          },
+          {
+            "name": "geometry-measure-section",
+            "elapsed_ms": 3.19
+          }
+        ],
+        "total_ms": 72.46,
+        "section": {
+          "height_world_m": 0.45499998331069946,
+          "complete": true,
+          "area_status": "determined",
+          "area_m2": 0.0060499819040273906,
+          "contour_count": 2,
+          "whole_xy_box_area_m2": 0.23000001907348633,
+          "covers_whole_xy_box": false,
+          "box_difference_area_m2": 0.22395003716945894,
+          "sampled_slice_transitions": [
+            {
+              "inside_after": true,
+              "bracket_deg": [
+                23.48565673828125,
+                23.48566436767578
+              ]
+            },
+            {
+              "inside_after": false,
+              "bracket_deg": [
+                32.663536071777344,
+                32.663543701171875
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "replacement_plate": {
+      "local": {
+        "complete": false,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [
+          {
+            "start_deg": 26.38411391402521,
+            "end_deg": 76.75592368320461,
+            "include_start": true,
+            "include_end": true
+          }
+        ],
+        "pair_reasons": [
+          "oblique_projection_roundoff_enclosure",
+          null
+        ],
+        "indexed_faces_read": 552,
+        "branch": "branch-3",
+        "step": 4,
+        "followup": {
+          "status": "proposed",
+          "strategy_requested": "local",
+          "strategy_used": "local",
+          "fallback_reason": null,
+          "unresolved_pair_count": 1,
+          "available_actions": [
+            "measure_axial_section",
+            "survey_axial_levels"
+          ],
+          "pair": {
+            "moving": {
+              "entity_id": "door",
+              "part_id": "C011",
+              "asset_ref": "sha256:0ec33715c702031c21e0e921327561fbb339638fabba023c2e5b722cd568159b"
+            },
+            "obstacle": {
+              "entity_id": "test-block",
+              "part_id": "plate",
+              "asset_ref": "sha256:68d812ca02594a8b538c74d4c12fb9a78ea5e37a44e2ad36f43872b75136a38c"
+            }
+          },
+          "stop_reason": "oblique_projection_roundoff_enclosure",
+          "shared_axial_range_m": [
+            0.54,
+            0.62
+          ],
+          "selected_action": "survey_axial_levels",
+          "observation_purpose": "Survey indexed vertex heights and faces perpendicular to the sweep axis throughout the shared axial range. The returned levels can locate changes in section geometry before choosing a plane that passes through material.",
+          "next_call": {
+            "name": "geometry-survey-surface-levels",
+            "include_diagnostics": true,
+            "arguments": {
+              "branch": "branch-3",
+              "step": 4,
+              "entity_id": "test-block",
+              "part_id": "plate",
+              "surface_policy": "indexed_only",
+              "axis": "z",
+              "range_m": [
+                -1.1102230246251568e-16,
+                0.08000000000000008
+              ]
+            }
+          },
+          "verification": "Check observation completeness. Bound the moving and fixed contact features, the other heights, every remaining pair and the whole angular domain before reporting first contact or all penetration intervals."
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 73.6
+          },
+          {
+            "name": "geometry-survey-surface-levels",
+            "elapsed_ms": 79.69
+          },
+          {
+            "name": "geometry-measure-section",
+            "elapsed_ms": 9.59
+          }
+        ],
+        "total_ms": 162.88,
+        "surface_survey": {
+          "complete": true,
+          "level_count": 2,
+          "levels_local_m": [
+            0.0,
+            0.08
+          ]
+        },
+        "section": {
+          "height_world_m": 0.42,
+          "complete": true,
+          "area_status": "determined",
+          "area_m2": 0.1344,
+          "contour_count": 1,
+          "whole_xy_box_area_m2": 0.1344000000000001,
+          "covers_whole_xy_box": true,
+          "box_difference_area_m2": 0.0,
+          "sampled_slice_transitions": [
+            {
+              "inside_after": true,
+              "bracket_deg": [
+                26.384109497070312,
+                26.384117126464844
+              ]
+            },
+            {
+              "inside_after": false,
+              "bracket_deg": [
+                76.75592041015625,
+                76.75592803955078
+              ]
+            }
+          ]
+        }
+      },
+      "jev": {
+        "complete": false,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [
+          {
+            "start_deg": 26.38411391402521,
+            "end_deg": 76.75592368320461,
+            "include_start": true,
+            "include_end": true
+          }
+        ],
+        "pair_reasons": [
+          "oblique_projection_roundoff_enclosure",
+          null
+        ],
+        "indexed_faces_read": 552,
+        "branch": "branch-3",
+        "step": 4,
+        "followup": {
+          "status": "proposed",
+          "strategy_requested": "jev",
+          "strategy_used": "jev",
+          "fallback_reason": null,
+          "unresolved_pair_count": 1,
+          "available_actions": [
+            "measure_axial_section",
+            "survey_axial_levels"
+          ],
+          "pair": {
+            "moving": {
+              "entity_id": "door",
+              "part_id": "C011",
+              "asset_ref": "sha256:0ec33715c702031c21e0e921327561fbb339638fabba023c2e5b722cd568159b"
+            },
+            "obstacle": {
+              "entity_id": "test-block",
+              "part_id": "plate",
+              "asset_ref": "sha256:68d812ca02594a8b538c74d4c12fb9a78ea5e37a44e2ad36f43872b75136a38c"
+            }
+          },
+          "stop_reason": "oblique_projection_roundoff_enclosure",
+          "shared_axial_range_m": [
+            0.54,
+            0.62
+          ],
+          "jev": {
+            "model": "jev-1.14.0",
+            "usage": {
+              "prompt_tokens": 640,
+              "completion_tokens": 40,
+              "total_tokens": 680
+            },
+            "elapsed_ms": 1119.41
+          },
+          "selected_action": "survey_axial_levels",
+          "observation_purpose": "Survey indexed vertex heights and faces perpendicular to the sweep axis throughout the shared axial range. The returned levels can locate changes in section geometry before choosing a plane that passes through material.",
+          "next_call": {
+            "name": "geometry-survey-surface-levels",
+            "include_diagnostics": true,
+            "arguments": {
+              "branch": "branch-3",
+              "step": 4,
+              "entity_id": "test-block",
+              "part_id": "plate",
+              "surface_policy": "indexed_only",
+              "axis": "z",
+              "range_m": [
+                -1.1102230246251568e-16,
+                0.08000000000000008
+              ]
+            }
+          },
+          "verification": "Check observation completeness. Bound the moving and fixed contact features, the other heights, every remaining pair and the whole angular domain before reporting first contact or all penetration intervals."
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 1195.24
+          },
+          {
+            "name": "geometry-survey-surface-levels",
+            "elapsed_ms": 53.25
+          },
+          {
+            "name": "geometry-measure-section",
+            "elapsed_ms": 7.17
+          }
+        ],
+        "total_ms": 1255.66,
+        "surface_survey": {
+          "complete": true,
+          "level_count": 2,
+          "levels_local_m": [
+            0.0,
+            0.08
+          ]
+        },
+        "section": {
+          "height_world_m": 0.42,
+          "complete": true,
+          "area_status": "determined",
+          "area_m2": 0.1344,
+          "contour_count": 1,
+          "whole_xy_box_area_m2": 0.1344000000000001,
+          "covers_whole_xy_box": true,
+          "box_difference_area_m2": 0.0,
+          "sampled_slice_transitions": [
+            {
+              "inside_after": true,
+              "bracket_deg": [
+                26.384109497070312,
+                26.384117126464844
+              ]
+            },
+            {
+              "inside_after": false,
+              "bracket_deg": [
+                76.75592041015625,
+                76.75592803955078
+              ]
+            }
+          ]
+        }
+      },
+      "fixed_midpoint": {
+        "complete": false,
+        "first_contact_deg": null,
+        "unresolved_intervals_deg": [
+          {
+            "start_deg": 26.38411391402521,
+            "end_deg": 76.75592368320461,
+            "include_start": true,
+            "include_end": true
+          }
+        ],
+        "pair_reasons": [
+          "oblique_projection_roundoff_enclosure",
+          null
+        ],
+        "indexed_faces_read": 552,
+        "branch": "branch-3",
+        "step": 4,
+        "followup": {
+          "status": "proposed",
+          "strategy_used": "fixed_midpoint",
+          "selected_action": "measure_axial_section",
+          "next_call": {
+            "name": "geometry-measure-section",
+            "arguments": {
+              "branch": "branch-3",
+              "step": 4,
+              "entity_id": "test-block",
+              "part_id": "plate",
+              "surface_policy": "indexed_only",
+              "coordinate_space": "world",
+              "plane_normal": [
+                0.0,
+                0.0,
+                -1.0
+              ],
+              "plane_point_m": [
+                4.634999752044678,
+                -1.4899999499320984,
+                0.41999999999999993
+              ]
+            }
+          }
+        },
+        "calls": [
+          {
+            "name": "motion-check-rotation",
+            "elapsed_ms": 71.34
+          },
+          {
+            "name": "geometry-measure-section",
+            "elapsed_ms": 11.86
+          }
+        ],
+        "total_ms": 83.2,
+        "section": {
+          "height_world_m": 0.41999999999999993,
+          "complete": true,
+          "area_status": "determined",
+          "area_m2": 0.1344,
+          "contour_count": 1,
+          "whole_xy_box_area_m2": 0.1344000000000001,
+          "covers_whole_xy_box": true,
+          "box_difference_area_m2": 0.0,
+          "sampled_slice_transitions": [
+            {
+              "inside_after": true,
+              "bracket_deg": [
+                26.384109497070312,
+                26.384117126464844
+              ]
+            },
+            {
+              "inside_after": false,
+              "bracket_deg": [
+                76.75592041015625,
+                76.75592803955078
+              ]
+            }
+          ]
+        }
+      }
+    }
+  }
+}

@@ -14,22 +14,22 @@ VoxEdit 值得安格详细参考，因为它自己持有场景和体素，并允
 | --- | --- |
 | `PlaceVoxelsTool::execute` 接受目标、格坐标和颜色。模型局部整数坐标采用 Y 向上，也可默认当前活动对象。一批最多 50,000 个输入。 | 规则形状有形状工具，逐格例外可以批量给出。安格的 Z 向上、米制坐标、格地址和版本已有明确定义；借此 API 的形态时应显式转换。后台或回放请求宜携带当时解析出的目标。[工具实现](vengi/src/tools/voxedit/modules/voxedit-mcp/PlaceVoxelsTool.cpp) · [MCP 手册](vengi/docs/voxedit/MCP.md) |
 | `paintCells` 对实际写入的格累计改动范围，并向场景管理器报告 `node.uuid()` 和这个范围。已在范围内却无需改动的格，与输入越界的格，可以区别处理。 | 一次批量编辑只需发出一次区域修改通知。返回的包围盒可能包含未改动的格，适于通知重绘或候选失效；若要精确重放，还需保存实际数据或可验证的变更。[写入循环](vengi/src/tools/voxedit/modules/voxedit-mcp/Authoring.cpp) |
-| `SceneManager::modified` 按标志记录撤销、通知渲染器更新该节点区域、使选区缓存失效，并把工程标记为已修改。 | 上层工具不用各自实现历史、画面和缓存。安格还可用改动范围定位受影响的八叉树祖先、部件查询和几何依赖。上游源码也指出按节点清选区缓存有时过宽，失效范围仍值得实测。[场景更新](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/SceneManager.cpp#L1047-L1072) · [安格依赖图](../angrid/dependencies.py) |
+| `SceneManager::modified` 按标志记录撤销、通知渲染器更新该节点区域、使选区缓存失效，并把工程标记为已修改。 | 上层工具不用各自实现历史、画面和缓存。安格还可用改动范围定位受影响的八叉树祖先、部件查询和几何依赖。上游源码也指出按节点清选区缓存有时过宽，失效范围仍值得实测。[场景更新](https://github.com/vengi-voxel/vengi/blob/39bc937f0fbc7719461b5b0ee633f42d20268d34/src/tools/voxedit/modules/voxedit-util/SceneManager.cpp#L1047-L1072) · [安格依赖图](../angrid/geometry/assets/dependencies.py) |
 
-这里有个直接影响安格的选择。VoxEdit 对一批合法与越界坐标会写入合法项并统计跳过项；解析新颜色也可能先修改色盘。安格若把“在这块板上开孔”定义为一次版本提交，就应先验证整笔请求，再一起发布几何和依赖变化。若工具承诺尽力修改，则应逐项报告成功范围。用户点击或 AI 发来同一请求时，两种语义都要能从回执看出来。[批量工具](vengi/src/tools/voxedit/modules/voxedit-mcp/PlaceVoxelsTool.cpp) · [颜色与写入处理](vengi/src/tools/voxedit/modules/voxedit-mcp/Authoring.cpp) · [安格历史执行器](../angrid/history.py)
+这里有个直接影响安格的选择。VoxEdit 对一批合法与越界坐标会写入合法项并统计跳过项；解析新颜色也可能先修改色盘。安格若把“在这块板上开孔”定义为一次版本提交，就应先验证整笔请求，再一起发布几何和依赖变化。若工具承诺尽力修改，则应逐项报告成功范围。用户点击或 AI 发来同一请求时，两种语义都要能从回执看出来。[批量工具](vengi/src/tools/voxedit/modules/voxedit-mcp/PlaceVoxelsTool.cpp) · [颜色与写入处理](vengi/src/tools/voxedit/modules/voxedit-mcp/Authoring.cpp) · [安格历史执行器](../angrid/application/session.py)
 
 ## 2. 对象可以移动、引用和重开，空间存储可以独立优化
 
-场景节点同时有运行期整数 ID 与 UUID。父子、跨撤销的对象定位和模型引用使用 UUID。`Model` 节点拥有体数据，`ModelReference` 指向源模型；求值时通过 `resolveVolume` 取得共享体数据。子节点的世界变换由父世界矩阵和局部矩阵相乘得到。这让“移动一个实例”和“修改许多实例共用的形状”有了不同的作用对象。安格已有实体 ID、资产哈希和局部格地址；在两个实体共用一个资产时，局部编辑应指明是为其中一个实例派生新资产，还是显式更新多个引用。[节点定义](vengi/src/modules/scenegraph/SceneGraphNode.h) · [体数据解析](vengi/src/modules/scenegraph/SceneGraph.cpp) · [父子变换](vengi/src/modules/scenegraph/SceneGraphTransform.cpp) · [安格实体](../angrid/world.py)
+场景节点同时有运行期整数 ID 与 UUID。父子、跨撤销的对象定位和模型引用使用 UUID。`Model` 节点拥有体数据，`ModelReference` 指向源模型；求值时通过 `resolveVolume` 取得共享体数据。子节点的世界变换由父世界矩阵和局部矩阵相乘得到。这让“移动一个实例”和“修改许多实例共用的形状”有了不同的作用对象。安格已有实体 ID、资产哈希和局部格地址；在两个实体共用一个资产时，局部编辑应指明是为其中一个实例派生新资产，还是显式更新多个引用。[节点定义](vengi/src/modules/scenegraph/SceneGraphNode.h) · [体数据解析](vengi/src/modules/scenegraph/SceneGraph.cpp) · [父子变换](vengi/src/modules/scenegraph/SceneGraphTransform.cpp) · [安格实体](../angrid/core/world.py)
 
-VoxEdit 的 `RawVolume` 用同一套整数格读写接口覆盖两种存储。默认体素总数低于 256³ 时使用连续数组，更大区域采用按需分配的块。每个大块覆盖 256³ 格，内部以 8³ 格为一小块，随占用情况切换紧凑和稠密存储。无论内存怎样组织，一个格的空间含义保持一致。**安格可借这个接口稳定性**：区内全空、稠密实体内部、带曲面证据的八叉树边界，后端各用合适结构，上层仍按部件和局部区域查询。VoxEdit 的稀疏化节约内存；安格要回答毫米级间隙，还需自己的可变格宽、原面证据和误差语义。[体素容器说明](vengi/src/modules/voxel/RawVolume.h) · [存储选择条件](vengi/src/modules/voxel/RawVolume.cpp) · [安格局部细化](../angrid/importers/refinement.py)
+VoxEdit 的 `RawVolume` 用同一套整数格读写接口覆盖两种存储。默认体素总数低于 256³ 时使用连续数组，更大区域采用按需分配的块。每个大块覆盖 256³ 格，内部以 8³ 格为一小块，随占用情况切换紧凑和稠密存储。无论内存怎样组织，一个格的空间含义保持一致。**安格可借这个接口稳定性**：区内全空、稠密实体内部、带曲面证据的八叉树边界，后端各用合适结构，上层仍按部件和局部区域查询。VoxEdit 的稀疏化节约内存；安格要回答毫米级间隙，还需自己的可变格宽、原面证据和误差语义。[体素容器说明](vengi/src/modules/voxel/RawVolume.h) · [存储选择条件](vengi/src/modules/voxel/RawVolume.cpp) · [安格局部细化](../angrid/geometry/editing/refinement.py)
 
 ## 3. 场景存档、撤销和会话回放，各自保存不同的事实
 
 | 能力 | VoxEdit 的做法 | 安格能学到什么 |
 | --- | --- | --- |
 | 重开同一场景 | 当前写入的 `.vengi` 格式版本为 9。递归保存节点、UUID、引用、属性、调色板、体素和动画；读取后把文件中的模型目标编号映射回节点。旧格式从 v6 起才有可读取的节点 UUID。 | 往返测试要检查对象关系。可以用“一份几何、两个实例、一方已移动”核对重开后的身份、位姿和共享关系。[原生格式](vengi/src/modules/voxelformat/private/vengi/VENGIFormat.cpp) · [格式测试](vengi/src/modules/voxelformat/tests/VENGIFormatTest.cpp) |
-| 撤销一次局部编辑 | 历史保存修改区域、裁剪后的实际数据范围和原体数据范围，局部载荷用 LZ4 压缩。内存历史容纳 64 个操作组。撤销后新写入会截断原重做路径。 | 检验“区内恢复，区外不受影响”，量一笔局部编辑实际要存多少数据。安格已有可回切的持久分支，仍可沿用此类局部载荷。[压缩与恢复](vengi/src/modules/memento/MementoHandler.cpp) · [区域恢复及历史截断测试](vengi/src/modules/memento/tests/MementoHandlerTest.cpp) · [安格分支存储](../angrid/store.py) |
+| 撤销一次局部编辑 | 历史保存修改区域、裁剪后的实际数据范围和原体数据范围，局部载荷用 LZ4 压缩。内存历史容纳 64 个操作组。撤销后新写入会截断原重做路径。 | 检验“区内恢复，区外不受影响”，量一笔局部编辑实际要存多少数据。安格已有可回切的持久分支，仍可沿用此类局部载荷。[压缩与恢复](vengi/src/modules/memento/MementoHandler.cpp) · [区域恢复及历史截断测试](vengi/src/modules/memento/tests/MementoHandlerTest.cpp) · [安格分支存储](../angrid/persistence/store.py) |
 | 重放一次编辑会话 | 独立的 `.vrec` 先写完整场景，再写后续编辑消息。播放器校验协议版本，把消息交给协作同步使用的处理器；接收端按 UUID 和范围应用数据，避免把收到的修改再次广播。 | 若持久回放和实时同步应用同一种已提交变更，两条路径少一套解释逻辑。安格可再断言重放后的资产内容、选区和查询见证。上游录制往返测试核对了开始播放等状态，并未逐步比较全部几何。[录制器](vengi/src/tools/voxedit/modules/voxedit-util/network/SessionRecorder.cpp) · [播放器](vengi/src/tools/voxedit/modules/voxedit-util/network/SessionPlayer.cpp) · [录制测试](vengi/src/tools/voxedit/modules/voxedit-util/tests/SessionRecorderTest.cpp) |
 
 ## 4. 给 AI 不同粒度的操作，并让它能检查结果
@@ -53,7 +53,7 @@ VoxEdit 的 `RawVolume` 用同一套整数格读写接口覆盖两种存储。�
 
 ## 对安格最有价值的第一项移植
 
-**先把一次局部形状修改贯通到状态、历史和查询。** 可选“对一个已实例化的板开方孔”作为最小实验。安格已有不可变资产、分支历史、区域定位、局部细化和参数依赖计算，接下来要连接的是编辑后产生的新资产、受影响的区域和相应的查询结果。[当前主线](../status.md) · [工具目录](../angrid/tools.py) · [依赖计算](../angrid/dependencies.py)
+**先把一次局部形状修改贯通到状态、历史和查询。** 可选“对一个已实例化的板开方孔”作为最小实验。安格已有不可变资产、分支历史、区域定位、局部细化和参数依赖计算，接下来要连接的是编辑后产生的新资产、受影响的区域和相应的查询结果。[当前主线](../status.md) · [工具目录](../angrid/protocol/tools.py) · [依赖计算](../angrid/geometry/assets/dependencies.py)
 
 1. **编辑前固定目标。** 两个实体引用同一块板的初始资产。记录目标实体、部件、资产哈希、局部坐标、源世界版本及方孔尺寸。预先选孔心、孔沿两侧和远离孔的一格，保存基准查询。
 2. **编辑后核对实际影响。** 目标实体保留身份并引用新资产，另一个实例仍可复查原板。历史记录关联新旧资产、实际变更范围及精度依据；依赖图据此查受影响的查询或显示区域。若修改了已导入的曲面，应更新开孔处的几何证据，防止后续细化从旧源面把孔填回去。

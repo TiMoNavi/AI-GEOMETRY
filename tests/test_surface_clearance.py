@@ -5,13 +5,14 @@ from unittest.mock import Mock
 
 import trimesh
 
-from angrid.native_geometry import generate_plate_asset
-from angrid.geometry_relations import query_entity_relation
-from angrid.scene_distance import query_scene_distance
-from angrid.queries import query_cube_clearance
-from angrid.rotation import axis_angle_rotation
-from angrid.surface_topology import query_surface_topology
-from angrid.surface_clearance import _triangle_pair, query_surface_clearance
+from angrid.geometry.assets.native_geometry import generate_plate_asset
+from angrid.geometry.queries.geometry_relations import query_entity_relation
+from angrid.geometry.queries.scene_distance import query_scene_distance
+from angrid.geometry.queries.queries import query_cube_clearance
+from angrid.core.rotation import axis_angle_rotation
+from angrid.geometry.queries.surface_topology import query_surface_topology
+from angrid.geometry.queries.surface_clearance import query_surface_clearance
+from angrid.geometry.spatial.primitives import _triangle_pair
 from tests.test_geometry_point import import_mesh
 from tests.test_geometry_relations import world_with_cubes
 
