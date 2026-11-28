@@ -3,6 +3,7 @@
 from fractions import Fraction
 from functools import cached_property
 from itertools import combinations
+from math import ulp
 
 from ...core.rotation import IDENTITY, inverse_axes, is_lattice_rotation, rotate_bounds, rotate_vector
 
@@ -17,6 +18,18 @@ def _sub(a, b):
 
 def _cross(a, b):
     return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+
+
+def occupied_world_bounds(frame, tree, box):
+    """Round the stored grid extrema outward before an exact pose transform."""
+    low, high = [], []
+    for origin, a, b in zip(tree["origin_m"], box["min"], box["max"]):
+        # Each endpoint was rounded when adding the grid origin to index * pitch.
+        scale = max(abs(origin), tree["root_size_m"], abs(a), abs(b))
+        pad = 4 * Fraction(ulp(scale))
+        low.append(Fraction(a) - pad)
+        high.append(Fraction(b) + pad)
+    return frame.bounds(low, high)
 
 
 class BoxFrame:

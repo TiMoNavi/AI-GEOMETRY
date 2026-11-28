@@ -8,7 +8,9 @@ import trimesh
 
 from angrid.application.documents import EMPTY_WORLD
 from angrid.application.session import Session
+from angrid.core.errors import WorldError
 from angrid.core.world import read_json
+from angrid.persistence.document_format import validate_geometry
 from tests.test_geometry_projection_tool import import_mesh
 
 
@@ -112,3 +114,34 @@ class CellEvidenceChainTests(unittest.TestCase):
                               max_nodes=128, max_pairs=1)
             self.assertEqual(pairs["pair_retry_action"], "increase_max_pairs")
             self.assertEqual(pairs["recheck"], {"left": None, "right": None})
+
+    def test_material_separation_proof_preserves_volume_bounds_and_requires_a_gap(self):
+        other = {**self.box, "entity_id": "other"}
+        self.call("instantiate_geometry_asset", base_version=self.session.world["version"],
+                  entity_id="other", asset_ref=self.box["asset_ref"], translation_m=[15, 0, 0])
+        self.call("geometry-rotate", base_version=self.session.world["version"], ids=["other"],
+                  axis="z", angle_deg=17, pivot_m=[15, 0, 0])
+        args = dict(left=self.box, right=other, max_nodes=65536)
+        with patch.object(self.session, "_separated_motion_pairs", return_value={}):
+            reference = self.call("geometry-compare-cell-material", **args)
+        fast = self.call("geometry-compare-cell-material", **args)
+        self.assertEqual(fast["status"], "separated")
+        self.assertEqual(fast["pair_tests"], 0)
+        for key in ("overlap_volume_interval_m3", "intersection_dimension_interval",
+                    "a_minus_b_volume_interval_m3", "b_minus_a_volume_interval_m3"):
+            self.assertEqual(fast[key], reference[key])
+        self.assertEqual(fast["geometry_reads"]["indexed_node_lookups"], 2)
+        contact = self.call("geometry-compare-cell-material", left=self.box, right=self.box,
+                            measure="intersection", max_pairs=1)
+        self.assertNotIn("separation_proof", contact)
+        self.assertNotEqual(contact["status"], "separated")
+        self.assertNotIn("a_minus_b_volume_interval_m3", contact)
+
+    def test_open_checks_material_volume_and_separation_metadata(self):
+        store = self.session._store
+        for path, value in (("$.indexed_material_cell_counts.solid", -1),
+                            ("$.inventory.occupied_representation_bounds_m.max[0]", -1)):
+            with self.subTest(path=path), self.assertRaisesRegex(WorldError, "stored octree"), store.atomic():
+                store.db.execute("UPDATE octree_query_parts SET metadata=json_set(metadata, ?, ?)", (path, value))
+                validate_geometry(store)
+        validate_geometry(store)

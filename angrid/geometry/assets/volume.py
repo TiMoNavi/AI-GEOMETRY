@@ -1,6 +1,20 @@
 """Volume evidence shared by import reports and queries on stored part headers."""
 
 
+def material_cell_counts(tree):
+    """Count finest-level cell volumes from the logical leaves, including locally refined trees."""
+    if tree["default_leaf_state"] != "empty":
+        return None
+    counts = {"solid": 0, "boundary": 0}
+    for node in tree["nodes"]:
+        state = node.get("state")
+        if state == "unknown":
+            return None
+        if state in counts:
+            counts[state] += 1 << (3 * (tree["max_depth"] - node["depth"]))
+    return counts
+
+
 def part_volume_status(part):
     """A watertight index alone cannot certify the material inside its shells."""
     if part.get("closed_mesh") is False:

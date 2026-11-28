@@ -8,6 +8,7 @@ from typing import NamedTuple
 
 from ...core.errors import WorldError
 from ..spatial.cell_cover import CellCover
+from ..spatial.oriented_box import BoxFrame
 from ..spatial.primitives import _along, _cross, _dot, _subtract
 from ..spatial.triangle_contact import _clip
 from .queries import _float_enclosure, distance_interval
@@ -118,6 +119,14 @@ def _address(node):
 
 def _interval(low, high):
     return [_float_enclosure(low)[0], _float_enclosure(high)[1]]
+
+
+def disjoint_material_volume(tree, counts, pose):
+    """The difference from a disjoint part is this part's entire material cover."""
+    width = Fraction(tree["root_size_m"]) / (1 << tree["max_depth"])
+    edges = BoxFrame({"rotation_axes": pose[0], "translation_m": pose[1]}).cube((0, 0, 0), width).edges
+    cell_volume = abs(_dot(edges[0], _cross(edges[1], edges[2])))
+    return _interval(cell_volume * counts["solid"], cell_volume * (counts["solid"] + counts["boundary"]))
 
 
 class _Search:

@@ -13,6 +13,46 @@ def cubes(a, b, displacement, **options):
 
 
 class TranslationSweepTests(unittest.TestCase):
+    def test_workbench_uses_whole_part_bounds_or_surface_contact_on_the_requested_path(self):
+        from contextlib import closing
+        from angrid.application.documents import EMPTY_WORLD
+        from angrid.application.session import Session
+        from angrid.core.world import read_json
+
+        with closing(Session(read_json(EMPTY_WORLD))) as session:
+            def call(tool, **args):
+                reply = session.invoke(tool, args, expected_revision=session.revision)
+                self.assertEqual(reply["status"], "ok", reply.get("error"))
+                return reply["result"]
+
+            asset = call("geometry-create-plate", width_m=1, depth_m=1, thickness_m=1, voxel_size_m=.125)
+            for entity, z in (("moving", 2), ("fixed", 0)):
+                call("instantiate_geometry_asset", entity_id=entity, asset_ref=asset["asset_ref"],
+                     translation_m=[0, 0, z], base_version=session.world["version"])
+            query = dict(moving_entity_id="moving", fixed_entity_id="fixed", surface_policy="indexed_only")
+            tool = "motion-check-translation"
+            separated = call(tool, **query, displacement_m=[2, 0, 0])
+            self.assertEqual(separated["stop_reason"], "disjoint_swept_occupied_envelopes")
+            self.assertEqual(separated["geometry_reads"]["indexed_surface_face_reads"], 0)
+            self.assertEqual(separated["triangle_pairs_tested"], 0)
+            self.assertTrue(separated["complete"])
+            self.assertIs(separated["end_support_contact"], False)
+            seated = call(tool, **query, start_offset_m=[0, 0, -.5], displacement_m=[0, 0, -.5])
+            self.assertEqual(seated["first_boundary_contact_t_exact"], "1")
+            self.assertIs(seated["end_support_contact"], True)
+            self.assertIs(seated["penetration"], False)
+            crossing = call(tool, **query, displacement_m=[0, 0, -4])
+            self.assertIs(crossing["penetration"], True)
+            self.assertEqual(crossing["first_boundary_contact_t_exact"], "1/4")
+            # Discard only the test document's optional coordinate index. The
+            # octree and occupied envelope remain available to the same query.
+            session._store.db.execute("DELETE FROM surface_face_sets")
+            missing = call(tool, **query, displacement_m=[0, 0, -1])
+            self.assertFalse(missing["complete"])
+            self.assertIsNone(missing["penetration"])
+            self.assertIsNone(missing["end_support_contact"])
+            self.assertEqual(missing["next_action"], "model-prepare-surface-index")
+
     def test_indexed_translation_reads_face_rows_without_calling_source_loader(self):
         from angrid.geometry.assets.adaptive import IndexedAsset
         from angrid.geometry.assets.source_mesh import load_source_part_mesh

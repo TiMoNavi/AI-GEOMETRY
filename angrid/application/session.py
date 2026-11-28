@@ -188,7 +188,8 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
                                   or tool in ("resume_geometry_query", "resolve_region", "analyze_geometry_components",
                                               "read_geometry_asset", "list_geometry_parts")))
             or tool in ("import_model", "model-prepare-surface-index", "geometry-clip-cells",
-                        "geometry-extrude-cells", "geometry-refine-region", "geometry-split-part", "geometry-offset-planar-patch")
+                        "geometry-extrude-cells", "geometry-refine-region", "geometry-split-part", "geometry-offset-planar-patch",
+                        "geometry-edit-linked-profiles")
             or (tool == "geometry-rotate" and isinstance(args, dict) and "pivot_evidence" in args))
 
         def attach_reads():

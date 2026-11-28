@@ -10,6 +10,8 @@ import sqlite3
 from threading import RLock
 
 from ..geometry.assets.adaptive import IndexedAsset
+from ..geometry.assets.volume import material_cell_counts
+from ..geometry.assets.boundary_blocks import decode_page, encode_boundary_blocks, expand_boundary_blocks, page_node
 from ..geometry.assets.planar_blocks import block_node, encode_tree, expand_tree
 from ..geometry.queries.geometry_inspection import inventory_header, inventory_page_header, part_inventory
 from .records import apply_step, step_changed, step_summary
@@ -54,10 +56,17 @@ def _dump(value):
     return json.dumps(value, separators=(",", ":"), allow_nan=False)
 
 
+def _encode_part_tree(part):
+    tree = encode_tree(part["octree"])
+    if "radial_bounds" in part:
+        return encode_boundary_blocks(tree)
+    return tree
+
+
 def _encode_asset(manifest):
     if manifest.get("kind") != "voxel_octree":
         return manifest
-    return {**manifest, "parts": [{**part, "octree": encode_tree(part["octree"])} for part in manifest["parts"]]}
+    return {**manifest, "parts": [{**part, "octree": _encode_part_tree(part)} for part in manifest["parts"]]}
 
 
 def _record_geometry(record):
@@ -114,6 +123,10 @@ class BranchStore:
                     morton INTEGER NOT NULL, state TEXT, child_mask INTEGER,
                     PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS octree_planar_blocks (
+                    part INTEGER NOT NULL REFERENCES octree_parts(id) ON DELETE CASCADE,
+                    depth INTEGER NOT NULL, morton INTEGER NOT NULL, body TEXT NOT NULL,
+                    PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_boundary_blocks (
                     part INTEGER NOT NULL REFERENCES octree_parts(id) ON DELETE CASCADE,
                     depth INTEGER NOT NULL, morton INTEGER NOT NULL, body TEXT NOT NULL,
                     PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
@@ -313,6 +326,13 @@ class BranchStore:
                         self._build_surface_face_index(manifest, surface_faces)
             return inserted
 
+    def put_geometry_group(self, entries):
+        """Publish edited blobs, manifests and complete face indexes as one operation."""
+        with self._index_savepoint():
+            for manifest, blob, faces in entries:
+                self.put_geometry_blob(manifest["source_blob_ref"], blob)
+                self.put_asset(manifest["asset_ref"], manifest, surface_faces=faces)
+
     def put_asset_group(self, entries):
         """Publish related manifests and their triangle indexes together."""
         with self._index_savepoint():
@@ -390,10 +410,16 @@ class BranchStore:
                 (cursor.lastrowid, block["depth"], block["morton"], _dump(block))
                 for block in tree.get("planar_blocks", ())
             ))
+            self.db.execute("DELETE FROM octree_boundary_blocks WHERE part=?", (cursor.lastrowid,))
+            self.db.executemany("INSERT INTO octree_boundary_blocks VALUES (?,?,?,?)", (
+                (cursor.lastrowid, block["depth"], block["morton"], _dump(block))
+                for block in tree.get("boundary_blocks", ())
+            ))
             reads = current_geometry_reads.get()
             if reads is not None:
                 reads.stored_octree_node_rows += len(tree["nodes"])
                 reads.stored_planar_blocks += len(tree.get("planar_blocks", ()))
+                reads.stored_boundary_blocks += len(tree.get("boundary_blocks", ()))
             self.db.executemany("INSERT INTO octree_nodes VALUES (?,?,?,?,?)", (
                 (cursor.lastrowid, node["depth"], node["morton"], node.get("state"), node.get("child_mask"))
                 for node in tree["nodes"]
@@ -425,6 +451,9 @@ class BranchStore:
             summary["indexed_unknown_leaf_count"] = sum(
                 node.get("state") == "unknown" for node in tree["nodes"]
             )
+            counts = material_cell_counts(tree)
+            if counts is not None:
+                summary["indexed_material_cell_counts"] = counts
             self.db.execute("INSERT OR REPLACE INTO octree_query_parts VALUES (?,?)",
                             (ids[part["part_id"]], _dump(summary)))
         self.db.execute("INSERT OR REPLACE INTO octree_query_assets VALUES (?,?)",
@@ -480,12 +509,21 @@ class BranchStore:
         reads = current_geometry_reads.get()
         if reads is not None:
             reads.planar_block_directory_db_reads += 1
-        ranges = sorted((code << (3 * (MAX_OCTREE_DEPTH - depth)), depth, code) for depth, code in
-                        self.db.execute("SELECT depth,morton FROM octree_planar_blocks WHERE part=?", (part,)))
+        rows = self.db.execute("""SELECT depth,morton,0 FROM octree_planar_blocks WHERE part=?
+                                  UNION ALL SELECT depth,morton,1 FROM octree_boundary_blocks WHERE part=?""",
+                               (part, part))
+        ranges = sorted((code << (3 * (MAX_OCTREE_DEPTH - depth)), depth, code, boundary)
+                        for depth, code, boundary in rows)
         return [item[0] for item in ranges], ranges
 
-    def _read_block_profile(self, part, depth, morton):
+    def _read_block_profile(self, part, depth, morton, boundary):
         reads = current_geometry_reads.get()
+        if boundary:
+            row = self.db.execute("SELECT body FROM octree_boundary_blocks WHERE part=? AND depth=? AND morton=?",
+                                  (part, depth, morton)).fetchone()
+            if reads is not None:
+                reads.boundary_block_page_reads += 1
+            return decode_page(json.loads(row[0])["data"])
         if reads is not None:
             reads.planar_block_profile_db_reads += 1
         row = self.db.execute("SELECT body FROM octree_planar_blocks WHERE part=? AND depth=? AND morton=?",
@@ -500,13 +538,19 @@ class BranchStore:
         if starts:
             pos = bisect_right(starts, morton << (3 * (MAX_OCTREE_DEPTH - depth))) - 1
             if pos >= 0:
-                _, root_depth, root_code = ranges[pos]
+                _, root_depth, root_code, boundary = ranges[pos]
                 if depth >= root_depth and morton >> (3 * (depth - root_depth)) == root_code:
-                    block = self._block_profile(part, root_depth, root_code)
-                    node = block_node(block, depth, morton, include_surface=include_surface)
-                    if reads is not None:
-                        reads.planar_block_node_reads += 1
-                    return {k: v for k, v in node.items() if k not in ("depth", "morton")} if node else None
+                    if boundary and depth > root_depth:
+                        page = self._block_profile(part, root_depth, root_code, boundary)
+                        if reads is not None:
+                            reads.boundary_block_node_reads += 1
+                        return page_node(page, depth - root_depth, morton, include_surface)
+                    if not boundary:
+                        block = self._block_profile(part, root_depth, root_code, boundary)
+                        node = block_node(block, depth, morton, include_surface=include_surface)
+                        if reads is not None:
+                            reads.planar_block_node_reads += 1
+                        return {k: v for k, v in node.items() if k not in ("depth", "morton")} if node else None
         if reads is not None:
             reads.indexed_node_db_reads += 1
         if include_surface:
@@ -649,8 +693,7 @@ class BranchStore:
         reads = current_geometry_reads.get()
         if asset.get("kind") == "voxel_octree":
             for part in asset["parts"]:
-                if "planar_blocks" in part["octree"]:
-                    part["octree"] = expand_tree(part["octree"])
+                part["octree"] = expand_tree(expand_boundary_blocks(part["octree"]))
                 if reads is not None:
                     reads.manifest_node_records_loaded += len(part["octree"]["nodes"])
         return asset

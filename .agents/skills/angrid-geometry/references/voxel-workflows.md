@@ -22,6 +22,8 @@
 
 要求网格体积时，用 `geometry-measure-volume` 对选定部件积分一次，核对 `status`、`geometry_basis`、壳体闭合及体积区间。要求保留曲面的平面裁切时，用 `geometry-split-part` 指定资产局部切面及 `keep_side`，从新快照以 `model-export-geometry(surface="indexed", verify_mesh=true)` 导出并核对封口。两项操作在 voxel 模式使用已存索引面。
 
+多个拆件共享贯穿孔、边框或嵌件轮廓时，先取宿主和附件的截面，确认原始外环、内环、厚度和基准。对等截面的直棱柱，搜索 `geometry-edit-linked-profiles`。首次用 `members` 将每个角色绑定到当前 `entity_id`、`asset_ref`；`owner_id` 选一个绑定实体保存参数。两个正交轴用世界坐标表达。`binding.rings` 中的 `part_id` 指成员角色，`ring_index=0` 是外环，后续是按平面界限排序的孔。`extrusions` 为宿主和附件指定各自的外环及孔，可共同引用同一个环。等面积圆使用 `circle_source`，同心内缘可用 `radial_offset_m`。按宽度移动整个实例用 `translations`，固定基准用系数 0；局部轮廓居中用 `move_factor`。调用后查 `rebuilt_entities` 和 `translated_entities`，复测孔内、孔旁实材和装配界面。再次修改只需传当前版本、原 `owner_id` 和新参数。复用已验证的固定件证据时核对其几何与相对位姿。
+
 在已有单部件实体上移动一个平面时，从局部边界格取得候选面编号，用 `geometry-inspect-planar-patch` 核对相连面片、面积和向外法线。将同一 `seed_face_id`、`asset_ref`、当前 `base_version` 及沿法线的有符号位移传给 `geometry-offset-planar-patch`，在原实体的新快照复测。多部件输入应先独立导入需要编辑的部件。若需要由格投影生成独立资产，`geometry-extrude-cells` 用 `branch` 和 `step` 选择输入快照，所得资产可另行实例化。
 
 已有同一快照、同一部件和同一测量量的结果时，先对照题目容差。闭合网格的体积已达标，就引用该回执继续做下一问。再次遍历全件取体素体积区间，适用于题目明确要求比较两种表示，或先前结果仍缺少独立几何证据的情况。
@@ -47,6 +49,7 @@
 - 识别有歧义的局部形状时，将中性编号绑定到当前快照的选区。视图或截面可提出候选。选取候选解释预测不同的位置与方向去查，例如薄件背后的基体是否连续。可在邻近、已识别的基体材料上做同方向对照。按编号记录实际观测。若几何上仍有多种解释，报告能确定的结构并保留用途未决。
 - 粗查定位后，将候选本身的资产局部 `local_box_m` 和若干 `positions_m` 传给 `geometry-track-cell-layers`。先比较盒子与部件包围盒在三个方向的跨度。若几乎重合，局部识别可改取穿过候选的索引截面，或只框入候选及一小块对照区。`detail=summary` 压缩回执，遍历范围仍由选区决定。看薄件外形可选 `state=boundary`。层间投影重叠只提供对应候选。查开口时将 `geometry-check-cell-passage` 的局部域限定在候选内部，两端跨过基体厚度，读回已知空格路径或待补证格。若选区同时含嵌入件，阻断只说明组合在此处不通。可用横截面或有独立几何依据的基体选区确认阻挡物的归属。
 - 测占地、截面用 `geometry-measure-cells`。要求体积精度时，将可接受的区间总宽 `tolerance_m3` 传给 `geometry-bound-cell-volume`。按目标面积反查高度用 `geometry-find-cell-sections`，用 `priority_recheck` 定位对候选高度带影响最大的边界格。测两材料集合间距用 `geometry-measure-cell-clearance`，区分接触维数用 `geometry-compare-cell-material`。只取得距离下界时，核对两侧实格见证。区间分开即可给出排序。
+- 判断两个部件是否接触、穿墙或互相干涉时，先查当前位姿下已有的实体包围或材料分离证据。若已证明有严格正间隙，引用回执即可结束该对检查。需要新证据时调用 `geometry-compare-cell-material(measure="intersection")`。返回的分离轴和保守间隙下界可用于排除穿入；题目要求精确净距时另行测量。
 - 体积、材料间距和连续转动都可续查。收到 `continuation_ref` 后调用原工具，传最新引用和本页预算。转动还可传 `focus_angle_deg`，角度相对于快照姿态。叶格读尽时，记录回执中的局部盒、格宽、剩余误差或运动角窗。如需补建，在测量副本的 `import_model.local_refinement.regions` 中给出部件、同批资产坐标的 `region_m` 和 `target_cell_size_m`。核对导入回执中实际达到的格宽与预算，再恢复原位姿复测。
 - 测量依赖特征身份时，先核验宿主几何。例如找与地板相接的墙洞，在支承高度检查各候选墙自身的材料中断和两侧连续墙段，标出每面墙的已证开口、可排除区域或未决区域。高处的框和贴墙板都可能出现在完整墙底上。按宿主内侧取已证开口的有限线段，使用同一快照的占地边缘测距。题定线段可直接用 `geometry-measure-cell-footprint-distance`；自行给定的端点只支持对该线段的距离。
 - 墙、地面和被测物各有可独立选取的完整部件时，用 `geometry-measure-cell-opening-distance` 检查落地开口与净距。传入 `wall`、`floor`、`subject`，指定墙法向轴、内侧和容差，题面有距离要求再传 `threshold_m`。可在导入时用 `projection_grids` 建墙底的 `lower_support`、地板顶的 `upper_support` 和物体的 `projection` 格。若缺格，可传 `indexed_grid_pitch_m` 从这些部件的完整索引面补算，核对端点、距离区间和最近点。对于单一网格中的局部特征，沿墙厚和支承高度取索引截面。若题目只问归属，候选处与邻近对照区的材料是否连续就是判别证据。
@@ -56,6 +59,8 @@
 - 跨过长度或角度容差时，用 `geometry-measure-section` 取与平面相交的候选三角形，检查闭环和面积状态。铰接件可用截面的窄边中点和把手位置辨认铰边。若输入已处于非零角度，从截面和固定基准求出当前姿态在题定角系中的角度，传入 `motion-check-rotation.reference_angle_deg`，用同一角系填写 `angle_range_deg`。这样可从原始快照验证整个行程，保留接触端点和穿入开区间。题目要求保存另一姿态时，再单独提交该次编辑。
 - 连续转动续查时，核对同一部件对相邻两页的未决角窗、穿入见证数和分辨率极限。收到 `result.followup_hint` 时，读取 `pairs[].next_action`。局部选区按 `inspect_resolution_examples_in_selected_regions` 检查原选区内触及精度极限的格。整件收到 `consider_indexed_part_sweep` 且题目允许读取索引面时，在同一快照用 `motion-check-rotation` 核验未决部件对。若限用体素，保留仍未决的角窗。
 - 索引面扫掠可传 `followup_strategy="local"` 取得下一次观察建议。需要比较 Jev 的选择且时限允许时用 `followup_strategy="jev"`。角度根精度或斜投影舍入导致未决且 `result.followup.status` 为 `proposed` 时，按 `strategy_used` 记录实际路径，在同一工程执行 `next_call` 并沿用其中的快照参数和诊断工具标志。沿转轴调查障碍物的表面层位，可以定位适合取截面的高度。垂直转轴的截面可以提供候选接触边或角点。核对截面是否覆盖决定接触的实体范围，再用有符号距离夹逼临界角。报告全部重叠区间须覆盖剩余部件、高度和角程。只有局部证据时保留未决区间。
-- 对接时，用 `geometry-survey-surface-levels`（诊断）定位插脚和槽所在高度，在各自内部取截面。用 `geometry-match-section-contours` 核对每组轮廓的包含与最小侧隙，按同一枢轴施加刚体变换。再用 `motion-check-translation` 核对全程穿入、首次接触、终点承托面积和槽底余量。
+- 整件直线运动要求末端面承托，或待判间隙小于现有格宽时，直接调用 `motion-check-translation(displacement_m=…)`。工具先用占据包围盒核验整段行程，可能相交时沿完整部件的面索引检查候选区域。读取 `complete`、`penetration`、`first_boundary_contact_t_exact`、`end_support_contact` 和 `support_witness`。题目要求纯格区间或仅检查已选局部格时，用 `motion-check-cell-translation(delta_m=…)`。
+- 完整扫掠已覆盖终点且带有承托见证时，提交运动后核对资产版本、相对朝向、两端位姿和固定件。提交的轨迹与回执验证的一致，就引用该回执并读取导出件核对终态。只有实际轨迹、几何或误差要求改变，才需要重新检查对应部分。
+- 对接时，用 `geometry-survey-surface-levels`（诊断）定位凸起和凹槽所在高度，在各自内部取截面。用 `geometry-match-section-contours` 核对每组轮廓的包含与最小侧隙，按同一枢轴施加刚体变换。终态槽底余量由插入深度与槽底的几何位置核对。
 - 这些精测在 voxel 模式按 `indexed_only` 执行。核对 `geometry_reads` 内的索引面读取数、源字节与解码次数。旧资产缺少坐标索引时，可用 `model-prepare-surface-index` 显式补建一次，另记这次读取成本。预算不足时保留未决结果。
 - 用 `model-export-geometry` 导出已验证快照。导出多个完整实体时用 `entity_ids` 列出这些实例，省略 `part_ids`。只导出一个实体内的部分几何时，再用 `part_ids` 筛选。保留三角面和刚体位姿时选 `surface=indexed`、`mode=parts`。交付体素外壳时选 `surface=voxel`。每次 `call_tool` 用 `source_message` 简述对象和要核验的事实。

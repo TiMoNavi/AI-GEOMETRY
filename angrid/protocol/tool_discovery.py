@@ -81,7 +81,7 @@ _QUERY_TERMS = {
     "碰撞 扫掠 干涉": "motion check contact",
     "开门 推门 关门 合页 铰接": "rotation motion check",
     "挡住 堵住 受阻 被挡 碰到 撞上 卡住": "motion check contact",
-    "插入 插进 推入 直线运动 推拉门 移门 滑动": "motion check translation",
+    "插入 插进 推入 直线运动 推拉门 移门 滑动 竖直下降": "motion check translation",
     "沿途 沿程 全程 中途": "continuous motion",
     "接口 对接 互补": "recesses section match landmarks",
     "凹口 槽口 插孔 插座": "recesses section",
@@ -159,6 +159,9 @@ def _geometry_preferences(query, words, terms, *, source, motion):
         return ("motion-check-rotation",)
     if mentions("候选格排序 选区排序 限额选格 优先查哪格", "jev") or {"rank", "regions"} <= words:
         return ("geometry-prioritize-cell-regions",)
+    if mentions("轮廓 圆窗 开孔 通孔 带孔", "profile profiles aperture") and mentions(
+            "联动 改形 参数化 等面积 挤出", "linked parametric rebuild extrude"):
+        return ("geometry-edit-linked-profiles",)
     if (mentions("裁剪 切除 切平 切分 对切 封口", "clip cut bisect cap")
             and mentions("网格 曲面 原面 封口 保真 切平", "mesh triangles surface cap fidelity")):
         return ("geometry-split-part",)
@@ -176,6 +179,9 @@ def _geometry_preferences(query, words, terms, *, source, motion):
     if (mentions("轮廓 截面", "contour contours section")
             and mentions("配准 对应 对接 插脚 匹配", "match register registration mating pins sockets")):
         return ("geometry-match-section-contours",)
+    if ("translation" in terms and motion
+            and mentions("承托 终点接触 末端接触 面接触", "seating support")):
+        return ("motion-check-translation",)
     if motion and mentions("亚格 精确 首次 首触", "indexed precise subvoxel"):
         if "rotation" in terms:
             return ("motion-check-rotation",)

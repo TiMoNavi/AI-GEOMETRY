@@ -79,6 +79,7 @@ class _Selection:
         _, self.tree, self.read_node = part_entry
         part = asset["parts"][0]
         self.projection_grids = part.get("projection_grids", [])
+        self.material_cell_counts = part.get("indexed_material_cell_counts")
         self.triangle_count = part.get("triangle_count", 0)
         self.read_surface_faces = asset.read_surface_faces
         self.store = store

@@ -192,7 +192,8 @@ TOOL_REGISTRY = {
     "motion-check-cell-translation": Tool(
         "Check a continuous straight translation or sliding insertion of a rigid group of voxel selections "
         "against static obstacles. Distinguish closed contact from positive-volume interference and include "
-        "the end pose. Report definite and possible intervals over normalized travel from 0 to 1.",
+        "the end pose. Report definite and possible intervals over normalized travel from 0 to 1. "
+        "For whole-part subvoxel clearance or terminal face support use motion-check-translation directly.",
         "_check_cell_translation", "read", {**_cell_sweep, "delta_m": _translation, "max_pairs": _cell_pair_budget},
         ("moving", "obstacles", "delta_m")),
     "geometry-match-cell-features": Tool(
@@ -489,7 +490,9 @@ TOOL_REGISTRY = {
     "motion-check-translation": Tool(
         "Sweep one geometry entity or part along a straight world-space translation against another. "
         "The optional start_offset_m shifts the starting pose. Returns continuous boundary contact, "
-        "solid penetration and end face support perpendicular to motion, with null for unresolved evidence.",
+        "solid penetration and end face support perpendicular to motion, with null for unresolved evidence. "
+        "For whole-part terminal support or subvoxel features use indexed_only directly. It checks swept "
+        "occupied bounds before following candidate indexed surfaces across the full travel.",
         "_prepare_translation_sweep", "read",
         {**_snapshot, "surface_policy": _surface_policy, "moving_entity_id": _entity_id, "fixed_entity_id": _entity_id, "displacement_m": _translation,
          "moving_part_id": _entity_id, "fixed_part_id": _entity_id, "start_offset_m": _translation,
@@ -779,8 +782,11 @@ TOOL_REGISTRY = {
     "geometry-compare-cell-material": Tool(
         "Compare two 3D voxel material selections in their world poses. Bound intersection and both difference "
         "volumes and distinguish separated sets, face, edge, point contact and positive volume overlap. "
-        "Return dimension bounds, witnesses and local recheck addresses when uncertain.",
+        "For collision, penetration or touching alone use measure=intersection. A certified positive envelope gap "
+        "settles the comparison immediately. Return dimension bounds, witnesses and local recheck addresses when uncertain.",
         "_compare_cell_material", "read", {**_snapshot, "left": _cell_selection, "right": _cell_selection,
+        "measure": {"enum": ["intersection", "volumes"], "default": "volumes",
+                    "description": "Both modes bound overlap and contact dimension. volumes also returns both directed differences."},
         "max_nodes": _cell_budget, "max_pairs": _cell_pair_budget}, ("left", "right")),
     "geometry-measure-cell-support-contact": Tool(
         "Measure two aligned world-axis support planes and the area where their separately projected cell covers overlap. "
@@ -1001,6 +1007,24 @@ TOOL_REGISTRY = {
                                          "indexed_only defaults to 100000."},
                                  "keep_side": {"type": "string", "enum": ["both", "positive", "negative"], "default": "both"}},
                                 ("base_version", "entity_id", "part_id", "plane_point_m", "plane_normal")),
+    "geometry-edit-linked-profiles": Tool(
+        "Atomically rebuild and position linked prismatic profiles across separate indexed geometry instances. "
+        "For a through opening, rim and insert, use each closed section's exterior (ring_index 0) and "
+        "holes (1 onward, sorted by UV bounds). Bind once using world axis_u and axis_v and snapshot asset_refs. "
+        "Each binding part_id or stretches entry names a supplied member role. Reshaped roles require "
+        "single-part instances; translations apply to the whole instance. Width delta stretches or moves "
+        "each specified role by its factor. Circle mode uses the measured area of circle_source and optional "
+        "radial_offset_m. Later provide owner_id with width_m or profile_mode. Returns rebuilt and moved IDs.",
+        "_edit_linked_profiles", "world_write",
+        {"base_version": _integer, "owner_id": _entity_id, "binding": BINDING_SCHEMA, "width_m": _length,
+         "surface_policy": {"type": "string", "enum": ["indexed_only"], "default": "indexed_only"},
+         "output_tolerance_m": {"type": "number", "exclusiveMinimum": 0, "default": .001},
+         "members": {"type": "array", "minItems": 1, "maxItems": 4096, "items": {
+             "type": "object", "properties": {"role": _entity_id, "entity_id": _entity_id, "asset_ref": _entity_id},
+             "required": ["role", "entity_id", "asset_ref"], "additionalProperties": False}},
+         "profile_mode": {"type": "string", "enum": ["source", "circle"]},
+         "triangle_budget": {"type": "integer", "minimum": 1, "maximum": 1000000, "default": 100000}},
+        ("base_version", "owner_id")),
     "geometry-edit-parametric-parts": Tool(
         "Bind and rebuild parts of one geometry instance from a stable source datum; axes are asset-local. "
         "Provide binding once, then change width_m or profile_mode in subsequent edits. "
@@ -1114,7 +1138,7 @@ _OCTREE_USAGE = {
         "geometry-measure-plane-angle",
         "geometry-refine-region", "list_geometry_parts", "analyze_geometry_components", "import_model",
         "geometry-create-plate", "geometry-preview-plate-hole", "geometry-edit-plate-hole",
-        "geometry-offset-planar-patch", "geometry-edit-parametric-parts",
+        "geometry-offset-planar-patch", "geometry-edit-parametric-parts", "geometry-edit-linked-profiles",
     }),
 }
 TOOL_OCTREE_USAGE = {name: usage for usage, names in _OCTREE_USAGE.items() for name in names}

@@ -13,6 +13,7 @@ class IntentDiscoveryTests(unittest.TestCase):
         voxel = [definition for definition in tool_definitions() if definition["name"] in VOXEL_TOOLS]
         for query, expected in (("计算封闭球的网格体积", "geometry-measure-volume"),
                                 ("椅子到墙面的最短表面距离", "geometry-measure-cell-clearance"),
+                                ("竖直下降全程穿入和终点承托", "motion-check-translation"),
                                 ("原位移动顶面并保持其余面", "geometry-offset-planar-patch")):
             with self.subTest(query=query):
                 self.assertEqual(search_tools(voxel, query)[0]["name"], expected)

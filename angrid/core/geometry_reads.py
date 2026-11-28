@@ -20,6 +20,9 @@ class GeometryReads:
     planar_block_node_reads: int = 0
     planar_block_directory_db_reads: int = 0
     planar_block_profile_db_reads: int = 0
+    stored_boundary_blocks: int = 0
+    boundary_block_node_reads: int = 0
+    boundary_block_page_reads: int = 0
     import_clear_runs: int = 0
     import_solid_runs: int = 0
     import_solid_leaves: int = 0

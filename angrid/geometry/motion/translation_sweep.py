@@ -9,12 +9,12 @@ from ..spatial.primitives import _along, _box_extent, _cross, _dot, _edges, _sub
 from ..queries.geometry_point import _vector
 from ..queries.geometry_relations import _entity
 from ..queries.queries import MAX_CELLS
-from ..spatial.oriented_box import BoxFrame
+from ..spatial.oriented_box import BoxFrame, occupied_world_bounds
 from ..assets.source_mesh import load_source_part_mesh
 from ..assets.source_surfaces import source_surface
 from ..spatial.triangle_contact import normal, triangle_contact
 from ..assets.volume import part_volume_status
-from ...core.errors import WorldError
+from ...core.errors import SurfaceIndexUnavailable, WorldError
 from ...core.world import geometry_world
 
 
@@ -96,6 +96,22 @@ def _target_bounds(entity, parts, root):
     return BoxFrame(entity).bounds(low, high)
 
 
+def _occupied_bounds(entity, parts, root):
+    if parts is None:
+        return root.bounds
+    frame = BoxFrame(entity)
+    boxes = []
+    for part in parts:
+        tree = part["octree"]
+        bounds = part.get("inventory", {}).get("occupied_representation_bounds_m")
+        if (bounds is None or tree.get("default_leaf_state") != "empty"
+                or part.get("indexed_unknown_leaf_count") != 0):
+            return None
+        boxes.append(occupied_world_bounds(frame, tree, bounds))
+    return tuple(tuple(fn(box[side][i] for box in boxes) for i in range(3))
+                 for side, fn in enumerate((min, max)))
+
+
 def _inspect_contact(a, b, interval, displacement, certified, pair, report):
     """Supply witnesses for the two independent predicates tested on this face pair."""
     lo, hi = interval
@@ -151,7 +167,7 @@ def query_translation_sweep(world, moving_entity_id, fixed_entity_id, displaceme
         blob = b"" if part.get("native_geometry") else source_loader(ref)
         return load_source_part_mesh(blob, asset, part)
 
-    roots, bounds, certified_parts = [], [], []
+    roots, bounds, certified_parts, envelopes = [], [], [], []
     report = {"world_version": world["version"], "moving_entity_id": moving_entity_id,
               "fixed_entity_id": fixed_entity_id, "moving_part_id": moving_part_id, "fixed_part_id": fixed_part_id,
               "start_offset_m": list(start_offset_m), "displacement_m": list(displacement_m),
@@ -187,7 +203,16 @@ def query_translation_sweep(world, moving_entity_id, fixed_entity_id, displaceme
             bounds.append(_target_bounds(entity, parts, root))
         if parts and len(certified_parts[-1]) != len(parts):
             report["has_uncertified_solids"] = True
+        if surface_policy == "indexed_only":
+            envelopes.append(_occupied_bounds(entity, parts, root))
 
+    if (surface_policy == "indexed_only" and all(envelopes) and not report.get("has_uncertified_solids")
+            and _bounds_time(*envelopes, offset, displacement) is None):
+        return {**report, "complete": True, "penetration": False, "end_support_contact": False,
+                "stop_reason": "disjoint_swept_occupied_envelopes",
+                "separation_proof": {"basis": "stored_occupied_bounds", "parameter_interval": [0, 1],
+                                     "world_bounds_exact_m": [[[str(v) for v in side] for side in box]
+                                                              for box in envelopes]}}
     initial_bounds_time = _bounds_time(*bounds, offset, displacement)
     initially_separate = initial_bounds_time is None or initial_bounds_time[0] > 0
     first = first_witness = None
@@ -220,9 +245,13 @@ def query_translation_sweep(world, moving_entity_id, fixed_entity_id, displaceme
                 if key in seen:
                     continue
                 seen.add(key)
+                try:
+                    a = tuple(_along(point, offset, 1) for point in left.triangle(face_a))
+                    b = right.triangle(face_b)
+                except SurfaceIndexUnavailable as error:
+                    return {**report, "stop_reason": "surface_index_unavailable", "next_pair": addresses,
+                            "detail": str(error), "next_action": "model-prepare-surface-index"}
                 report["triangle_pairs_tested"] += 1
-                a = tuple(_along(point, offset, 1) for point in left.triangle(face_a))
-                b = right.triangle(face_b)
                 interval = _triangle_time(a, b, displacement)
                 if interval is None:
                     continue

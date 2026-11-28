@@ -1,11 +1,10 @@
 """Apply one proposed rigid motion to selected parts of an immutable snapshot."""
 
 from fractions import Fraction
-from math import ulp
 
 from ...core.errors import WorldError
 from ...core.validation import finite_number
-from ...geometry.spatial.oriented_box import BoxFrame
+from ...geometry.spatial.oriented_box import BoxFrame, occupied_world_bounds
 from ..sentinels import _OMITTED
 
 
@@ -47,16 +46,8 @@ class CellMotionHandlers:
                     target.ref["asset_ref"], target.ref["part_id"], target.entity_bounds)
             if not certified or basis != "stored_occupied_voxel_envelope":
                 return {}
-            # Inventory endpoints round origin + index * cell width to float.
-            # Bound both operations before applying the exact stored world pose.
-            low, high = [], []
-            for origin, a, b in zip(target.tree["origin_m"], box["min"], box["max"]):
-                scale = max(abs(origin), target.tree["root_size_m"], abs(a), abs(b))
-                pad = 4 * Fraction(ulp(scale))
-                low.append(Fraction(a) - pad)
-                high.append(Fraction(b) + pad)
             frame = BoxFrame({"rotation_axes": target.pose[0], "translation_m": target.pose[1]})
-            bounds.append(frame.bounds(low, high))
+            bounds.append(occupied_world_bounds(frame, target.tree, box))
 
         proofs = {}
         for i, (moving_lo, moving_hi) in enumerate(bounds[:moving_count]):

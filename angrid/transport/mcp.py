@@ -59,8 +59,10 @@ VOXEL_INSTRUCTIONS = (
     "Prepare support and projection grids at import or supply indexed_grid_pitch_m for missing grids. "
     "Distance to a caller-supplied segment alone leaves its identity unverified. Resume bounded volume, "
     "clearance and rotation searches using the same operation and its latest continuation_ref. "
-    "When cell bounds straddle a tolerance, use geometry-measure-section or geometry-match-section-contours for "
-    "indexed contours and motion-check-rotation or motion-check-translation for continuous travel. Check "
+    "For whole-part linear travel with terminal support or subvoxel features, start with motion-check-translation. "
+    "It tests certified swept bounds then indexed surfaces as needed. For local cell selections use "
+    "motion-check-cell-translation. When cell bounds straddle a tolerance, use geometry-measure-section or "
+    "geometry-match-section-contours for indexed contours, or motion-check-rotation for rotation. Check "
     "coverage, indexed_surface_face_reads and source_blob_reads. Legacy assets may require an explicit "
     "model-prepare-surface-index. Bind every observation to its branch and "
     "step. Check upper and lower bounds, budgets and remaining regions. If the stored evidence cannot resolve the "
@@ -98,8 +100,9 @@ _VOXEL_DESCRIPTIONS = {
     "motion-check-rotation": "Check a continuous rigid rotation with stored octree bounds and indexed surface faces. "
                              "Read contact, positive-overlap and unresolved angle intervals. Optionally set "
                              "followup_strategy to local or jev to propose a query for an unresolved pair.",
-    "motion-check-translation": "Check a continuous rigid translation with stored octree bounds and indexed surface faces. "
-                                "Read contact, penetration, end support and coverage.",
+    "motion-check-translation": "Check a continuous rigid translation including terminal support or subvoxel fits. "
+                                "Starts from certified whole-part bounds, then sweeps candidate indexed faces as needed. "
+                                "Call directly with displacement_m. Read complete, penetration and end_support_contact.",
 }
 
 
@@ -411,6 +414,7 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
                                     "geometry-compare-cell-material", "geometry-fit-cell-datum", "geometry-measure-cell-datum-angle",
                                     "motion-check-cell-rotation", "motion-check-cell-translation", "geometry-match-cell-features",
                                     "geometry-inspect-planar-patch", "geometry-offset-planar-patch", "geometry-measure-plane-angle",
+                                    "geometry-edit-linked-profiles",
                                     "geometry-create-plate", "geometry-preview-plate-hole", "geometry-edit-plate-hole",
                                     "instantiate_geometry_asset", "model-instantiate-geometry-assets", "query_scene_distance",
                                     "query_entity_relation", "query_point_to_part", "resume_geometry_query",

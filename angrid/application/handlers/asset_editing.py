@@ -72,6 +72,13 @@ class AssetEditingHandlers:
         self._store.put_asset(after["asset_ref"], after, surface_faces=output_faces)
         return updated, selection, [entity_id], {**receipt, "entity_id": entity_id, "surface_policy": surface_policy}
 
+    def _edit_linked_profiles(self, world, selection, *, base_version, **options):
+        from ...geometry.editing.linked_profiles import edit_linked_profiles
+
+        if type(base_version) is not int or base_version != world["version"]:
+            raise WorldVersionConflict("base_version does not match the current version")
+        return edit_linked_profiles(world, selection, self._store, self._lock, **options)
+
     def _edit_parametric_parts(self, world, selection, *, base_version, entity_id, binding=None,
                                width_m=None, profile_mode=None):
         from ...geometry.editing.parametric_parts import build_parametric_parts

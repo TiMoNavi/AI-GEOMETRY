@@ -36,7 +36,10 @@ BINDING_SCHEMA = _object({
                              "move_factor": _NUM, "stretch_factor": _NUM, "circle_source": _ID,
                              "radial_offset_m": _NUM}, ["id", "part_id", "ring_index"])),
     "extrusions": _array(_object({"part_id": _ID, "outer": _ID, "holes": _array(_ID)}, ["part_id", "outer"])),
-    "circle_sides": {"type": "integer", "minimum": 8, "maximum": 512},
+    "circle_sides": {"type": "integer", "minimum": 8, "maximum": 512, "default": 128,
+                     "description": "Choose tessellation for the required radial tolerance. With N sides and equal area, "
+                     "vertex radius R = r*sqrt((2*pi/N)/sin(2*pi/N)); the edge midpoint radius is R*cos(pi/N). "
+                     "Use the largest bound ring radius r. More sides increase surface-index build cost."},
     "profile_tolerance_m": {"type": "number", "exclusiveMinimum": 0, "default": 1e-9},
 }, ["reference_width_m", "axis_u", "axis_v"])
 
@@ -170,12 +173,9 @@ def _profiles(rings, prisms, delta, mode, sides):
     return source, profiles
 
 
-def build_parametric_parts(base, source_bytes, binding, width_m, profile_mode):
-    _validate(binding, BINDING_SCHEMA, "binding")
-    if not finite_number(width_m) or width_m <= 0 or profile_mode not in ("source", "circle"):
-        raise WorldError("expected positive width_m and source or circle profile_mode")
+def reshape_profile_meshes(meshes, parts, binding, width_m, profile_mode):
+    """Apply an already validated binding in the common frame of the supplied meshes."""
     frame = _basis(binding)
-    parts = {part["part_id"]: part for part in base["parts"]}
     translations = binding.get("translations", [])
     stretches, extrusions, rings = [binding.get(key, []) for key in ("stretches", "extrusions", "rings")]
     targets = stretches + [entry["part_id"] for entry in translations + extrusions]
@@ -184,7 +184,6 @@ def build_parametric_parts(base, source_bytes, binding, width_m, profile_mode):
     prism_ids = {p["part_id"] for p in extrusions + rings}
     if not prism_ids <= parts.keys():
         raise WorldError("profile references a missing source part")
-    meshes = dict(zip(parts, load_source_part_meshes(source_bytes, base, parts.values())))
     prisms = {}
     for name in prism_ids:
         if not parts[name].get("solid_topology", {}).get("volume_classifiable"):
@@ -208,6 +207,16 @@ def build_parametric_parts(base, source_bytes, binding, width_m, profile_mode):
         mesh.vertices += np.outer(_stretch(mesh.vertices @ frame[0], delta), frame[0])
     for move in translations:
         meshes[move["part_id"]].apply_translation(frame[0] * (move["factor"] * delta))
+    return max((p[2] for p in prisms.values()), default=0), targets
+
+
+def build_parametric_parts(base, source_bytes, binding, width_m, profile_mode):
+    _validate(binding, BINDING_SCHEMA, "binding")
+    if not finite_number(width_m) or width_m <= 0 or profile_mode not in ("source", "circle"):
+        raise WorldError("expected positive width_m and source or circle profile_mode")
+    parts = {part["part_id"]: part for part in base["parts"]}
+    meshes = dict(zip(parts, load_source_part_meshes(source_bytes, base, parts.values())))
+    prism_tolerance, targets = reshape_profile_meshes(meshes, parts, binding, width_m, profile_mode)
     scene = trimesh.Scene(base_frame="__angrid_parametric__")
     positions, errors = {}, {}
     for name, mesh in meshes.items():
@@ -229,7 +238,7 @@ def build_parametric_parts(base, source_bytes, binding, width_m, profile_mode):
     receipt = {"operation": "edit_parametric_parts", "base_asset_ref": base["asset_ref"],
                "after_ref": asset["asset_ref"], "width_m": width_m, "profile_mode": profile_mode,
                "bound_parts": sorted(targets), "max_vertex_encoding_error_m": max(errors.values()),
-               "source_rings": len(rings), "reconstructed_prisms": len(extrusions),
-               "max_source_fit_tolerance_m": max((p[2] for p in prisms.values()), default=0),
+               "source_rings": len(binding.get("rings", [])), "reconstructed_prisms": len(binding.get("extrusions", [])),
+               "max_source_fit_tolerance_m": prism_tolerance,
                "surface_index_rebuild": "complete_output_asset"}
     return asset, blob, receipt

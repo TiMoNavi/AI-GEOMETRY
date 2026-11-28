@@ -3,7 +3,7 @@
 DEFAULT_TOOL_PROFILE = "voxel"
 TOOL_PROFILES = ("voxel", "full")
 INDEXED_SURFACE_TOOLS = frozenset({
-    "geometry-query-projection-containment",
+    "geometry-query-projection-containment", "geometry-edit-linked-profiles",
     "geometry-split-part", "geometry-inspect-planar-patch", "geometry-offset-planar-patch",
     "geometry-read-cell-surface", "geometry-survey-surface-levels", "geometry-measure-section", "geometry-measure-volume",
     "motion-check-rotation", "motion-check-translation",

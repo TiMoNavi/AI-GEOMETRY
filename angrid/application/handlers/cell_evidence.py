@@ -127,16 +127,39 @@ class CellEvidenceHandlers:
 
         return query
 
-    def _compare_cell_material(self, *, left, right, max_nodes=4096, max_pairs=4096, branch=_OMITTED, step=_OMITTED):
-        from ...geometry.queries.cell_material_relation import compare_cell_material
+    def _compare_cell_material(self, *, left, right, measure="volumes", max_nodes=4096, max_pairs=4096,
+                               branch=_OMITTED, step=_OMITTED):
+        from ...geometry.queries.cell_material_relation import compare_cell_material, disjoint_material_volume
+
+        if measure not in ("intersection", "volumes"):
+            raise WorldError("measure must be intersection or volumes")
+        if type(max_pairs) is not int or not 1 <= max_pairs <= 65536:
+            raise WorldError("max_pairs must be an integer from 1 through 65536")
 
         context, (a, b) = self._cell_inputs(branch, step, left, right)
 
         def query():
-            first, second = a.walk(max_nodes), b.walk(max_nodes)
-            measured = compare_cell_material(a.tree, first, a.pose, b.tree, second, b.pose, max_pairs=max_pairs)
+            proof = None
+            if measure == "intersection" or (a.material_cell_counts is not None and b.material_cell_counts is not None):
+                proof = self._separated_motion_pairs([a, b], 1).get((0, 0))
+            if proof:
+                first, second = a.walk(max_nodes, stop_depth=0), b.walk(max_nodes, stop_depth=0)
+                measured = {"status": "separated", "intersection_dimension_interval": [-1, -1],
+                            "overlap_volume_interval_m3": [0., 0.], "contact_witness": None,
+                            "pair_tests": 0, "max_pairs": max_pairs, "unexamined_pair_count": 0,
+                            "pair_retry_action": None, "recheck_pairs": [], "recheck_pair_count": 0,
+                            "stop_reason": "disjoint_occupied_envelopes", "separation_proof": proof}
+                if measure == "volumes":
+                    measured["a_minus_b_volume_interval_m3"] = disjoint_material_volume(a.tree, a.material_cell_counts, a.pose)
+                    measured["b_minus_a_volume_interval_m3"] = disjoint_material_volume(b.tree, b.material_cell_counts, b.pose)
+            else:
+                first, second = a.walk(max_nodes), b.walk(max_nodes)
+                measured = compare_cell_material(a.tree, first, a.pose, b.tree, second, b.pose, max_pairs=max_pairs)
+                if measure == "intersection":
+                    del measured["a_minus_b_volume_interval_m3"], measured["b_minus_a_volume_interval_m3"]
             pairs = measured["recheck_pairs"]
-            return {**context, **measured, "coordinate_space": "world", "left": a.receipt(first), "right": b.receipt(second),
+            return {**context, **measured, "measure": measure, "coordinate_space": "world",
+                    "left": a.receipt(first), "right": b.receipt(second),
                     "recheck": {"left": _recheck(context, a, first, (p["a"] for p in pairs if "a" in p["recheck_sides"])),
                                 "right": _recheck(context, b, second, (p["b"] for p in pairs if "b" in p["recheck_sides"]))}}
 

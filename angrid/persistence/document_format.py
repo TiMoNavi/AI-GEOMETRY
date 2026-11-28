@@ -7,8 +7,10 @@ import re
 import sqlite3
 
 from ..geometry.assets.voxel_assets import validate_voxel_asset
+from ..geometry.assets.volume import material_cell_counts
+from ..geometry.queries.geometry_inspection import _part_occupied_bounds
 from .records import apply_step
-from .store import APPLICATION_ID, CHECKPOINT_INTERVAL
+from .store import APPLICATION_ID, CHECKPOINT_INTERVAL, _encode_part_tree
 from ..core.errors import WorldError
 
 
@@ -157,62 +159,65 @@ def validate_geometry(store):
         body = store.get_geometry_blob(blob_ref)
         if blob_ref != "sha256:" + sha256(body).hexdigest():
             raise WorldError(f"geometry source digest does not match: {blob_ref}")
-    validate_planar_block_indexes(store, checked)
+    validate_block_indexes(store, checked, "planar")
+    validate_block_indexes(store, checked, "boundary")
     validate_surface_face_indexes(store)
 
 
-def validate_planar_block_indexes(store, checked):
+def validate_block_indexes(store, checked, kind):
     """Only trust virtual Morton reads whose complete block table matches the hashed tree."""
-    from ..geometry.assets.planar_blocks import encode_tree
+    field = {"planar": "planar_blocks", "boundary": "boundary_blocks"}[kind]
+    table = "octree_" + field
 
     # Valid legacy files may have neither blocks nor a prepared octree index.
     # A missing table is recreated empty when the file is opened by BranchStore.
-    relevant = store.db.execute("""
-        SELECT id FROM assets WHERE instr(manifest, '"planar_blocks"') > 0
+    relevant = store.db.execute(f"""
+        SELECT id FROM assets WHERE instr(manifest, ?) > 0
         UNION
-        SELECT p.asset_ref FROM octree_planar_blocks b JOIN octree_parts p ON p.id=b.part
-    """)
+        SELECT p.asset_ref FROM {table} b JOIN octree_parts p ON p.id=b.part
+    """, ('"' + field + '"',))
     for ref, in relevant:
         row = store.db.execute("SELECT manifest FROM assets WHERE id=?", (ref,)).fetchone()
         if row is None:
-            raise WorldError("planar block index refers to an unknown asset")
+            raise WorldError(f"{kind} block index refers to an unknown asset")
         physical = json.loads(row[0])
         if physical.get("kind") != "voxel_octree":
-            raise WorldError("planar block index requires an octree asset")
+            raise WorldError(f"{kind} block index requires an octree asset")
         if ref not in checked:
             manifest = validate_voxel_asset(store.get_asset(ref))
             if manifest["asset_ref"] != ref:
-                raise WorldError("planar block asset hash differs from its manifest")
+                raise WorldError(f"{kind} block asset hash differs from its manifest")
         keys = dict(store.db.execute("SELECT part_id,id FROM octree_parts WHERE asset_ref=?", (ref,)))
         parts = {part["part_id"]: part for part in physical["parts"]}
         if keys.keys() - parts.keys():
-            raise WorldError("planar block index refers to an unknown part")
+            raise WorldError(f"{kind} block index refers to an unknown part")
         for name, part in parts.items():
             tree = part["octree"]
             part_key = keys.get(name)
-            rows = store.db.execute("SELECT depth,morton,body FROM octree_planar_blocks WHERE part=? "
+            rows = store.db.execute(f"SELECT depth,morton,body FROM {table} WHERE part=? "
                                     "ORDER BY depth,morton", (part_key,))
             row = rows.fetchone()
-            blocks = tree.get("planar_blocks")
+            blocks = tree.get(field)
             if blocks is None:
                 if row is None:
                     continue
                 # Rebuilding a pre-index document may use a compact derived index
                 # while its original canonical manifest still contains logical nodes.
-                blocks = encode_tree(tree).get("planar_blocks", [])
+                canonical = next(p for p in store.get_asset(ref)["parts"] if p["part_id"] == name)
+                blocks = _encode_part_tree(canonical).get(field, [])
             for block in sorted(blocks, key=lambda b: (b["depth"], b["morton"])):
                 if row is None or row[:2] != (block["depth"], block["morton"]):
-                    raise WorldError("planar block index differs from its asset")
+                    raise WorldError(f"{kind} block index differs from its asset")
                 try:
                     parsed = json.loads(row[2])
                 except (TypeError, ValueError, RecursionError) as exc:
-                    raise WorldError("invalid planar block index body") from exc
+                    raise WorldError(f"invalid {kind} block index body") from exc
                 # Compare canonical JSON so false, 0 and 0.0 remain distinct.
                 if json.dumps(parsed, sort_keys=True) != json.dumps(block, sort_keys=True):
-                    raise WorldError("planar block index differs from its asset")
+                    raise WorldError(f"{kind} block index differs from its asset")
                 row = rows.fetchone()
             if row is not None:
-                raise WorldError("planar block index contains extra blocks")
+                raise WorldError(f"{kind} block index contains extra blocks")
 
 
 def validate_surface_face_indexes(store):
@@ -273,6 +278,25 @@ def check_entity_asset(store, entity, reference, checked):
         manifest = validate_voxel_asset(store.get_asset(reference))
         if manifest.get("asset_ref") != reference:
             raise WorldError(f"geometry asset reference differs: {reference}")
+        parts = {p["part_id"]: p for p in manifest["parts"]}
+        for name, body in store.db.execute("""SELECT p.part_id,q.metadata FROM octree_parts p
+                JOIN octree_query_parts q ON p.id=q.part WHERE p.asset_ref=?""", (reference,)):
+            header = json.loads(body)
+            if name not in parts or not isinstance(header, dict) or not isinstance(header.get("inventory", {}), dict):
+                raise WorldError("invalid material part index")
+            part = parts[name]
+            tree = part["octree"]
+            counts = header.get("indexed_material_cell_counts")
+            if counts is not None and (not isinstance(counts, dict) or any(type(v) is not int for v in counts.values())
+                                       or counts != material_cell_counts(tree)):
+                raise WorldError("indexed material cell counts differ from the stored octree")
+            if "indexed_unknown_leaf_count" in header and header["indexed_unknown_leaf_count"] != sum(
+                    n.get("state") == "unknown" for n in tree["nodes"]):
+                raise WorldError("indexed unknown count differs from the stored octree")
+            inventory = header.get("inventory", {})
+            if ("occupied_representation_bounds_m" in inventory and
+                    inventory["occupied_representation_bounds_m"] != _part_occupied_bounds(part)):
+                raise WorldError("indexed occupied envelope differs from the stored octree")
         checked.add(reference)
     manifest = store.get_asset(reference)
     if entity.get("local_bounds_m") != manifest.get("voxel_bounds_m"):
