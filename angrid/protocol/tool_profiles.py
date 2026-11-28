@@ -25,6 +25,8 @@ VOXEL_TOOLS = frozenset({
     "geometry-group-cells", "geometry-check-cell-passage", "geometry-track-cell-layers",
     "geometry-compare-cell-material", "geometry-measure-cell-support-contact", "geometry-fit-cell-datum", "geometry-measure-cell-datum-angle",
     "geometry-locate-cell-anchor", "geometry-bound-cell-volume",
+    "analyze_geometry_components", "geometry-inspect-surface-region", "geometry-detach-surface-region",
+    "geometry-refine-region",
     "geometry-measure-cells", "geometry-find-cell-sections", "geometry-compare-cell-footprints",
     "geometry-measure-cell-footprint-distance", "geometry-measure-cell-opening-distance",
     "geometry-align-cells", "geometry-measure-cell-clearance",

@@ -250,7 +250,14 @@ class AgentRuntime:
     @staticmethod
     def _prompt(message: str, document_id: str, settings: dict, tool_profile: str = DEFAULT_TOOL_PROFILE) -> str:
         if tool_profile == "voxel":
-            two_round_guidance = ""
+            two_round_guidance = (
+                "装配配合按两轮组织。第一轮根据部件、视图和局部观察提出配合对象、区域、基准面、轴线、孔或销等候选；这些语义名称先当作假设。"
+                "用 geometry-fit-cell-datum、geometry-match-section-contours 或 geometry-match-cell-features 核验坐标、配对、拟合误差和不确定区域。"
+                "需要拆出可独立操作的面区域时，先用 analyze_geometry_components 和 geometry-inspect-surface-region 复核源面候选及闭合边界；诊断工具调用显式启用 include_diagnostics=true。"
+                "只有边界证据完整且切口可闭合时才调用 geometry-detach-surface-region；记录源面归属、接口封口和结果，再用 geometry-create-assembly、geometry-reparent-entity 保留父子关系及世界位姿。"
+                "第二轮按已核实的特征对应求相对位姿，检查终态间隙、接触或穿入及完整连续运动。先用 geometry-select-cells 的 local_box_m 和浅层级生成候选 selection.regions，再提高 depth 细查。"
+                "仅当未决边界仍影响结论时，沿该区域显式诊断调用 geometry-refine-region 并复算；复核通过后才显式提交 geometry-rotate 或 translate。缓存命中、对象拆分和八叉树访问量分别记录。"
+            )
             workflow = "`.agents/skills/angrid-geometry/references/voxel-workflows.md`"
             evidence_guidance = (
                 "本轮工具模式为 voxel。几何计算、观测和编辑只使用绑定本工程的 MCP 所开放的操作，"

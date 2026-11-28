@@ -69,12 +69,22 @@ def test_voxel_prompt_uses_only_open_geometry_operations():
     assert "geometry-measure-cell-clearance" in prompt
     assert "不能通过 HTTP、Python" in prompt
     assert "query_entity_relation" not in prompt
-    assert "include_diagnostics=true" not in prompt
+    assert "include_diagnostics=true" in prompt
+    assert "装配配合按两轮组织" in prompt
+    assert "这些语义名称先当作假设" in prompt
+    assert "geometry-inspect-surface-region" in prompt
+    assert "geometry-detach-surface-region" in prompt
+    assert "geometry-create-assembly" in prompt
+    assert "geometry-refine-region" in prompt
+    assert "selection.regions" in prompt
+    assert "geometry-rotate" in prompt
     workflow = ".agents/skills/angrid-geometry/references/voxel-workflows.md"
     assert workflow in prompt
     guide = (Path(__file__).resolve().parents[1] / workflow).read_text(encoding="utf-8")
     words = set(re.findall(r"[a-zA-Z][a-zA-Z0-9_-]*", prompt + guide))
     assert not (words & (TOOL_REGISTRY.keys() - VOXEL_TOOLS))
+    assert {"analyze_geometry_components", "geometry-inspect-surface-region", "geometry-detach-surface-region",
+            "geometry-refine-region"}.issubset(VOXEL_TOOLS)
 
 
 def test_full_prompt_keeps_surface_fallback_after_cube_evidence():
