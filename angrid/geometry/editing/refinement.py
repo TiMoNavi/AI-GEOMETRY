@@ -146,13 +146,15 @@ def refine_region(asset, source_bytes, part_id, region_m, *, target_cell_size_m,
     visited = tests = triangle_tests = exact_triangle_tests = 0
     max_width = 0.0
 
-    def intersects_region(depth, morton):
-        lower, upper = _cell_bounds(tree, depth, morton)
+    def intersects_region(lower, upper):
         return not any(b < lo or hi < a for a, b, lo, hi in zip(lower, upper, *region_m))
 
-    def observe_cell(depth, morton, state):
+    def observe_cell(depth, morton, state, bounds=None):
         nonlocal max_width
-        if not intersects_region(depth, morton):
+        if bounds is None:
+            bounds = _cell_bounds(tree, depth, morton)
+        lower, upper = bounds
+        if not intersects_region(lower, upper):
             return
         if state == "unknown":
             unknown.append({"depth": depth, "morton": morton})
@@ -163,18 +165,23 @@ def refine_region(asset, source_bytes, part_id, region_m, *, target_cell_size_m,
             else:
                 max_width = max(max_width, width)
 
-    def visit(depth, morton):
+    def visit(depth, morton, bounds=None):
         nonlocal visited
         visited += 1
-        if not intersects_region(depth, morton):
+        if bounds is None:
+            bounds = _cell_bounds(tree, depth, morton)
+        if not intersects_region(*bounds):
             return
         node = editor.nodes.get((depth, morton), {})
         if "child_mask" in node:
             for octant in range(8):
-                visit(depth + 1, morton * 8 + octant)
+                child_morton = morton * 8 + octant
+                child_bounds = _cell_bounds(tree, depth + 1, child_morton)
+                if intersects_region(*child_bounds):
+                    visit(depth + 1, child_morton, child_bounds)
             return
         state = node.get("state", tree["default_leaf_state"])
-        observe_cell(depth, morton, state)
+        observe_cell(depth, morton, state, bounds)
 
     visit(0, 0)
     while pending:

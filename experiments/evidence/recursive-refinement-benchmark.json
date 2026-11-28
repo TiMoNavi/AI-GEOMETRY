@@ -1,5 +1,5 @@
 {
-  "experiment": "incremental-child-scheduling-after-region-refinement",
+  "experiment": "roi-aware-recursive-refinement",
   "baseline_commit": "a8e54f48f59e6ba696114ea3300eb76da1fbc2e0",
   "input": {
     "part_id": "B002",
@@ -55,11 +55,30 @@
     "met_surface_resolution": true,
     "asset_ref": "sha256:c0be457abccf73df433a569bd393f8bfe3898178594f0aecd16959461c9fc7ca"
   },
+  "roi_pruned": {
+    "compared_against_commit": "9ce869d298a300bbd4e800a914c0e88240df427c",
+    "refine_ms": [
+      2582.0708999817725,
+      2689.8513000051025,
+      2615.5906000058167,
+      2629.358600010164
+    ],
+    "median_refine_ms": 2622.4746000079904,
+    "visited_nodes": 352,
+    "splits": 826,
+    "child_tests_charged": 6608,
+    "triangle_tests_charged": 6883,
+    "triangle_tests_evaluated": 6883,
+    "max_boundary_cell_size_m": 0.05,
+    "met_surface_resolution": true,
+    "asset_ref": "sha256:c0be457abccf73df433a569bd393f8bfe3898178594f0aecd16959461c9fc7ca"
+  },
   "interpretation": {
-    "visited_node_reduction_fraction": 0.9439430533,
+    "child_reuse_visited_node_reduction_fraction": 0.9439430533,
+    "additional_roi_pruning_reduction_fraction": 0.201814059,
     "geometry_and_resolution_match": true,
     "elapsed_time_improvement_demonstrated": false,
-    "notes": "The optimized traversal reuses the eight child classifications returned by each split instead of traversing the replaced parent and children again. The visited-node counter falls substantially, while the dominant clipping work is unchanged. Four paired timing samples are noisy and show no elapsed-time gain."
+    "notes": "Stage 1 reuses the eight child classifications returned by each split instead of traversing the replaced parent and children again. Stage 2 computes child bounds before recursion and enters only branches intersecting the closed ROI. Both stages preserve split and clipping counts and produce the same asset hash. Stage 2's four paired timing samples have a lower median than Stage 1, but the sample is too small and variable to establish a repeatable elapsed-time gain."
   },
   "validation": {
     "tests": "tests/test_refinement.py tests/test_geometry_volume.py tests/test_geometry_authoring.py tests/test_native_geometry.py tests/test_part_editing.py",

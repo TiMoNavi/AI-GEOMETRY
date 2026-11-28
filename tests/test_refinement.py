@@ -43,7 +43,7 @@ class AdaptiveRefinementTests(unittest.TestCase):
         )
         self.assertTrue(report["met_surface_resolution"])
         self.assertEqual(report["splits"], 1)
-        self.assertEqual(report["visited_nodes"], 33)
+        self.assertEqual(report["visited_nodes"], 5)
         self.assertAlmostEqual(report["max_boundary_cell_size_m"], 0.125)
         self.assertEqual(report["unresolved_boundary_leaves"], [])
         validate_voxel_asset(refined)
