@@ -25,6 +25,10 @@ def prepare(case, workspace):
             main_id = document_id
     with gzip.open(case / "journal.sqlite3.gz", "rb") as source, (documents / "calls.sqlite3").open("wb") as target:
         shutil.copyfileobj(source, target)
+    agent_dir = documents / "agent-workspaces" / main_id
+    agent_dir.mkdir(parents=True)
+    with gzip.open(case / "turn.sqlite3.gz", "rb") as source, (agent_dir / "agent.sqlite3").open("wb") as target:
+        shutil.copyfileobj(source, target)
     return main_id
 
 
