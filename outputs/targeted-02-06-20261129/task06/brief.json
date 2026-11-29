@@ -1,0 +1,836 @@
+{
+  "status": "ready",
+  "task_statement": "# 第 06 题　加宽房间，并让窗户保持居中\r\n\r\n## 输入附件\r\n\r\n- 左墙、门和椅子 [C-room-fixed-left.glb](模型/C-room-fixed-left.glb)\r\n- 地板 [C-floor.glb](模型/C-floor.glb)\r\n- 后墙 [C-wall-back.glb](模型/C-wall-back.glb)\r\n- 右墙 [C-wall-right.glb](模型/C-wall-right.glb)\r\n- 画框与画芯 [C-art.glb](模型/C-art.glb)\r\n- 窗框 [C-window-frame.glb](模型/C-window-frame.glb)\r\n- 玻璃 [C-window-pane.glb](模型/C-window-pane.glb)\r\n\r\n七个文件共同组成原始房间，保留它们在文件中的相对位置。左侧固定组中的 C002 是左墙，C011 是门扇，C040 是整椅。其余附件可按文件名选取。\r\n\r\n## 任务\r\n\r\n1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。\r\n2. 接着，将正方形窗洞改为面积相同的圆形窗洞，中心位置不变。同步调整窗框和玻璃，使它们与新开口匹配。\r\n3. 继续将房间净宽改为 5.4 m，验证圆窗仍能自动居中。可自行建立参数和联动关系；提交可继续修改参数的模型或生成程序，以及验证结果。\r\n\r\n## 测量与提交\r\n\r\n从房间敞开侧向内看定左右。净宽取左右墙内表面之间的距离，门洞处沿左墙内侧平面延伸。窗洞面积按后墙开口计算。\r\n\r\n在同一份原始房间副本上连续完成三次修改。展示各次修改前后的结果，用开口面积及窗中心至左右内墙的距离说明等面积和自动居中是否成立。长度容差为 1 mm。",
+  "task_constraints": "",
+  "created_at": 1795960474.9016151,
+  "brief": {
+    "tasks": [
+      "在同一份原始房间副本中保留七个 GLB 的相对位置，从敞开侧向内定左右，以 C002 与右墙的内表面为净宽和居中测量基准，门洞处延伸 C002 内侧平面。",
+      "用对象范围和已存立方格定位构件，再对源几何作精测，记录原始净宽、后墙方洞的边长、面积、中心及中心至两侧内墙的距离，不以窗框外包围盒、玻璃尺寸或 0.1 m 格界代替洞口实测。",
+      "以左墙内表面为固定基准设置净宽参数，将净宽从 4.8 m 向右加至 6.0 m，同步延展地板与后墙、平移右墙及整幅画使其保持贴墙，并使方洞中心随两内墙中点移动、窗框和玻璃随洞移动而不缩放。",
+      "核验加宽后方洞尺寸不变且左右居中，净深、墙高和墙厚不变，左侧固定组不动，尤其确认门扇 C011 与整椅 C040 的尺寸及相对左墙的位置不变。",
+      "在 6.0 m 状态下保持洞口中心不动，按实测方洞面积确定圆半径，在后墙形成等面积圆洞，并将窗框和玻璃改为与开口匹配的圆环和圆片。",
+      "在圆窗状态下仅将净宽参数从 6.0 m 改为 5.4 m，不手动移动窗体，复测后墙开口面积及窗中心至左右内墙的距离，验证等面积和自动居中。"
+    ],
+    "constraints": [
+      "保留七个文件的原始相对位置，在同一份原始房间副本上依次完成加宽、改圆窗和再次改宽，不独立重搭三个场景。",
+      "从敞开侧向内看定左右，以左右墙内表面间距为净宽，门洞处延伸左墙内侧平面，不以门套、门扇或固定组包围盒为起点。",
+      "第一步将净宽由 4.8 m 向右加至 6.0 m，固定左墙内表面，联动地板、后墙、右墙及贴墙画组，保持净深、墙高、墙厚及门椅尺寸和相对左墙的位置不变。",
+      "第一步保持方窗洞尺寸不变并使其左右居中；第二步在 6.0 m 净宽下将方洞改为等面积圆洞，固定洞心并同步匹配窗框和玻璃。",
+      "第三步仅将净宽参数改为 5.4 m，不手动修正窗位，以检验圆窗能否随宽度变化自动居中。",
+      "窗洞面积按后墙实际开口计算，不用窗框外廓或玻璃面积替代；用户规定的长度容差为 1 mm，未另定面积容差。",
+      "提交可继续修改参数的模型或生成程序，并展示原始、加宽、改圆、再次改宽四个连续状态及各状态的开口面积、洞心至左右内墙距离。"
+    ],
+    "inputs": [
+      "快照 main 第 7 步已包含全部七个模型，世界坐标为 Z 向上、单位 m；部件有源几何范围，现有体素边长为 0.1 m。",
+      "C-room-fixed-left.glb 对应 C-room-fixed-left，题面已指定 C002 为左墙、C011 为门扇、C040 为整椅，以整个固定组作为不动参照。",
+      "C-floor.glb 的 C001 为地板，C-wall-back.glb 的 C003 为后墙，C-wall-right.glb 的 C004 为右墙；源部件范围给出 C002 的最大 X 和 C004 的最小 X 分别约为 4.600 m 和 9.400 m。",
+      "C-art.glb 对应 C-art，包含 C030、C031，按整组与右墙联动以保留画框和画芯的相对位置。",
+      "C-window-frame.glb 的 C020 和 C-window-pane.glb 的 C021 分别为窗框与玻璃；两者的源范围可用于定位后墙开口附近，但不直接给出 C003 的洞口边界。"
+    ],
+    "unknowns": [
+      "在原始副本上用部件范围与已存立方格定位两侧墙内平面、后墙内面和敞开侧深度基准，一次记录净深、墙高、各墙厚、地板接边、画框贴墙面及门椅相对左墙的尺寸与位置基线。",
+      "隔离 C003，在后墙内面截取实际洞口轮廓，测定原方洞边长、面积及洞心横坐标和标高，并记录 C020、C021 相对洞边及墙面的装配关系。",
+      "在每一状态从实际墙面与洞边复测净宽、开口面积、洞心位置及左右内墙至洞心的垂距，以两侧距离验证居中，以改圆前后面积和洞心验证等面积且不移心；若圆洞离散为多边形，按实际轮廓算面积并说明与理论圆的偏差。",
+      "逐步对照原始基线检查固定组、墙体不变量、地板接边与画组贴墙关系，并在改圆及再次改宽后检查圆框、玻璃与洞口的配合。",
+      "现有 0.1 m 立方格只用于空间定位，凡涉及 1 mm 长度验收的面位与洞边均须用源几何或生成模型的精确截面补测，不以体素外包络或驱动参数代替实测结果。"
+    ],
+    "deliverables": [
+      "提交可继续修改净宽参数的模型或生成程序，使地板、后墙、右墙、画框、窗洞、窗框和玻璃按相应约束联动。",
+      "按“原始 4.8 m 方窗 → 6.0 m 方窗 → 6.0 m 圆窗 → 5.4 m 圆窗”展示同一副本的四个状态，使每次修改都有前后对照。",
+      "提交逐状态验证表，列出实测净宽（m）、后墙开口面积（m²）、窗中心至左右内墙的两项距离（m），据此说明方窗加宽后尺寸是否不变、方改圆是否等面积，以及末次仅改净宽后圆窗是否仍居中，并按 1 mm 长度容差判定。"
+    ],
+    "steps": [
+      "从 main 第 7 步建立一个工作分支，以该步为原始快照 S0，保留七个附件的世界位姿；在 Z 向上、单位为 m 的坐标系中，从敞开侧沿 +Y 看，以 +X 为右，用部件范围和已存 0.1 m 实体格定位地板、三面墙和窗区，格界不用于 1 mm 验收。",
+      "在 S0 的源几何上取 C002、C004 内表面的 X 坐标 L、R（门洞处延伸 C002 内侧平面），记录净宽 R−L；取两侧墙外表面及 C003 两端的 X 坐标、C003 前后表面的 Y 坐标和两侧墙后端的 Y 坐标，保存带部件号的原始回执，作为后墙跨度、端部对齐和接缝的共用基线。",
+      "在 S0 的 C003 内表面提取后墙开口闭环，记录轮廓坐标、方洞边长、面积 A₀、洞心 (Xc,Zc) 及左右距离 Xc−L、R−Xc；用 C020、C021 的实际边界记录框宽、玻璃与框的配合和沿墙厚方向的位置，不以框或玻璃尺寸代替洞口。",
+      "在同一副本中建立净宽参数 W 和窗形参数：固定 L 与整个左侧组，以 R=L+W 驱动地板右边、右墙及整幅画，以 Xc=L+W/2 驱动洞、框、玻璃，保持 Zc 不变，并让后墙两端分别保持 S0 中相对两侧墙外表面的偏移；除需改变的横向尺寸和窗形外，沿用原几何。",
+      "仅将 W 从 4.8 m 改为 6.0 m，提交方窗快照 S1；在 S0、S1 各自的原始回执中并列后墙左右端 X、跨度、与对应侧墙外表面的 X 差及后墙内面与侧墙后端的 Y 差，核验后墙向右延长 1.2 m 且两端接合关系不变，不用参数值代替端面实测。",
+      "在 S1 复测净宽、方洞边长、面积及洞心至两内墙的距离，核对方洞未缩放且居中；对照 S0 的源面位置与刚体位姿，检查地板两边接墙、净深、墙高、墙厚、画框贴墙间距及固定组不变，C011 门扇与 C040 整椅随未改动的左侧组核验，无须拆件。",
+      "保持 W=6.0 m，在 S1 上仅切换窗形，以 S0 实测面积求理想圆半径 r=√(A₀/π)，在原洞心生成贯通圆洞、同心圆环窗框与匹配的圆片玻璃，保留原装配深度并提交 S2；若以正 N 边形表示圆，按实际截面积 N·r_N²·sin(2π/N)/2=A₀ 定外接半径，并选取足够分段使轮廓相对理想圆的径向偏差小于 1 mm。",
+      "在 S2 读取 C003 的实际洞边闭环，复算开口面积并报告相对 S1 的面积差，不把 1 mm 长度容差当作面积容差；由截面核验洞心未移、左右等距以及洞边、框外缘、框内缘与玻璃的配合，仅在粗格无法分辨的接边读取源面。",
+      "从 S2 仅将 W 改为 5.4 m，不再调整窗位，提交 S3；对 S2、S3 分别保存与 S0、S1 同口径的墙端和接缝原始回执，核验后墙向左收回 0.6 m 且两端仍与侧墙接合，并从 S3 的墙面与实际洞边复测净宽、圆洞面积及左右洞心距离，检验两距均为 2.700 m、圆窗仍居中。",
+      "提交可继续修改 W 和窗形的模型或生成程序、S0→S1→S2→S3 的实际分支步骤号和同视角对照图；逐状态列出实测净宽、开口面积、洞心至左右内墙距离，附后墙跨度与两端接合的坐标及原始回执索引，按 1 mm 长度容差判定，误差区间跨限时只补测相关边界，由验证者执行最终导出与回读。"
+    ]
+  },
+  "error": null,
+  "brief_version": 1,
+  "brief_history": [],
+  "clarifications": [],
+  "solution_guidance": "上轮验收未能复核两次调宽时后墙的跨度和它与两侧墙的位置关系。请在本工程中逐次注明支持该结论的快照和原始测量回执。",
+  "planning_scene": {
+    "branch": "main",
+    "step": 7,
+    "world_version": 7,
+    "entity_count": 7,
+    "entities": [
+      {
+        "id": "C-room-fixed-left",
+        "parent_id": null,
+        "world_translation_m": [
+          4.369999885559082,
+          -2.0,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            4.3500000000000005,
+            -2.05,
+            -0.05
+          ],
+          "max": [
+            5.550000000000001,
+            2.05,
+            3.0500000000000003
+          ]
+        },
+        "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c",
+        "part_count": 7,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C002",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.400000095367432,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                4.599999904632568,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C005",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.369999885559082,
+                -1.5499999523162842,
+                0.0
+              ],
+              "max": [
+                4.630000114440918,
+                -1.5,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C006",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.369999885559082,
+                -0.6000000238418579,
+                0.0
+              ],
+              "max": [
+                4.630000114440918,
+                -0.5500000715255737,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C007",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.369999885559082,
+                -1.5,
+                2.049999713897705
+              ],
+              "max": [
+                4.630000114440918,
+                -0.5999999642372131,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C011",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.626547336578369,
+                -1.508126139640808,
+                0.009999990463256836
+              ],
+              "max": [
+                5.441003322601318,
+                -1.099969744682312,
+                2.0399999618530273
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C012",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                5.326070785522461,
+                -1.2360084056854248,
+                0.9649999737739563
+              ],
+              "max": [
+                5.395804405212402,
+                -1.1662747859954834,
+                1.034999966621399
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C040",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "max": [
+                5.529999732971191,
+                -0.12999999523162842,
+                0.8999999761581421
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-floor",
+        "parent_id": null,
+        "world_translation_m": [
+          4.599999904632568,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            4.550000000000001,
+            -2.05,
+            -0.15000000000000002
+          ],
+          "max": [
+            9.450000000000001,
+            2.05,
+            0.04999999999999999
+          ]
+        },
+        "asset_ref": "sha256:b077905a059c55c7772b70c173143d9bea9104bf20e8588c0dbf04c1583e6447",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C001",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.599999904632568,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "max": [
+                9.399999618530273,
+                2.0,
+                0.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-wall-back",
+        "parent_id": null,
+        "world_translation_m": [
+          4.399999618530273,
+          1.9999998807907104,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            4.3500000000000005,
+            1.95,
+            -0.05
+          ],
+          "max": [
+            9.65,
+            2.25,
+            3.0500000000000003
+          ]
+        },
+        "asset_ref": "sha256:06997592d0854cb492e1694882c43b13df602f1b42e1fb2320e7de907fac33d6",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C003",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.399999618530273,
+                1.9999998807907104,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.1999998092651367,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-wall-right",
+        "parent_id": null,
+        "world_translation_m": [
+          9.399999618530273,
+          -2.0,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            9.35,
+            -2.05,
+            -0.05
+          ],
+          "max": [
+            9.65,
+            2.05,
+            3.0500000000000003
+          ]
+        },
+        "asset_ref": "sha256:708d7cfd62597d328aa55723c52ae4d0d482d54f6aa6864f96ef16f20225a7b3",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C004",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.399999618530273,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-art",
+        "parent_id": null,
+        "world_translation_m": [
+          9.320000648498535,
+          -0.4800001382827759,
+          1.2000000476837158
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            9.25,
+            -0.55,
+            1.1500000000000001
+          ],
+          "max": [
+            9.45,
+            0.7500000000000002,
+            2.1500000000000004
+          ]
+        },
+        "asset_ref": "sha256:8d1df769c82466bec866a4830fcd4b3a35319c4b40a54ffcd35a9f37fe6eb018",
+        "part_count": 2,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C030",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.320000648498535,
+                -0.4800001382827759,
+                1.2000000476837158
+              ],
+              "max": [
+                9.40000057220459,
+                0.7199999094009399,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C031",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.359999656677246,
+                -0.4000001549720764,
+                1.2799999713897705
+              ],
+              "max": [
+                9.38499927520752,
+                0.6399999260902405,
+                2.0199999809265137
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-window-frame",
+        "parent_id": null,
+        "world_translation_m": [
+          6.300000190734863,
+          1.9799998998641968,
+          0.8999999165534973
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            6.250000000000001,
+            1.95,
+            0.85
+          ],
+          "max": [
+            7.750000000000001,
+            2.25,
+            2.35
+          ]
+        },
+        "asset_ref": "sha256:8eeb3e9cd20492b53d51697e312da7859045b1bea6847c1d21790eb0f08da5ab",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C020",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                6.300000190734863,
+                1.9799998998641968,
+                0.8999999165534973
+              ],
+              "max": [
+                7.699999809265137,
+                2.2199997901916504,
+                2.299999952316284
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-window-pane",
+        "parent_id": null,
+        "world_translation_m": [
+          6.360000133514404,
+          2.0899999141693115,
+          0.9599999189376831
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            6.3500000000000005,
+            2.0500000000000003,
+            0.95
+          ],
+          "max": [
+            7.65,
+            2.1500000000000004,
+            2.25
+          ]
+        },
+        "asset_ref": "sha256:fe0a50677653fd03a50255e7431473b6fc5b1481ffe0f00fa381010d07c6b882",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C021",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                6.360000133514404,
+                2.0899999141693115,
+                0.9599999189376831
+              ],
+              "max": [
+                7.639999866485596,
+                2.109999895095825,
+                2.239999771118164
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      }
+    ],
+    "entities_omitted": 0,
+    "models": [
+      {
+        "name": "C-room-fixed-left.glb",
+        "source_path": "attachment:C-room-fixed-left.glb",
+        "sha256": "5e98787d094fa56215d0c0a79484a6f56b0c630551f1ed81f12333bb93f1b67d",
+        "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c",
+        "entity_ids": [
+          "C-room-fixed-left"
+        ],
+        "source_branch": "main",
+        "source_step": 1,
+        "source_entity_id": "C-room-fixed-left",
+        "status": "present"
+      },
+      {
+        "name": "C-floor.glb",
+        "source_path": "attachment:C-floor.glb",
+        "sha256": "c5c40f0ade2aadf89a866cf3886d9c990d81c208925c6fecc62a1684c8e35cfd",
+        "asset_ref": "sha256:b077905a059c55c7772b70c173143d9bea9104bf20e8588c0dbf04c1583e6447",
+        "entity_ids": [
+          "C-floor"
+        ],
+        "source_branch": "main",
+        "source_step": 2,
+        "source_entity_id": "C-floor",
+        "status": "present"
+      },
+      {
+        "name": "C-wall-back.glb",
+        "source_path": "attachment:C-wall-back.glb",
+        "sha256": "c5f4813c1ba9c9a6b74471fefbcd6407436e01e690937f30bc0e7a2433a6ae8b",
+        "asset_ref": "sha256:06997592d0854cb492e1694882c43b13df602f1b42e1fb2320e7de907fac33d6",
+        "entity_ids": [
+          "C-wall-back"
+        ],
+        "source_branch": "main",
+        "source_step": 3,
+        "source_entity_id": "C-wall-back",
+        "status": "present"
+      },
+      {
+        "name": "C-wall-right.glb",
+        "source_path": "attachment:C-wall-right.glb",
+        "sha256": "a2aa7f0be753097e7a6fa59a23fa114f167d1abb5769169d0d41f05051d45f80",
+        "asset_ref": "sha256:708d7cfd62597d328aa55723c52ae4d0d482d54f6aa6864f96ef16f20225a7b3",
+        "entity_ids": [
+          "C-wall-right"
+        ],
+        "source_branch": "main",
+        "source_step": 4,
+        "source_entity_id": "C-wall-right",
+        "status": "present"
+      },
+      {
+        "name": "C-art.glb",
+        "source_path": "attachment:C-art.glb",
+        "sha256": "659fe052eba05b93c59b5b46d6c1377b2743e1a8d6ce229e9fc817259b18d09c",
+        "asset_ref": "sha256:8d1df769c82466bec866a4830fcd4b3a35319c4b40a54ffcd35a9f37fe6eb018",
+        "entity_ids": [
+          "C-art"
+        ],
+        "source_branch": "main",
+        "source_step": 5,
+        "source_entity_id": "C-art",
+        "status": "present"
+      },
+      {
+        "name": "C-window-frame.glb",
+        "source_path": "attachment:C-window-frame.glb",
+        "sha256": "6c0bb7d91d918005acb7c558c780887cb2d1a8c9b7db5510b031d4de957f605f",
+        "asset_ref": "sha256:8eeb3e9cd20492b53d51697e312da7859045b1bea6847c1d21790eb0f08da5ab",
+        "entity_ids": [
+          "C-window-frame"
+        ],
+        "source_branch": "main",
+        "source_step": 6,
+        "source_entity_id": "C-window-frame",
+        "status": "present"
+      },
+      {
+        "name": "C-window-pane.glb",
+        "source_path": "attachment:C-window-pane.glb",
+        "sha256": "58b326797695cbb36f2671965695839651b74a097acc5e09c7430b74616202ba",
+        "asset_ref": "sha256:fe0a50677653fd03a50255e7431473b6fc5b1481ffe0f00fa381010d07c6b882",
+        "entity_ids": [
+          "C-window-pane"
+        ],
+        "source_branch": "main",
+        "source_step": 7,
+        "source_entity_id": "C-window-pane",
+        "status": "present"
+      }
+    ],
+    "coordinate_space": "AnGrid world, Z-up, metres",
+    "bounds_basis": "World-axis-aligned envelopes of the transformed local boxes. Part bounds identify the source geometry or occupied-cell envelope used."
+  },
+  "original_constraints": "",
+  "attachment_names": [
+    "C-room-fixed-left.glb",
+    "C-floor.glb",
+    "C-wall-back.glb",
+    "C-wall-right.glb",
+    "C-art.glb",
+    "C-window-frame.glb",
+    "C-window-pane.glb"
+  ],
+  "model_sources": {
+    "C-room-fixed-left.glb": "attachment:C-room-fixed-left.glb",
+    "C-floor.glb": "attachment:C-floor.glb",
+    "C-wall-back.glb": "attachment:C-wall-back.glb",
+    "C-wall-right.glb": "attachment:C-wall-right.glb",
+    "C-art.glb": "attachment:C-art.glb",
+    "C-window-frame.glb": "attachment:C-window-frame.glb",
+    "C-window-pane.glb": "attachment:C-window-pane.glb"
+  },
+  "planning_progress": {
+    "completed_segments": [
+      "scope",
+      "materials",
+      "steps"
+    ],
+    "partial_brief": {
+      "deliverables": [
+        "提交可继续修改净宽参数的模型或生成程序，使地板、后墙、右墙、画框、窗洞、窗框和玻璃按相应约束联动。",
+        "按“原始 4.8 m 方窗 → 6.0 m 方窗 → 6.0 m 圆窗 → 5.4 m 圆窗”展示同一副本的四个状态，使每次修改都有前后对照。",
+        "提交逐状态验证表，列出实测净宽（m）、后墙开口面积（m²）、窗中心至左右内墙的两项距离（m），据此说明方窗加宽后尺寸是否不变、方改圆是否等面积，以及末次仅改净宽后圆窗是否仍居中，并按 1 mm 长度容差判定。"
+      ],
+      "tasks": [
+        "在同一份原始房间副本中保留七个 GLB 的相对位置，从敞开侧向内定左右，以 C002 与右墙的内表面为净宽和居中测量基准，门洞处延伸 C002 内侧平面。",
+        "用对象范围和已存立方格定位构件，再对源几何作精测，记录原始净宽、后墙方洞的边长、面积、中心及中心至两侧内墙的距离，不以窗框外包围盒、玻璃尺寸或 0.1 m 格界代替洞口实测。",
+        "以左墙内表面为固定基准设置净宽参数，将净宽从 4.8 m 向右加至 6.0 m，同步延展地板与后墙、平移右墙及整幅画使其保持贴墙，并使方洞中心随两内墙中点移动、窗框和玻璃随洞移动而不缩放。",
+        "核验加宽后方洞尺寸不变且左右居中，净深、墙高和墙厚不变，左侧固定组不动，尤其确认门扇 C011 与整椅 C040 的尺寸及相对左墙的位置不变。",
+        "在 6.0 m 状态下保持洞口中心不动，按实测方洞面积确定圆半径，在后墙形成等面积圆洞，并将窗框和玻璃改为与开口匹配的圆环和圆片。",
+        "在圆窗状态下仅将净宽参数从 6.0 m 改为 5.4 m，不手动移动窗体，复测后墙开口面积及窗中心至左右内墙的距离，验证等面积和自动居中。"
+      ],
+      "constraints": [
+        "保留七个文件的原始相对位置，在同一份原始房间副本上依次完成加宽、改圆窗和再次改宽，不独立重搭三个场景。",
+        "从敞开侧向内看定左右，以左右墙内表面间距为净宽，门洞处延伸左墙内侧平面，不以门套、门扇或固定组包围盒为起点。",
+        "第一步将净宽由 4.8 m 向右加至 6.0 m，固定左墙内表面，联动地板、后墙、右墙及贴墙画组，保持净深、墙高、墙厚及门椅尺寸和相对左墙的位置不变。",
+        "第一步保持方窗洞尺寸不变并使其左右居中；第二步在 6.0 m 净宽下将方洞改为等面积圆洞，固定洞心并同步匹配窗框和玻璃。",
+        "第三步仅将净宽参数改为 5.4 m，不手动修正窗位，以检验圆窗能否随宽度变化自动居中。",
+        "窗洞面积按后墙实际开口计算，不用窗框外廓或玻璃面积替代；用户规定的长度容差为 1 mm，未另定面积容差。",
+        "提交可继续修改参数的模型或生成程序，并展示原始、加宽、改圆、再次改宽四个连续状态及各状态的开口面积、洞心至左右内墙距离。"
+      ],
+      "inputs": [
+        "快照 main 第 7 步已包含全部七个模型，世界坐标为 Z 向上、单位 m；部件有源几何范围，现有体素边长为 0.1 m。",
+        "C-room-fixed-left.glb 对应 C-room-fixed-left，题面已指定 C002 为左墙、C011 为门扇、C040 为整椅，以整个固定组作为不动参照。",
+        "C-floor.glb 的 C001 为地板，C-wall-back.glb 的 C003 为后墙，C-wall-right.glb 的 C004 为右墙；源部件范围给出 C002 的最大 X 和 C004 的最小 X 分别约为 4.600 m 和 9.400 m。",
+        "C-art.glb 对应 C-art，包含 C030、C031，按整组与右墙联动以保留画框和画芯的相对位置。",
+        "C-window-frame.glb 的 C020 和 C-window-pane.glb 的 C021 分别为窗框与玻璃；两者的源范围可用于定位后墙开口附近，但不直接给出 C003 的洞口边界。"
+      ],
+      "unknowns": [
+        "在原始副本上用部件范围与已存立方格定位两侧墙内平面、后墙内面和敞开侧深度基准，一次记录净深、墙高、各墙厚、地板接边、画框贴墙面及门椅相对左墙的尺寸与位置基线。",
+        "隔离 C003，在后墙内面截取实际洞口轮廓，测定原方洞边长、面积及洞心横坐标和标高，并记录 C020、C021 相对洞边及墙面的装配关系。",
+        "在每一状态从实际墙面与洞边复测净宽、开口面积、洞心位置及左右内墙至洞心的垂距，以两侧距离验证居中，以改圆前后面积和洞心验证等面积且不移心；若圆洞离散为多边形，按实际轮廓算面积并说明与理论圆的偏差。",
+        "逐步对照原始基线检查固定组、墙体不变量、地板接边与画组贴墙关系，并在改圆及再次改宽后检查圆框、玻璃与洞口的配合。",
+        "现有 0.1 m 立方格只用于空间定位，凡涉及 1 mm 长度验收的面位与洞边均须用源几何或生成模型的精确截面补测，不以体素外包络或驱动参数代替实测结果。"
+      ],
+      "steps": [
+        "从 main 第 7 步建立一个工作分支，以该步为原始快照 S0，保留七个附件的世界位姿；在 Z 向上、单位为 m 的坐标系中，从敞开侧沿 +Y 看，以 +X 为右，用部件范围和已存 0.1 m 实体格定位地板、三面墙和窗区，格界不用于 1 mm 验收。",
+        "在 S0 的源几何上取 C002、C004 内表面的 X 坐标 L、R（门洞处延伸 C002 内侧平面），记录净宽 R−L；取两侧墙外表面及 C003 两端的 X 坐标、C003 前后表面的 Y 坐标和两侧墙后端的 Y 坐标，保存带部件号的原始回执，作为后墙跨度、端部对齐和接缝的共用基线。",
+        "在 S0 的 C003 内表面提取后墙开口闭环，记录轮廓坐标、方洞边长、面积 A₀、洞心 (Xc,Zc) 及左右距离 Xc−L、R−Xc；用 C020、C021 的实际边界记录框宽、玻璃与框的配合和沿墙厚方向的位置，不以框或玻璃尺寸代替洞口。",
+        "在同一副本中建立净宽参数 W 和窗形参数：固定 L 与整个左侧组，以 R=L+W 驱动地板右边、右墙及整幅画，以 Xc=L+W/2 驱动洞、框、玻璃，保持 Zc 不变，并让后墙两端分别保持 S0 中相对两侧墙外表面的偏移；除需改变的横向尺寸和窗形外，沿用原几何。",
+        "仅将 W 从 4.8 m 改为 6.0 m，提交方窗快照 S1；在 S0、S1 各自的原始回执中并列后墙左右端 X、跨度、与对应侧墙外表面的 X 差及后墙内面与侧墙后端的 Y 差，核验后墙向右延长 1.2 m 且两端接合关系不变，不用参数值代替端面实测。",
+        "在 S1 复测净宽、方洞边长、面积及洞心至两内墙的距离，核对方洞未缩放且居中；对照 S0 的源面位置与刚体位姿，检查地板两边接墙、净深、墙高、墙厚、画框贴墙间距及固定组不变，C011 门扇与 C040 整椅随未改动的左侧组核验，无须拆件。",
+        "保持 W=6.0 m，在 S1 上仅切换窗形，以 S0 实测面积求理想圆半径 r=√(A₀/π)，在原洞心生成贯通圆洞、同心圆环窗框与匹配的圆片玻璃，保留原装配深度并提交 S2；若以正 N 边形表示圆，按实际截面积 N·r_N²·sin(2π/N)/2=A₀ 定外接半径，并选取足够分段使轮廓相对理想圆的径向偏差小于 1 mm。",
+        "在 S2 读取 C003 的实际洞边闭环，复算开口面积并报告相对 S1 的面积差，不把 1 mm 长度容差当作面积容差；由截面核验洞心未移、左右等距以及洞边、框外缘、框内缘与玻璃的配合，仅在粗格无法分辨的接边读取源面。",
+        "从 S2 仅将 W 改为 5.4 m，不再调整窗位，提交 S3；对 S2、S3 分别保存与 S0、S1 同口径的墙端和接缝原始回执，核验后墙向左收回 0.6 m 且两端仍与侧墙接合，并从 S3 的墙面与实际洞边复测净宽、圆洞面积及左右洞心距离，检验两距均为 2.700 m、圆窗仍居中。",
+        "提交可继续修改 W 和窗形的模型或生成程序、S0→S1→S2→S3 的实际分支步骤号和同视角对照图；逐状态列出实测净宽、开口面积、洞心至左右内墙距离，附后墙跨度与两端接合的坐标及原始回执索引，按 1 mm 长度容差判定，误差区间跨限时只补测相关边界，由验证者执行最终导出与回读。"
+      ]
+    },
+    "requests": [
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "scope"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795960479.614073,
+        "sending_ms": 0,
+        "body_sent_ms": 3687,
+        "headers_ms": 7281,
+        "first_event_ms": 7281,
+        "first_output_ms": 7297,
+        "last_event_ms": 22968,
+        "last_output_ms": 22890,
+        "last_sse_ms": 22968,
+        "max_sse_gap_ms": 532,
+        "heartbeat_count": 0,
+        "event_count": 606,
+        "output_chars": 802,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 22984
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "materials"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795960502.6700118,
+        "sending_ms": 0,
+        "body_sent_ms": 1563,
+        "headers_ms": 4688,
+        "first_event_ms": 4797,
+        "first_output_ms": 5000,
+        "last_event_ms": 31000,
+        "last_output_ms": 30813,
+        "last_sse_ms": 31000,
+        "max_sse_gap_ms": 531,
+        "heartbeat_count": 0,
+        "event_count": 969,
+        "output_chars": 1409,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 31000
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "steps"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795960533.6965444,
+        "sending_ms": 0,
+        "body_sent_ms": 1547,
+        "headers_ms": 4469,
+        "first_event_ms": 4532,
+        "first_output_ms": 4532,
+        "last_event_ms": 36704,
+        "last_output_ms": 36391,
+        "last_sse_ms": 36704,
+        "max_sse_gap_ms": 516,
+        "heartbeat_count": 0,
+        "event_count": 1099,
+        "output_chars": 1424,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 36704
+      }
+    ]
+  }
+}

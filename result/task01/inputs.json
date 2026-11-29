@@ -1,0 +1,19 @@
+{
+  "source": {
+    "number": 1,
+    "path": "competition/比赛制作题目和文件路径描述/题01.md",
+    "sha256": "d6c965ead206282bb78559ad96808b0060d0edc6ba57b3dc1d590d3a2ad3fe02",
+    "statement": "# 第 01 题　判断椅子与门、窗、画框的位置关系\r\n\r\n## 工作台附件\r\n\r\n在新工程中上传 [模型/Q01-room.glb](模型/Q01-room.glb)。使用文件中的原始摆放。整个房间为一个实例，内部可以按部件名选取。\r\n\r\n| 部件名 | 对象 |\r\n| --- | --- |\r\n| Floor | 地板 |\r\n| LeftWall、BackWall、RightWall | 左墙、后墙、右墙 |\r\n| DoorFramePost1、DoorFramePost2、DoorFrameHeader | 门框两侧立柱和顶横框 |\r\n| DoorLeaf、DoorHandle | 门扇、把手 |\r\n| WindowFrame、WindowPane | 窗框、窗片 |\r\n| PictureFrame、PicturePanel | 画框、画芯 |\r\n| Chair | 整椅 |\r\n\r\n## 任务\r\n\r\n1. 以门洞中心在地板平面上的垂直投影为参照，报告椅子占地中心在其左侧还是右侧、前方还是后方，并给出两个方向上的距离。\r\n2. 计算椅子到门扇、窗框和画框的最短表面距离，按由近到远排序。\r\n3. 计算门扇所在平面与门所在墙面之间的较小夹角。\r\n4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。\r\n\r\n## 测量与提交\r\n\r\n- 从房间敞开的一侧向内看，定义右、向里和向上为三个正方向。地板顶面靠观察者的一边为前边界。\r\n- 门洞以宿主墙的开口为准。本题约定门洞中心位于内外墙面之间的墙厚中面，地板平面可延伸至门洞下方。\r\n- 整椅占地取全部部件在地板上的垂直投影并集。沿房间左右、前后两轴取投影外接矩形，其中心为占地中心。\r\n- 最短距离以指定对象的实际表面为准。夹角取门扇宽面与宿主墙室内侧平面的较小夹角。\r\n- 标明旋转正向，区分文件场景坐标和随房间转动的坐标。长度容差为 1 mm。用测量值、所选对象及误差说明支撑结论。\r\n",
+    "attachments": [
+      {
+        "name": "Q01-room.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/Q01-room.glb",
+        "sha256": "fb2b25d40aceffc2e062fb511a7acec21ed9153308ca131306aebdd55370a227",
+        "bytes": 67356
+      }
+    ]
+  },
+  "execution_request": "请根据本工程的原始题面、补充说明和第 1 版拆题清单开始解题。",
+  "task_constraints": "",
+  "solution_guidance": ""
+}

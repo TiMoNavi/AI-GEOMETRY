@@ -1,6 +1,7 @@
 """Same-origin document and geometry tool interfaces for the local workbench."""
 
 import json
+import hashlib
 import logging
 import math
 import os
@@ -10,12 +11,17 @@ import sys
 from shutil import copyfileobj
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from threading import Thread
-from urllib.parse import parse_qsl, quote, urlsplit
+from threading import Lock, Thread
+from urllib.parse import parse_qsl, quote, unquote, urlsplit
 
 from .call_log import CallLog, correlation_id
+from .review_asset import verified_component_page
 from ..agent import AgentRuntime
+from ..agent.task_briefs import BriefConflict, TaskBriefs
+from ..agent.task_inputs import MAX_ATTACHMENT_BYTES, prepare_task_inputs, solution_guidance
 from ..application.documents import BLOCK, Documents
+from ..persistence.document_format import valid_name
+from ..importers.gltf import project_model_attachment
 from ..application.session import Session
 from ..protocol.tools import TOOL_REGISTRY, tool_definitions
 from ..core.errors import WorldError
@@ -82,6 +88,11 @@ class ToolHandler(BaseHTTPRequestHandler):
         if self.path == "/api/documents":
             self.reply(200, self.server.documents.catalog())
             return
+        export = re.fullmatch(r"/api/documents/(default|[0-9a-f]{32})/verified-exports/([0-9a-f]{32})/([^/?#]+)",
+                              urlsplit(self.path).path)
+        if export:
+            self.read_verified_export(export[1], export[2], unquote(export[3]))
+            return
         agent_match = re.fullmatch(r"/api/documents/(default|[0-9a-f]{32})/agent", self.path)
         if agent_match:
             doc_id = agent_match.group(1)
@@ -98,6 +109,8 @@ class ToolHandler(BaseHTTPRequestHandler):
             self.reply(200, {"tools": tool_definitions()})
         elif route == "calls":
             self.read_calls(doc_id)
+        elif route == "task-brief":
+            self.reply(200, self.server.briefs.get(doc_id))
         elif route == "agent/replay":
             try:
                 pairs = parse_qsl(urlsplit(self.path).query, strict_parsing=True,
@@ -122,6 +135,8 @@ class ToolHandler(BaseHTTPRequestHandler):
                 self.fail(400, str(exc))
                 return
             self.reply(200, self.server.agent.replay_notes(doc_id, tuple(trace_ids), after=after, limit=limit))
+        elif route.endswith("/asset-page"):
+            self.read_asset_page(doc_id, route.split("/")[1])
         elif route.startswith("calls/"):
             self.read_events(doc_id, route.split("/")[1])
         elif route == "file":
@@ -137,11 +152,39 @@ class ToolHandler(BaseHTTPRequestHandler):
         else:
             self.fail(404, "unknown endpoint")
 
+    def read_verified_export(self, doc_id, run_id, filename):
+        from ..agent.verified_exports import verified_export_path
+
+        try:
+            self.server.documents.get(doc_id)
+            record = self.server.agent.published_export(doc_id, run_id, filename)
+            if record is None:
+                raise FileNotFoundError()
+            path = verified_export_path(self.server.documents, doc_id, run_id, filename)
+            with path.open("rb") as stream:
+                digest = hashlib.sha256()
+                for block in iter(lambda: stream.read(BLOCK), b""):
+                    digest.update(block)
+                if digest.hexdigest() != record["sha256"]:
+                    self.fail(409, "文件与验收时的内容不一致")
+                    return
+                stream.seek(0)
+                self.send_response(200)
+                self.send_header("Content-Type", "model/gltf-binary")
+                self.send_header("Content-Length", str(record["byte_length"]))
+                self.send_header("Content-Disposition", "attachment; filename*=UTF-8''" + quote(filename, safe=""))
+                self.end_headers()
+                copyfileobj(stream, self.wfile, length=BLOCK)
+        except (FileNotFoundError, KeyError, ValueError):
+            self.fail(404, "本工程没有这份已通过验收的导出文件")
+
     def document_route(self):
         path = self.path.partition("?")[0]
-        if path in ("/api/tools", "/api/tools/call", "/api/calls") or re.fullmatch(r"/api/calls/[0-9]+/events", path):
+        tools = r"tools(?:/call|/working-copy/[0-9a-f]{32}/call)?"
+        calls = r"calls(?:/[0-9]+/(?:events|asset-page))?"
+        if re.fullmatch(fr"/api/({tools}|{calls})", path):
             return "default", path[len("/api/"):]
-        match = re.fullmatch(r"/api/documents/(default|[0-9a-f]{32})/(tools(?:/call)?|file|agent/replay|calls(?:/[0-9]+/events)?)", path)
+        match = re.fullmatch(fr"/api/documents/(default|[0-9a-f]{{32}})/({tools}|file|task-brief|agent/replay|{calls})", path)
         if match:
             doc_id, route = match.groups()
             try:
@@ -152,6 +195,23 @@ class ToolHandler(BaseHTTPRequestHandler):
         else:
             self.fail(404, "unknown endpoint")
         return None, None
+
+    def read_asset_page(self, doc_id, call_id):
+        if len(call_id) > 19 or not 0 < int(call_id) < 2**63 or urlsplit(self.path).query:
+            self.fail(400, "invalid asset page request")
+            return
+        calls = self.server.calls.page(doc_id, limit=1, order="asc", row_id=int(call_id))["calls"]
+        if calls:
+            try:
+                with self.server.documents.use(doc_id) as session:
+                    page = verified_component_page(calls[0], session)
+            except WorldError as exc:
+                self.fail(409, str(exc))
+                return
+            if page is not None:
+                self.reply(200, {"asset_geometry": page})
+                return
+        self.fail(404, "没有可按原资产核验的历史几何页")
 
     def read_events(self, doc_id, call_id):
         try:
@@ -223,13 +283,27 @@ class ToolHandler(BaseHTTPRequestHandler):
                                        correlation_id(self.headers.get("X-AnGrid-Trace-Id")),
                                        correlation_id(self.headers.get("X-AnGrid-Client-Id")))
 
+    def initialize_task_brief(self, doc_id, request):
+        if not isinstance(request, dict) or set(request) - {"task_statement", "task_constraints", "task_attachments", "solution_guidance"}:
+            raise ValueError("请提交题面、补充限制或附件")
+        state = self.server.agent.get_state(doc_id)
+        if state["status"] == "running":
+            raise ValueError("请等当前 AI 会话结束后再提交原题")
+        packet = prepare_task_inputs(request)
+        self.server.briefs.create(doc_id, *packet, prior_thread_id=state.get("thread_id"),
+                                  solution_guidance=solution_guidance(request))
+        self.server.briefs.start(doc_id)
+        return state, self.server.briefs.get(doc_id)
+
     def do_POST(self):
         self.call = None
         if not self.local_request():
             return
         importing = self.path == "/api/documents/import"
         creating = self.path == "/api/documents"
-        agent_match = re.fullmatch(r"/api/documents/(default|[0-9a-f]{32})/agent(?:/(cancel|settings))?", self.path)
+        route = None
+        copy_id = None
+        agent_match = re.fullmatch(r"/api/documents/(default|[0-9a-f]{32})/agent(?:/(cancel|settings|retry-verification))?", self.path)
         lease_match = re.fullmatch(r"/api/documents/(default|[0-9a-f]{32})/lease", self.path)
         leasing = lease_match is not None
         if leasing:
@@ -248,7 +322,10 @@ class ToolHandler(BaseHTTPRequestHandler):
                 return
         elif not (importing or creating):
             doc_id, route = self.document_route()
-            if route != "tools/call":
+            if route and route.startswith("tools/working-copy/"):
+                copy_id = route.split("/")[2]
+                route = "tools/call"
+            if route not in ("tools/call", "task-brief"):
                 if route:
                     self.fail(404, "unknown endpoint")
                 return
@@ -272,11 +349,35 @@ class ToolHandler(BaseHTTPRequestHandler):
             self.server.agent.provision(doc["id"])
             self.reply(201, {"document": doc})
             return
+        if (creating or route == "task-brief") and length > 4 * MAX_ATTACHMENT_BYTES // 3 + 1024 * 1024:
+            self.fail(413, "附件合计不能超过 32 MiB")
+            return
         try:
             request = json.loads(self.rfile.read(length).decode("utf-8"),
                                  parse_float=finite_float, parse_constant=finite_float)
         except (ValueError, RecursionError):
             self.fail(400, "invalid JSON request")
+            return
+        if route == "task-brief":
+            try:
+                with self.server.task_dispatch_lock:
+                    if request == {}:
+                        self.server.briefs.start(doc_id)
+                    elif isinstance(request, dict) and set(request) == {"expected_version"}:
+                        self.server.briefs.start(doc_id, revision=request)
+                    elif isinstance(request, dict) and set(request) == {"clarification", "expected_version"}:
+                        session = self.server.agent.get_state(doc_id)
+                        if session["status"] == "running":
+                            raise BriefConflict("解题或验收正在进行，完成后可重新理解")
+                        self.server.briefs.start(doc_id, revision=request, prior_thread_id=session.get("thread_id"))
+                    else:
+                        self.initialize_task_brief(doc_id, request)
+                    brief = self.server.briefs.get(doc_id)
+                self.reply(202, brief)
+            except BriefConflict as exc:
+                self.fail(409, str(exc))
+            except ValueError as exc:
+                self.fail(400, str(exc))
             return
         if leasing:
             if (not isinstance(request, dict) or set(request) != {"owner_id", "action"}
@@ -308,6 +409,22 @@ class ToolHandler(BaseHTTPRequestHandler):
                     if request != {}:
                         raise ValueError("cancel does not accept arguments")
                     self.reply(200, self.server.agent.cancel(doc_id))
+                elif action == "retry-verification":
+                    if not isinstance(request, dict) or set(request) - {"run_id", "retry_id"}:
+                        raise ValueError("验收重试参数无效")
+                    if "retry_id" in request and "run_id" not in request:
+                        raise ValueError("验收重试需要原运行编号")
+                    if any(not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{32}", value)
+                           for value in request.values()):
+                        raise ValueError("运行编号和重试编号须为 32 位小写十六进制")
+                    with self.server.task_dispatch_lock:
+                        brief = self.server.briefs.get(doc_id, for_solver=True)
+                        try:
+                            state = self.server.agent.retry_verification(doc_id, task_brief=brief,
+                                        expected_run_id=request.get("run_id"), retry_id=request.get("retry_id"))
+                        except ValueError as exc:
+                            raise BriefConflict(str(exc)) from exc
+                    self.reply(202, state)
                 elif action == "settings":
                     if not isinstance(request, dict) or set(request) != {"project_settings"} \
                             or not isinstance(request["project_settings"], dict):
@@ -315,10 +432,30 @@ class ToolHandler(BaseHTTPRequestHandler):
                     settings = self.server.agent.update_project_settings(doc_id, request["project_settings"])
                     self.reply(200, {"project_settings": settings})
                 else:
-                    if not isinstance(request, dict) or set(request) != {"message"}:
+                    if (not isinstance(request, dict) or "message" not in request
+                            or set(request) - {"message", "expected_version", "skip_review"}
+                            or type(request.get("skip_review", False)) is not bool):
                         raise ValueError("expected an AI message")
-                    state = self.server.agent.send(doc_id, request["message"])
+                    with self.server.task_dispatch_lock:
+                        brief = self.server.briefs.get(doc_id, for_solver=True)
+                        if "expected_version" in request:
+                            if type(request["expected_version"]) is not int or request["expected_version"] < 1:
+                                raise ValueError("拆题版本号无效")
+                            if request["expected_version"] != brief.get("brief_version"):
+                                raise BriefConflict("拆题清单版本已改变，请刷新后重试")
+                        if brief["status"] == "ready":
+                            options = {"skip_review": True} if request.get("skip_review") else {}
+                            state = self.server.agent.send(doc_id, request["message"], task_brief=brief, **options)
+                        elif request.get("skip_review"):
+                            raise BriefConflict("请先完成本工程的独立拆题")
+                        elif brief["status"] == "none":
+                            state, brief = self.initialize_task_brief(doc_id, {"task_statement": request["message"]})
+                            state["task_brief"] = brief
+                        else:
+                            raise BriefConflict("请等拆题完成；上次失败时可先重试拆题")
                     self.reply(202, state)
+            except BriefConflict as exc:
+                self.fail(409, str(exc))
             except ValueError as exc:
                 self.fail(400, str(exc))
             except Exception:
@@ -326,12 +463,19 @@ class ToolHandler(BaseHTTPRequestHandler):
                 self.fail(500, "无法处理 AI 会话请求")
             return
         if creating:
-            if not isinstance(request, dict) or set(request) != {"name"}:
+            if (not isinstance(request, dict) or "name" not in request
+                    or set(request) - {"name", "task_statement", "task_constraints", "task_attachments", "solution_guidance"}):
                 self.fail(400, "expected a document name")
                 return
             try:
-                doc = self.server.documents.create(request["name"])
-            except WorldError as exc:
+                name = valid_name(request["name"])
+                if set(request) == {"name"}:
+                    doc = self.server.documents.create(name)
+                else:
+                    packet = prepare_task_inputs(request)
+                    doc = self.server.documents.create(name, task=packet, solution_guidance=solution_guidance(request))
+                    self.server.briefs.start(doc["id"])
+            except (ValueError, WorldError) as exc:
                 self.fail(400, str(exc))
                 return
             self.server.agent.provision(doc["id"])
@@ -356,31 +500,25 @@ class ToolHandler(BaseHTTPRequestHandler):
             return
         try:
             owner_id = request.get("owner_id")
-            settings = self.server.agent.project_settings(doc_id)
             args = request["args"]
-            if request["tool"] == "import_model":
-                voxel_size = args.setdefault("voxel_size_m", settings["import_voxel_size_m"])
-                if (isinstance(voxel_size, bool) or not isinstance(voxel_size, (int, float))
-                        or not math.isfinite(voxel_size)
-                        or voxel_size < settings["minimum_cell_size_m"]):
-                    raise WorldError("模型导入格宽不能小于本工程设置的最小计算格宽")
-                refinement = args.get("local_refinement")
-                regions = refinement.get("regions", []) if isinstance(refinement, dict) else []
-                for items, key in ((regions, "target_cell_size_m"), (args.get("projection_grids"), "pitch_m")):
-                    for item in items if isinstance(items, list) else ():
-                        pitch = item.get(key) if isinstance(item, dict) else None
-                        if isinstance(pitch, (int, float)) and pitch < settings["minimum_cell_size_m"]:
-                            raise WorldError("局部导入格宽不能小于本工程设置的最小计算格宽")
-            elif request["tool"] == "geometry-measure-cell-opening-distance":
-                pitch = args.get("indexed_grid_pitch_m")
-                if isinstance(pitch, (int, float)) and pitch < settings["minimum_cell_size_m"]:
-                    raise WorldError("按需投影格宽不能小于本工程设置的最小计算格宽")
-            elif request["tool"] == "geometry-refine-region":
-                target_size = args.get("target_cell_size_m")
-                if (isinstance(target_size, (int, float)) and not isinstance(target_size, bool)
-                        and math.isfinite(target_size)
-                        and target_size < settings["minimum_cell_size_m"]):
-                    raise WorldError("目标细化格宽不能小于本工程设置的最小计算格宽")
+            if copy_id is not None:
+                client_id = correlation_id(self.headers.get("X-AnGrid-Client-Id"))
+                if (self.headers.get("Origin") is not None or self.headers.get("X-AnGrid-Client") != "mcp"
+                        or not client_id):
+                    self.fail(403, "invalid MCP working copy")
+                    return
+                traces = ()
+                if self.headers.get("X-AnGrid-Project-Turn") == "1":
+                    trace = correlation_id(self.headers.get("X-AnGrid-Trace-Id"))
+                    if trace:
+                        traces = (trace,)
+                        prior = self.server.agent.prior_attempt_trace(doc_id, trace)
+                        if prior:
+                            traces = (trace, prior)
+                if copy_id == doc_id or not self.server.calls.owns_working_copy(doc_id, copy_id, client_id, traces):
+                    self.fail(403, "working_copy_id must identify a branch_project copy made in this connection or solver run")
+                    return
+                doc_id = copy_id
             self.call = self.begin_call(doc_id, request)
             request.pop("activity_kind", None)
             request.pop("activity_group_id", None)
@@ -402,9 +540,21 @@ class ToolHandler(BaseHTTPRequestHandler):
                             doc_id, session, tool, args, call_id, request_key)
                 else:
                     workspace_handler = None
-                response = session.invoke(**request, workspace_handler=workspace_handler,
-                                          observe=self.call.stage if self.call else None,
-                                          progress=self.call.progress if self.call else None)
+                token = None
+                source = args.get("source_path")
+                if request["tool"] == "import_model" and isinstance(source, str) and source.startswith("attachment:"):
+                    try:
+                        path = self.server.briefs.model_path(doc_id, source.removeprefix("attachment:"))
+                    except ValueError as exc:
+                        raise WorldError(str(exc)) from exc
+                    token = project_model_attachment.set((source, path))
+                try:
+                    response = session.invoke(**request, workspace_handler=workspace_handler,
+                                              observe=self.call.stage if self.call else None,
+                                              progress=self.call.progress if self.call else None)
+                finally:
+                    if token is not None:
+                        project_model_attachment.reset(token)
             if (request["tool"] in {"create_project", "branch_project"}
                     and response.get("status") == "ok"):
                 created_id = response.get("result", {}).get("document", {}).get("id")
@@ -421,7 +571,7 @@ class ToolHandler(BaseHTTPRequestHandler):
             self.reply(500, {"status": "failed", "error_code": "internal_error",
                              "error": "The tool handler raised an unexpected error."})
             return
-        self.reply(200, response)
+        self.reply(400 if response.get("error_code") == "project_precision" else 200, response)
 
     def log_request(self, code="-", size="-"):
         if code != 200:
@@ -435,6 +585,8 @@ class SessionServer(ThreadingHTTPServer):
         super().server_close()
         if hasattr(self, "agent"):
             self.agent.close()
+        if hasattr(self, "briefs"):
+            self.briefs.close()
         if hasattr(self, "calls"):
             self.calls.close()
         if hasattr(self, "documents"):
@@ -452,7 +604,12 @@ def create_server(record=None, port=0, *, db_path=None):
         server.session = Session.from_record(seed, db_path=db_path)
         server.documents = Documents(server.session, db_path)
         server.calls = CallLog(server.documents.directory / "calls.sqlite3")
-        server.agent = AgentRuntime(server.documents.directory, server.server_port)
+        server.documents.evidence_lookup = server.calls.evidence_summaries
+        server.agent = AgentRuntime(server.documents.directory, server.server_port,
+                                    documents=server.documents, calls=server.calls)
+        # Keep selection of a brief and launch of the corresponding worker atomic with respect to revisions.
+        server.task_dispatch_lock = Lock()
+        server.briefs = TaskBriefs(server.documents, server.agent.config_path)
     except BaseException:
         server.server_close()
         raise

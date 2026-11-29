@@ -1,0 +1,1616 @@
+[
+  {
+    "id": 133,
+    "tool": "history_read",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": null,
+    "args": {
+      "limit": 0
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "attempt_count": 0,
+      "next_before_step": null,
+      "steps": []
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T14:00:24.921+00:00",
+    "finished_at": "2026-11-29T14:00:24.929+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:00:24.921+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:00:24.923+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:00:24.926+00:00",
+        "handler": "_read"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:00:24.929+00:00"
+      }
+    ],
+    "request": {},
+    "title": "history_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 136,
+    "tool": "state_read",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": "核对本副本原态三个实体位姿及资产。",
+    "args": {
+      "branch": "main",
+      "step": 3
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "selection": [
+        "Q02-room"
+      ],
+      "world": {
+        "format_version": 2,
+        "version": 3,
+        "parent_version": 2,
+        "unit": "m",
+        "up_axis": "Z",
+        "cell_size_m": 0.1,
+        "entities": {
+          "count": 3
+        }
+      },
+      "entry": {
+        "step": 3,
+        "parent_step": 2,
+        "source_message": "按文件场景原位放置 Q02-room.glb",
+        "tool": "instantiate_geometry_asset",
+        "version_before": 2,
+        "version_after": 3,
+        "status": "ok",
+        "call_id": "planning-placement-63c0c69cb124ecd910ec0fe9eb28d862d24b0d017e774269424be7aa2db02070-1",
+        "tool_version": 1,
+        "selection_before": [
+          "A-sphere"
+        ],
+        "selection_after": [
+          "Q02-room"
+        ],
+        "hit_ids": [
+          "Q02-room"
+        ],
+        "args": {
+          "asset_ref": "sha256:57e64be92acc47114e1e3d249c8057a5b90aeaf889d60ba11d3bd7c2b5d2cf35",
+          "entity_id": "Q02-room",
+          "base_version": 2,
+          "translation_m": [
+            4.399999618530273,
+            -2.0,
+            -0.11999999731779099
+          ]
+        },
+        "changes": {
+          "count": 1
+        }
+      },
+      "geometry_assets": {
+        "count": 3
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 172.0,
+    "started_at": "2026-11-29T14:00:36.736+00:00",
+    "finished_at": "2026-11-29T14:00:36.901+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:00:36.736+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:00:36.739+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:00:36.741+00:00",
+        "handler": "_read_state"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:00:36.901+00:00"
+      }
+    ],
+    "request": {},
+    "title": "state_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 137,
+    "tool": "geometry-locate-cell-anchor",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": "基准格 #32、44 的球心误差超过1 mm，本副本第3步复核方体支撑和球的原始极点。",
+    "args": {
+      "branch": "main",
+      "step": 3,
+      "axes": {
+        "x": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "y": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "z": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        }
+      },
+      "tolerance_m": 1e-09
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "indexed_triangle_surfaces",
+      "measurement_target": "world_support_plane_intersection",
+      "coordinate_space": "world",
+      "position_error_upper_m": 0.0,
+      "status": "within_tolerance",
+      "source_triangle_reads": 0,
+      "point_world_m": [
+        -8.299999952316284,
+        -4.470348358154297e-07,
+        1.0
+      ],
+      "projected_support_evidence": {},
+      "indexed_support_evidence": {
+        "x": {
+          "min": {
+            "visited_nodes": 114,
+            "unique_faces_tested": 318,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 6136,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 82,
+            "unique_faces_tested": 318,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 2040,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "y": {
+          "min": {
+            "visited_nodes": 114,
+            "unique_faces_tested": 320,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 4052,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 82,
+            "unique_faces_tested": 324,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 36,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "z": {
+          "min": {
+            "visited_nodes": 113,
+            "unique_faces_tested": 1664,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 53,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 82,
+            "unique_faces_tested": 1664,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 22,
+              "vertex_index": 1,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        }
+      },
+      "axis_intervals_m": {
+        "x": [
+          -8.299999952316284,
+          -8.299999952316284
+        ],
+        "y": [
+          -4.470348358154297e-07,
+          -4.470348358154297e-07
+        ],
+        "z": [
+          1.0,
+          1.0
+        ]
+      },
+      "pivot_evidence": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "max_nodes": 4096,
+        "tolerance_m": 1e-09,
+        "axes": {
+          "x": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410"
+            }
+          },
+          "y": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410"
+            }
+          },
+          "z": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410"
+            }
+          }
+        }
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 529,
+        "indexed_node_db_reads": 175,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "omitted_fields": 16
+      },
+      "omitted_fields": 1
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 359.0,
+    "started_at": "2026-11-29T14:00:37.007+00:00",
+    "finished_at": "2026-11-29T14:00:37.372+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:00:37.007+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:00:37.011+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:00:37.012+00:00",
+        "handler": "_locate_cell_anchor"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T14:00:37.016+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:00:37.372+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-locate-cell-anchor",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 138,
+    "tool": "geometry-locate-cell-anchor",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": "基准格 #32、44 的球心误差超过1 mm，本副本第3步复核方体支撑和球的原始极点。",
+    "args": {
+      "branch": "main",
+      "step": 3,
+      "axes": {
+        "x": {
+          "selection": {
+            "entity_id": "A-cube",
+            "part_id": "A002"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "y": {
+          "selection": {
+            "entity_id": "A-cube",
+            "part_id": "A002"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "z": {
+          "selection": {
+            "entity_id": "A-cube",
+            "part_id": "A002"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        }
+      },
+      "tolerance_m": 1e-09
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "indexed_triangle_surfaces",
+      "measurement_target": "world_support_plane_intersection",
+      "coordinate_space": "world",
+      "position_error_upper_m": 0.0,
+      "status": "within_tolerance",
+      "source_triangle_reads": 0,
+      "point_world_m": [
+        -5.25,
+        0.0,
+        1.25
+      ],
+      "projected_support_evidence": {},
+      "indexed_support_evidence": {
+        "x": {
+          "min": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 1,
+              "vertex_index": 1,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "y": {
+          "min": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 1,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "z": {
+          "min": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 1,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        }
+      },
+      "axis_intervals_m": {
+        "x": [
+          -5.25,
+          -5.25
+        ],
+        "y": [
+          0.0,
+          0.0
+        ],
+        "z": [
+          1.25,
+          1.25
+        ]
+      },
+      "pivot_evidence": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "max_nodes": 4096,
+        "tolerance_m": 1e-09,
+        "axes": {
+          "x": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-cube",
+              "part_id": "A002",
+              "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2"
+            }
+          },
+          "y": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-cube",
+              "part_id": "A002",
+              "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2"
+            }
+          },
+          "z": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-cube",
+              "part_id": "A002",
+              "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2"
+            }
+          }
+        }
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "omitted_fields": 16
+      },
+      "omitted_fields": 1
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T14:00:37.406+00:00",
+    "finished_at": "2026-11-29T14:00:37.418+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:00:37.406+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:00:37.408+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:00:37.409+00:00",
+        "handler": "_locate_cell_anchor"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T14:00:37.414+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:00:37.418+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-locate-cell-anchor",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 168,
+    "tool": "translate",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": "q02-position-0",
+    "source_message": "按两极中点球心往目标平移，仅移动 A-sphere。",
+    "args": {
+      "ids": [
+        "A-sphere"
+      ],
+      "unit": "m",
+      "delta": [
+        3.0500001907348633,
+        0,
+        0.25
+      ],
+      "base_version": 3
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "result": {
+      "step": {
+        "step": 4,
+        "parent_step": 3,
+        "source_message": "按两极中点球心往目标平移，仅移动 A-sphere。",
+        "tool": "translate",
+        "version_before": 3,
+        "version_after": 4,
+        "status": "ok",
+        "call_id": "q02-position-0",
+        "tool_version": 1,
+        "selection_before": [
+          "Q02-room"
+        ],
+        "selection_after": [
+          "Q02-room"
+        ],
+        "hit_ids": [
+          "A-sphere"
+        ],
+        "args": {
+          "unit": "m",
+          "base_version": 3,
+          "ids": [
+            "A-sphere"
+          ],
+          "delta": [
+            3.0500001907348633,
+            0,
+            0.25
+          ]
+        },
+        "changes": {
+          "count": 1
+        }
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T14:00:49.169+00:00",
+    "finished_at": "2026-11-29T14:00:49.207+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:00:49.169+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:00:49.185+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:00:49.190+00:00",
+        "handler": "_translate"
+      },
+      {
+        "name": "committed",
+        "at": "2026-11-29T14:00:49.201+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:00:49.207+00:00"
+      }
+    ],
+    "request": {
+      "branch": "main",
+      "expected_revision": 0
+    },
+    "title": "translate [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 4,
+        "world_version": 4
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "A-sphere",
+          "role": "subject"
+        }
+      ]
+    }
+  },
+  {
+    "id": 179,
+    "tool": "state_read",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": "回读平移后各实体实际位姿和资产。",
+    "args": {
+      "branch": "main",
+      "step": 4
+    },
+    "before": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "after": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "result": {
+      "branch": "main",
+      "step": 4,
+      "world_version": 4,
+      "selection": [
+        "Q02-room"
+      ],
+      "world": {
+        "format_version": 2,
+        "version": 4,
+        "parent_version": 3,
+        "unit": "m",
+        "up_axis": "Z",
+        "cell_size_m": 0.1,
+        "entities": {
+          "count": 3
+        }
+      },
+      "entry": {
+        "step": 4,
+        "parent_step": 3,
+        "source_message": "按两极中点球心往目标平移，仅移动 A-sphere。",
+        "tool": "translate",
+        "version_before": 3,
+        "version_after": 4,
+        "status": "ok",
+        "call_id": "q02-position-0",
+        "tool_version": 1,
+        "selection_before": [
+          "Q02-room"
+        ],
+        "selection_after": [
+          "Q02-room"
+        ],
+        "hit_ids": [
+          "A-sphere"
+        ],
+        "args": {
+          "unit": "m",
+          "base_version": 3,
+          "ids": [
+            "A-sphere"
+          ],
+          "delta": [
+            3.0500001907348633,
+            0,
+            0.25
+          ]
+        },
+        "changes": {
+          "count": 1
+        }
+      },
+      "geometry_assets": {
+        "count": 3
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 125.0,
+    "started_at": "2026-11-29T14:01:02.096+00:00",
+    "finished_at": "2026-11-29T14:01:02.218+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:01:02.096+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:01:02.100+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:01:02.102+00:00",
+        "handler": "_read_state"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:01:02.218+00:00"
+      }
+    ],
+    "request": {},
+    "title": "state_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 4,
+        "world_version": 4
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 181,
+    "tool": "geometry-locate-cell-anchor",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": "在第4步量取球对 +X 面的决定侧支撑区间，沿用原态已证的正方体面。",
+    "args": {
+      "branch": "main",
+      "step": 4,
+      "axes": {
+        "x": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "max",
+          "basis": "octree"
+        },
+        "y": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "octree"
+        },
+        "z": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "octree"
+        }
+      },
+      "max_nodes": 8192,
+      "tolerance_m": 0.001
+    },
+    "before": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "after": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "result": {
+      "branch": "main",
+      "step": 4,
+      "world_version": 4,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "world_support_plane_intersection",
+      "coordinate_space": "world",
+      "position_error_upper_m": 0.08660254037844448,
+      "status": "outside_tolerance",
+      "source_triangle_reads": 0,
+      "point_world_m": [
+        -4.249999809265137,
+        8.326672684688674e-17,
+        1.25
+      ],
+      "projected_support_evidence": {},
+      "axis_intervals_m": {
+        "x": [
+          -4.299999809265138,
+          -4.199999809265138
+        ],
+        "y": [
+          -0.04999999999999999,
+          0.050000000000000155
+        ],
+        "z": [
+          1.1999999999999997,
+          1.3000000000000003
+        ]
+      },
+      "pivot_evidence": {
+        "branch": "main",
+        "step": 4,
+        "world_version": 4,
+        "max_nodes": 8192,
+        "tolerance_m": 0.001,
+        "axes": {
+          "x": {
+            "side": "max",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+              "regions": {
+                "omitted_items": 1
+              }
+            }
+          },
+          "y": {
+            "side": "center",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+              "regions": {
+                "omitted_items": 1
+              }
+            }
+          },
+          "z": {
+            "side": "center",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+              "regions": {
+                "omitted_items": 1
+              }
+            }
+          }
+        }
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 3663,
+        "indexed_node_db_reads": 268,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 3395,
+        "boundary_block_page_reads": 100,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      },
+      "inputs": [
+        {
+          "geometry_version": 0,
+          "source_volume_status": "solid_for_closed_meshes",
+          "source_material_bounds_certified": true,
+          "root_size_m": 3.2,
+          "finest_cell_size_m": 0.1,
+          "rotation_axes": [
+            1,
+            2,
+            3
+          ],
+          "translation_m": [
+            -6.249999046325684,
+            -0.9999992251396179,
+            0.25
+          ],
+          "root_origin_m": [
+            -0.050000762939454546,
+            -0.050000774860382124,
+            -0.05
+          ],
+          "remaining_regions": [],
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001",
+            "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+            "regions": [
+              {
+                "omitted_items": 2
+              }
+            ]
+          },
+          "traversal": {
+            "node_reads": 3663,
+            "visited_nodes": 5257,
+            "complete": true,
+            "stop_reason": "selection_covered"
+          }
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 63.0,
+    "started_at": "2026-11-29T14:01:02.498+00:00",
+    "finished_at": "2026-11-29T14:01:02.560+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:01:02.498+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:01:02.500+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:01:02.504+00:00",
+        "handler": "_locate_cell_anchor"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T14:01:02.509+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:01:02.560+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-locate-cell-anchor",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 4,
+        "world_version": 4
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 193,
+    "tool": "geometry-locate-cell-anchor",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": "终态格 #181 的支撑区间宽0.1 m。补测决定间隙的表面极值和两极位置，精确计入穿越平面两侧体积。",
+    "args": {
+      "branch": "main",
+      "step": 4,
+      "axes": {
+        "x": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "y": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "z": {
+          "selection": {
+            "entity_id": "A-sphere",
+            "part_id": "A001"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        }
+      },
+      "tolerance_m": 1e-10
+    },
+    "before": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "after": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "result": {
+      "branch": "main",
+      "step": 4,
+      "world_version": 4,
+      "geometry_basis": "indexed_triangle_surfaces",
+      "measurement_target": "world_support_plane_intersection",
+      "coordinate_space": "world",
+      "position_error_upper_m": 0.0,
+      "status": "within_tolerance",
+      "source_triangle_reads": 0,
+      "point_world_m": [
+        -5.249999761581421,
+        -4.470348358154297e-07,
+        1.25
+      ],
+      "projected_support_evidence": {},
+      "indexed_support_evidence": {
+        "x": {
+          "min": {
+            "visited_nodes": 114,
+            "unique_faces_tested": 318,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 6136,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 82,
+            "unique_faces_tested": 318,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 2040,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "y": {
+          "min": {
+            "visited_nodes": 114,
+            "unique_faces_tested": 320,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 4052,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 82,
+            "unique_faces_tested": 324,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 36,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "z": {
+          "min": {
+            "visited_nodes": 113,
+            "unique_faces_tested": 1664,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 53,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 82,
+            "unique_faces_tested": 1664,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 22,
+              "vertex_index": 1,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        }
+      },
+      "axis_intervals_m": {
+        "x": [
+          -5.249999761581421,
+          -5.249999761581421
+        ],
+        "y": [
+          -4.470348358154297e-07,
+          -4.470348358154297e-07
+        ],
+        "z": [
+          1.25,
+          1.25
+        ]
+      },
+      "pivot_evidence": {
+        "branch": "main",
+        "step": 4,
+        "world_version": 4,
+        "max_nodes": 4096,
+        "tolerance_m": 1e-10,
+        "axes": {
+          "x": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410"
+            }
+          },
+          "y": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410"
+            }
+          },
+          "z": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410"
+            }
+          }
+        }
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 529,
+        "indexed_node_db_reads": 175,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "omitted_fields": 16
+      },
+      "omitted_fields": 1
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 359.0,
+    "started_at": "2026-11-29T14:01:15.092+00:00",
+    "finished_at": "2026-11-29T14:01:15.449+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:01:15.092+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:01:15.096+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:01:15.098+00:00",
+        "handler": "_locate_cell_anchor"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T14:01:15.101+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:01:15.449+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-locate-cell-anchor",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 4,
+        "world_version": 4
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 212,
+    "tool": "project-save-finding",
+    "source": "mcp",
+    "trace_id": "e62bb72ae6af44909fed5ae0892c016e",
+    "client_id": "8e760cb682114102b5bd64dca83908bf",
+    "call_id": null,
+    "source_message": null,
+    "args": {
+      "id": "q02-sphere-result",
+      "title": "A001 球位 d=0 m",
+      "summary": "分别在本副本 main 第3步测量 A001/A002 原态，第4步测球两极中点与六向极值，+X 面在 x=-4 m。",
+      "details": {
+        "copy": "f89f63d9564f5a669faa3ffcced16fea",
+        "center_from_z_poles_m": [
+          -5.25,
+          0,
+          1.25
+        ],
+        "delta_from_cube_center_m": 0,
+        "line_distance_m": 0,
+        "cube_inward_clearances_m": [
+          0.2500009536743164,
+          0.2500004768371582,
+          0.2500007748603821,
+          0.2500016689300537,
+          0.25,
+          0.25
+        ],
+        "clearance_m": 0.25,
+        "classification": "strict_inside"
+      },
+      "evidence_call_ids": [
+        "136",
+        "137",
+        "138",
+        "168",
+        "179",
+        "181",
+        {
+          "omitted_items": 1
+        }
+      ]
+    },
+    "before": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 1,
+      "world_version": 4
+    },
+    "after": {
+      "branch": "main",
+      "head": 4,
+      "tip": 4,
+      "revision": 2,
+      "world_version": 4
+    },
+    "result": {
+      "id": "q02-sphere-result",
+      "title": "A001 球位 d=0 m",
+      "summary": "分别在本副本 main 第3步测量 A001/A002 原态，第4步测球两极中点与六向极值，+X 面在 x=-4 m。",
+      "branch": "main",
+      "step": 4,
+      "world_version": 4,
+      "details": {
+        "copy": "f89f63d9564f5a669faa3ffcced16fea",
+        "delta_from_cube_center_m": 0,
+        "line_distance_m": 0,
+        "clearance_m": 0.25,
+        "classification": "strict_inside",
+        "center_from_z_poles_m": [
+          -5.25,
+          0,
+          1.25
+        ],
+        "cube_inward_clearances_m": [
+          0.2500009536743164,
+          0.2500004768371582,
+          0.2500007748603821,
+          0.2500016689300537,
+          0.25,
+          0.25
+        ]
+      },
+      "evidence_call_ids": [
+        "136",
+        "137",
+        "138",
+        "168",
+        "179",
+        "181",
+        {
+          "omitted_items": 1
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T14:02:35.095+00:00",
+    "finished_at": "2026-11-29T14:02:35.115+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:02:35.095+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:02:35.097+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:02:35.100+00:00",
+        "handler": "_save_finding"
+      },
+      {
+        "name": "committed",
+        "at": "2026-11-29T14:02:35.113+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:02:35.115+00:00"
+      }
+    ],
+    "request": {
+      "branch": "main",
+      "expected_revision": 1
+    },
+    "title": "project-save-finding [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 4,
+        "world_version": 4
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  }
+]

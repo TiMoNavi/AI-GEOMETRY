@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><title>从一颗方块读懂空间</title><link rel="stylesheet" href="assets/style.css"><script src="assets/gsap.min.js"></script></head>
+<body><main id="opening-film" data-composition-id="opening-film" data-start="0" data-duration="37" data-width="1920" data-height="1080" data-fps="30">
+  <canvas id="minecraft" data-layout-allow-overflow aria-label="在网页中搭建并细分的方块小屋"></canvas>
+  <canvas id="diagram" data-layout-allow-overflow aria-label="建筑制图桌的几何拆解"></canvas>
+  <section id="cad-id"><div class="key"><i></i>建筑制图桌</div><h1 id="cad-stage-title">拆开制图桌</h1>
+    <p id="cad-stage-detail"></p>
+  </section>
+  <svg id="hole-annotation" viewBox="0 0 1920 1080" aria-label="制图桌几何标注"><path id="hole-path" fill="none" stroke="#ffcb96" stroke-width="2.5"/><circle id="cad-mark" r="6" fill="#ffe2a6"/><rect id="cad-tag-bg" rx="3" fill="#15232a"/><text id="hole-text" font-size="31" fill="#ffdeb3"></text></svg>
+  <section id="relay">
+    <h1>模型拿到了什么？</h1>
+    <div class="evidence"><div class="cad-capture"><div class="key"><i></i>二维截图</div><img id="cad-window" src="assets/table/solidworks-window.png" alt="SolidWorks 中打开建筑制图桌的实机截图"></div>
+    <div class="query"><div class="key"><i></i>脚本转译 · SolidWorks MCP</div><h2 id="tool-name"></h2><div class="field-label">工具参数 · 节选</div><pre id="tool-input"></pre><div class="field-label">返回给模型的字段 · 节选</div><pre id="tool-output"></pre><p id="call-status"></p></div></div>
+  </section>
+  <div id="cube-stage"><div id="cube"><i class="front"></i><i class="back"></i><i class="left"></i><i class="right"></i><i class="top"></i><i class="bottom"></i></div></div>
+  <canvas id="matrix" data-layout-allow-overflow aria-label="从同一机位进入半透明的空间采样方块"></canvas>
+  <svg id="seat-ruler" viewBox="0 0 1920 1080" aria-label="椅腿触地点至座面上沿的垂直距离"><path id="ruler-path" fill="none" stroke="#ffe1a8" stroke-width="3"/><g fill="#ffe1a8"><circle id="foot-mark" r="5"/><circle id="seat-mark" r="5"/></g></svg>
+  <svg id="axes" viewBox="0 0 180 150" aria-label="空间坐标轴"><g fill="none" stroke="#a0c1c4" stroke-width="2"><path d="M57 97L137 84 M57 97L59 29 M57 97L26 127"/><path d="M99 88l2 6 M57 64l6 0 M42 108l5 4"/></g><g fill="#d3dedb" font-size="29"><text x="144" y="87">x</text><text x="52" y="24">y</text><text x="9" y="143">z</text></g></svg>
+  <div id="middle-copy"><div class="key"><i></i><span id="middle-key">方块构建</span></div><h1 id="middle-title">《我的世界》</h1></div>
+  <div id="readout"><div class="key"><i></i><span>空间检索</span></div><div class="search-title" id="search-title">递归读取</div>
+    <div class="data"><span>层级</span><b id="level">L0</b></div><div class="data"><span>采样格边长</span><b id="side"></b></div><div class="data"><span>索引 (x, y, z)</span><b id="cell"></b></div>
+    <div id="seat-readout"><span>椅腿触地点 → 座面上沿</span><strong id="seat-height"></strong><span id="seat-grid-count"></span><small id="seat-grid-step"></small></div>
+  </div>
+  <div id="subtitle"><span id="subtitle-copy"></span></div>
+  <audio id="narration" aria-label="普通话旁白 · 电台男主播" class="clip" data-start="0" data-duration="37" data-track-index="2" src="assets/narration.wav"></audio>
+</main>
+<script src="assets/bundle.js"></script><script>
+const timeline = gsap.timeline({paused:true});
+const clock = {get seconds(){return 0;},set seconds(t){window.drawFrame(t);}};
+const duration=Number(document.getElementById('opening-film').dataset.duration);
+timeline.fromTo(clock,{seconds:0},{seconds:duration,duration,ease:'none'},0);
+window.__timelines=window.__timelines||{};
+window.__timelines['opening-film']=timeline;
+</script>
+</body></html>

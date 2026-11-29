@@ -1,4 +1,5 @@
 import { decodeMorton, type Vec3 } from "../../model/replay.ts";
+import { eventMeasurements } from "./operationEventText.ts";
 import { lowerBoundGuide } from "./clearanceReview.ts";
 import type { VisualizationReceipt, VisualizationTarget } from "../../model/visualization";
 
@@ -64,21 +65,12 @@ export function operationEventVisualization(receipt: VisualizationReceipt, callI
     (pair): pair is [Vec3, Vec3] => Array.isArray(pair) && pair.length === 2 && pair.every(point)) : [];
   const distanceKnown = event.distance_unit === "m";
   const guide = distanceKnown ? lowerBoundGuide(targets, event.lower_bound_m) : undefined;
-  const measurements = [
-    distanceKnown && typeof event.lower_bound_m === "number" &&
-      `当前格对外包距离下界 ${Number(event.lower_bound_m.toPrecision(5))} m`,
-    distanceKnown && typeof event.upper_witness_m === "number" &&
-      `当前材料点见证上界 ${Number(event.upper_witness_m.toPrecision(5))} m`,
-    typeof event.pair_tests === "number" && `累计已检查 ${event.pair_tests.toLocaleString("zh-CN")} 对`,
-    typeof event.pending_pairs === "number" && `待处理 ${event.pending_pairs.toLocaleString("zh-CN")} 对`,
-  ].filter((value): value is string => !!value);
   const action = typeof event.action === "string" ? event.action : "visit";
   const reason = typeof event.reason === "string" ? event.reason : undefined;
   return {schema_version: receipt.schema_version, kind: receipt.kind, snapshot: receipt.snapshot,
     outcome: "running", targets, evidence: points.length || segments.length || guide ?
       {points, segments, guide_segments: guide ? [guide] : []} : undefined,
-    result_summary: measurements.join(" · ") || undefined,
-    evidence_summary: [action, reason].filter(Boolean).join(" · "),
+    result_summary: eventMeasurements(event) || undefined,
     traversal_event: {call_id: callId, index, action, reason}};
 }
 

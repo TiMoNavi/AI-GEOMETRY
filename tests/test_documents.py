@@ -46,6 +46,35 @@ def call(server, doc_id, tool, args=None, **opts):
 
 
 class DocumentTests(unittest.TestCase):
+    def test_finding_evidence_is_portable_and_keeps_its_original_journal(self):
+        with TemporaryDirectory() as tmp, serve(Path(tmp) / "first.db") as source:
+            version = call(source, "default", "history_read", {"limit": 1})["state"]
+            _, journal = request(source, "GET", "/api/documents/default/calls?limit=1")
+            ref = str(journal["calls"][0]["id"])
+            saved = call(source, "default", "project-save-finding",
+                         {"id": "fit", "title": "Fit", "summary": "Measured", "evidence_call_ids": [ref, "9999"]},
+                         expected_revision=version["revision"])
+            self.assertNotIn("evidence_source", saved["result"])
+            state = saved["state"]
+            fork = call(source, "default", "branch_project", {"name": "Fork"}, call_id="fork-fit",
+                        session_id=state["session_id"], expected_revision=state["revision"])["result"]["document"]["id"]
+            finding = call(source, fork, "project-list-findings")["result"]["findings"][0]
+            origin = finding["evidence_source"]
+            self.assertEqual(origin["document_id"], "default")
+            self.assertEqual(set(origin["calls"]), {ref})
+            self.assertEqual(origin["calls"][ref]["tool"], "history_read")
+            self.assertEqual(origin["calls"][ref]["status"], "ok")
+            for doc_id in ("default", fork):
+                status, data = request(source, "GET", f"/api/documents/{doc_id}/file")
+                self.assertEqual(status, 200)
+                with serve(Path(tmp) / ("other-" + doc_id + ".db")) as other:
+                    call(other, "default", "state_read")
+                    status, imported = request(other, "POST", "/api/documents/import", data)
+                    self.assertEqual(status, 201, imported)
+                    copy_id = imported["document"]["id"]
+                    copied = call(other, copy_id, "project-list-findings")["result"]["findings"][0]
+                    self.assertEqual(copied, finding)
+
     def test_replay_notes_route_pages_only_selected_trace_notes(self):
         with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
             store = server.agent._store("default")
@@ -88,6 +117,48 @@ class DocumentTests(unittest.TestCase):
             self.assertEqual(status, 200)
             self.assertEqual(defaulted["status"], "failed")
             self.assertNotIn("最小计算格宽", defaulted.get("error", ""))
+
+    def test_import_retries_keep_original_precision_after_settings_change(self):
+        args = {"source_path": "GLTF/AI_Geometry_Input.glb", "part_ids": ["A002"]}
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            doc = request(server, "POST", "/api/documents", {"name": "Retry"})[1]["document"]["id"]
+            path = f"/api/documents/{doc}"
+            imports = []
+            revision = 0
+            for call_id, supplied in (("implicit", args), ("explicit", {**args, "voxel_size_m": 0.1})):
+                command = {"tool": "import_model", "args": supplied, "call_id": call_id,
+                           "expected_revision": revision}
+                status, receipt = request(server, "POST", path + "/tools/call", command)
+                self.assertEqual((status, receipt["status"]), (200, "ok"), receipt)
+                revision = receipt["state"]["revision"]
+                imports.append((command, receipt))
+            settings = {"import_voxel_size_m": 0.4, "minimum_cell_size_m": 0.2}
+            self.assertEqual(request(server, "POST", path + "/agent/settings", {"project_settings": settings})[0], 200)
+            for command, receipt in imports:
+                self.assertEqual(request(server, "POST", path + "/tools/call", command), (200, receipt))
+            changed = {**imports[1][0], "args": args}
+            self.assertEqual(request(server, "POST", path + "/tools/call", changed)[1]["error_code"], "call_id_conflict")
+            self.assertEqual(call(server, doc, "import_model", args, call_id="new", expected_revision=revision)
+                             ["result"]["voxel_size_m"], 0.4)
+
+            # A pre-upgrade HTTP receipt persisted only the effective voxel pitch.
+            with server.documents.use(doc) as session, session.locked_store() as store:
+                old_key = json.loads(store.get_receipt("implicit")[0])[:7]
+                old_key[4]["voxel_size_m"] = 0.1
+                store.db.execute("UPDATE receipts SET request=? WHERE id='implicit'",
+                                 (json.dumps(old_key, separators=(",", ":"), sort_keys=True),))
+            self.assertEqual(request(server, "POST", path + "/tools/call", imports[0][0]), (200, imports[0][1]))
+
+            state = call(server, doc, "history_read")["state"]
+            refine = {"tool": "geometry-refine-region", "args": {"target_cell_size_m": 0.25},
+                      "call_id": "refine-attempt", "expected_revision": state["revision"]}
+            first_attempt = request(server, "POST", path + "/tools/call", refine)
+            self.assertEqual((first_attempt[0], first_attempt[1]["status"]), (200, "failed"))
+            stricter = {"import_voxel_size_m": 0.5, "minimum_cell_size_m": 0.3}
+            self.assertEqual(request(server, "POST", path + "/agent/settings", {"project_settings": stricter})[0], 200)
+            self.assertEqual(request(server, "POST", path + "/tools/call", refine), first_attempt)
+            fresh = {**refine, "call_id": "fresh-attempt"}
+            self.assertEqual(request(server, "POST", path + "/tools/call", fresh)[0], 400)
 
     def test_catalog_reports_persistent_file_locations(self):
         with TemporaryDirectory(dir=".") as directory:

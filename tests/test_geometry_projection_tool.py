@@ -41,6 +41,17 @@ class GeometryProjectionToolTests(unittest.TestCase):
     def measure(self, **args):
         return self.session.invoke("geometry-measure-projection-distance", args)
 
+    def test_indexed_projection_uses_persisted_faces_for_area(self):
+        import_mesh(self.session, trimesh.creation.box(extents=[2, 2, 2]))
+        args = {"entity_id": "measured", "surface_policy": "indexed_only"}
+        response = self.session.invoke("geometry-measure-projection", args)
+        self.assertEqual(response["status"], "ok", response.get("error"))
+        result = response["result"]
+        self.assertAlmostEqual(result["projected_area_m2"], 4)
+        self.assertEqual(result["geometry_basis"], "indexed_surface_triangles")
+        self.assertEqual(result["geometry_reads"]["source_blob_reads"], 0)
+        self.assertGreater(result["geometry_reads"]["indexed_surface_face_reads"], 0)
+
     def test_boundary_removes_shared_diagonals_and_respects_budget_and_equality(self):
         _, asset = import_mesh(self.session, trimesh.creation.box(extents=[4, 1, 4]),
                                voxel_size_m=1)

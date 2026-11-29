@@ -1,0 +1,158 @@
+{
+  "method": "Read-only historical receipts versus fresh in-memory public Session replays with the voxel MCP default injected. Original boxes were read from the matching Codex tool arguments. Instrumented calls confirm the base voxelizer and refinement kernel are not entered.",
+  "historical_call_log": ".angrid/competition-batch-20261129/workbench.sqlite3.documents/calls.sqlite3",
+  "cases": [
+    {
+      "problem": "02",
+      "original_document": "39248c6c45a44fda93bd079fdfdd3ca7",
+      "original_call": 537,
+      "historical_completed_status": "ok",
+      "historical_duration_ms": 1159687.0,
+      "historical_refinement": {
+        "part_id": "A001",
+        "target_cell_size_m": 0.01,
+        "max_boundary_cell_size_m": 0.025,
+        "splits": 32768,
+        "child_tests_charged": 262144,
+        "triangle_tests_evaluated": 633046,
+        "stop_reason": "child_test_budget",
+        "met_surface_resolution": false,
+        "unresolved_leaves": 99810,
+        "unknown_leaves": 0
+      },
+      "replay_args": {
+        "source_path": "competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb",
+        "part_ids": [
+          "A001"
+        ],
+        "voxel_size_m": 0.1,
+        "local_refinement": {
+          "regions": [
+            {
+              "part_id": "A001",
+              "region_m": [
+                [
+                  -0.05,
+                  -0.05,
+                  -0.05
+                ],
+                [
+                  2.05,
+                  2.05,
+                  2.05
+                ]
+              ],
+              "target_cell_size_m": 0.01
+            }
+          ],
+          "max_child_tests": 262144,
+          "max_triangle_tests": 2000000,
+          "scan_scope": "local"
+        }
+      },
+      "replay_status": "failed",
+      "replay_error": "local_refinement covers almost the entire part A001 at target_cell_size_m=0.01. Use a feature-sized region_m. For a whole-part resolution requirement set local_refinement.scan_scope=whole_part_refinement.",
+      "replay_session_duration_ms": 32.3,
+      "geometry_reads": {
+        "source_blob_reads": 1,
+        "source_blob_bytes": 404304,
+        "source_scene_decodes": 1,
+        "source_scene_faces_decoded": 18402,
+        "source_part_mesh_loads": 1,
+        "source_mesh_faces_loaded": 16128,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "source_fallbacks": [],
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "kernel_work": {},
+        "requested_source_policy": null
+      },
+      "base_voxelize_mesh_calls": 0,
+      "refine_region_calls": 0,
+      "assets_published": 0
+    },
+    {
+      "problem": "07",
+      "original_document": "fb1810a27822419abf3a15ea5422ae98",
+      "original_call": 370,
+      "historical_completed_status": "ok",
+      "historical_duration_ms": 1165110.0,
+      "historical_refinement": {
+        "part_id": "A001",
+        "target_cell_size_m": 0.01,
+        "max_boundary_cell_size_m": 0.02,
+        "splits": 32768,
+        "child_tests_charged": 262144,
+        "triangle_tests_evaluated": 583418,
+        "stop_reason": "child_test_budget",
+        "met_surface_resolution": false,
+        "unresolved_leaves": 27236,
+        "unknown_leaves": 0
+      },
+      "replay_args": {
+        "source_path": "competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb",
+        "part_ids": [
+          "A001"
+        ],
+        "voxel_size_m": 0.04,
+        "local_refinement": {
+          "regions": [
+            {
+              "part_id": "A001",
+              "region_m": [
+                [
+                  0,
+                  0,
+                  0
+                ],
+                [
+                  2,
+                  2,
+                  2
+                ]
+              ],
+              "target_cell_size_m": 0.01
+            }
+          ],
+          "max_child_tests": 262144,
+          "max_triangle_tests": 2000000,
+          "scan_scope": "local"
+        }
+      },
+      "replay_status": "failed",
+      "replay_error": "local_refinement covers almost the entire part A001 at target_cell_size_m=0.01. Use a feature-sized region_m. For a whole-part resolution requirement set local_refinement.scan_scope=whole_part_refinement.",
+      "replay_session_duration_ms": 35.95,
+      "geometry_reads": {
+        "source_blob_reads": 1,
+        "source_blob_bytes": 404304,
+        "source_scene_decodes": 1,
+        "source_scene_faces_decoded": 18402,
+        "source_part_mesh_loads": 1,
+        "source_mesh_faces_loaded": 16128,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "source_fallbacks": [],
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "kernel_work": {},
+        "requested_source_policy": null
+      },
+      "base_voxelize_mesh_calls": 0,
+      "refine_region_calls": 0,
+      "assets_published": 0
+    }
+  ]
+}

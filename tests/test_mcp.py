@@ -27,7 +27,7 @@ EXAMPLES = ROOT / "examples" / "m1"
 
 
 @asynccontextmanager
-async def mcp_client(url, document=None, env=None, *, profile=None):
+async def mcp_client(url, document=None, env=None, *, profile=None, task_brief=False):
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
 
@@ -36,6 +36,8 @@ async def mcp_client(url, document=None, env=None, *, profile=None):
         args.extend(["--document", document])
     if profile is not None:
         args.extend(["--tool-profile", profile])
+    if task_brief:
+        args.append("--task-brief")
     params = StdioServerParameters(command=sys.executable, args=args, cwd=ROOT, env=env)
     async with stdio_client(params) as streams, ClientSession(*streams) as client:
         await client.initialize()
@@ -170,6 +172,7 @@ class MCPAcceptance(unittest.TestCase):
             "geometry-measure-cell-footprint-distance", "geometry-check-cell-passage", "geometry-track-cell-layers",
             "geometry-compare-cell-material", "geometry-fit-cell-datum", "geometry-measure-cell-datum-angle",
             "motion-check-cell-rotation", "motion-check-cell-translation", "geometry-match-cell-features",
+            "geometry-preview-split-components", "geometry-split-components",
         )
         url = self.start_server()
         legacy = "query_entity_relation"
@@ -183,18 +186,24 @@ class MCPAcceptance(unittest.TestCase):
                         self.assertFalse(search.isError, search.content)
                         self.assertEqual([r["name"] for r in search.structuredContent["tools"]], [name])
                         self.assertEqual((await describe_operation(client, name)).name, name)
-                for diagnostics in (False, True):
-                    options = {"include_diagnostics": diagnostics}
-                    search = await client.call_tool("search_tools", {"query": legacy, **options})
-                    self.assertFalse(search.isError, search.content)
-                    self.assertEqual(search.structuredContent["tools"], [])
-                    descriptor = await client.call_tool("describe_tool", {"name": legacy, **options})
-                    self.assertTrue(descriptor.isError)
-                    rejected = await call_operation(client, legacy, arguments, include_diagnostics=diagnostics)
-                    self.assertTrue(rejected.isError)
+                for hidden in (legacy, "geometry-refine-region", "geometry-detach-surface-region",
+                               "analyze_geometry_components", "geometry-inspect-surface-region"):
+                    for diagnostics in (False, True):
+                        options = {"include_diagnostics": diagnostics}
+                        search = await client.call_tool("search_tools", {"query": hidden, **options})
+                        self.assertFalse(search.isError, search.content)
+                        self.assertEqual(search.structuredContent["tools"], [])
+                        descriptor = await client.call_tool("describe_tool", {"name": hidden, **options})
+                        self.assertTrue(descriptor.isError)
+                        rejected = await call_operation(client, hidden, arguments, include_diagnostics=diagnostics)
+                        self.assertTrue(rejected.isError)
+                        self.assertIn("unavailable in the voxel tool profile", rejected.content[0].text)
                 with urlopen(f"{url}/api/calls?order=asc", timeout=5) as response:
                     self.assertEqual(json.load(response)["calls"], [])
             async with mcp_client(url, profile="full") as full:
+                for diagnostic_write in ("geometry-refine-region", "geometry-detach-surface-region"):
+                    descriptor = await describe_operation(full, diagnostic_write, include_diagnostics=True)
+                    self.assertFalse(descriptor.annotations.readOnlyHint)
                 descriptor = await describe_operation(full, legacy)
                 self.assertEqual(descriptor.name, legacy)
                 actual = await call_operation(full, legacy, arguments)
@@ -395,6 +404,83 @@ class MCPAcceptance(unittest.TestCase):
 
         asyncio.run(exercise())
 
+    def test_bound_stdio_edits_and_verifies_only_its_own_working_copies(self):
+        from angrid.agent.project_evidence import collect_project_evidence
+        from tests.test_documents import serve
+
+        async def exercise(server, project):
+            url = f"http://127.0.0.1:{server.server_port}"
+            first, repair = "copy-first", "copy-repair"
+            env = {"ANGRID_TRACE_ID": first}
+
+            async def scoped(client, tool, child, **args):
+                return await client.call_tool("call_tool", {"name": tool, "working_copy_id": child, "arguments": args})
+
+            async with mcp_client(url, project, env=env, profile="voxel", task_brief=True) as client:
+                matches = await client.call_tool("search_tools", {"query": "branch_project"})
+                self.assertIn("working_copy_id", matches.structuredContent["tools"][0]["description"])
+                original = (await call_operation(client, "history_read", {"limit": 0})).structuredContent["state"]
+                fork_args = {"name": "Experiment", "call_id": "fork", "session_id": original["session_id"],
+                             "expected_revision": original["revision"]}
+                fork, retry = await asyncio.gather(*(call_operation(client, "branch_project", fork_args) for _ in range(2)))
+                self.assertFalse(fork.isError, fork.content)
+                result = fork.structuredContent["result"]
+                self.assertEqual(retry.structuredContent["result"], result)
+                child = result["document"]["id"]
+                cursor = await client.call_tool("call_tool", result["next_call"])
+                self.assertFalse(cursor.isError, cursor.content)
+                self.assertEqual(cursor.structuredContent["working_copy_id"], child)
+                state = cursor.structuredContent["state"]
+                self.assertNotEqual(state["session_id"], original["session_id"])
+                wrong = await scoped(client, "geometry-create-plate", child, session_id=original["session_id"],
+                                     expected_revision=state["revision"])
+                self.assertEqual(wrong.structuredContent["error_code"], "session_conflict")
+                plate = await scoped(client, "geometry-create-plate", child, session_id=state["session_id"],
+                                     expected_revision=state["revision"])
+                self.assertFalse(plate.isError, plate.content)
+                state = plate.structuredContent["state"]
+                edit = {"asset_ref": plate.structuredContent["result"]["asset_ref"], "entity_id": "copy-plate",
+                        "translation_m": [0, 0, 0], "base_version": state["world_version"],
+                        "expected_revision": state["revision"], "session_id": state["session_id"], "call_id": "place"}
+                placed, replay = await asyncio.gather(*(scoped(client, "instantiate_geometry_asset", child, **edit)
+                                                        for _ in range(2)))
+                self.assertFalse(placed.isError, placed.content)
+                state = placed.structuredContent["state"]
+                self.assertEqual(replay.structuredContent["state"], state)
+                root_state, child_state = await asyncio.gather(call_operation(client, "state_read", {}),
+                                                               scoped(client, "state_read", child))
+                self.assertEqual(root_state.structuredContent["state"], original)
+                self.assertEqual(child_state.structuredContent["working_copy_id"], child)
+                self.assertEqual(child_state.structuredContent["result"]["world"]["entities"][0]["id"], "copy-plate")
+                nested = await scoped(client, "branch_project", child, name="Nested", call_id="fork",
+                                      session_id=state["session_id"], expected_revision=state["revision"])
+                self.assertFalse(nested.isError, nested.content)
+                read_nested = await client.call_tool("call_tool", nested.structuredContent["result"]["next_call"])
+                self.assertFalse(read_nested.isError, read_nested.content)
+
+            async with mcp_client(url, project, profile="voxel") as unrelated:
+                denied = await scoped(unrelated, "state_read", child, trace_id=first)
+                self.assertTrue(denied.isError, denied.content)
+            with self.subTest("fresh adapter for same solver attempt"):
+                async with mcp_client(url, project, env=env, profile="voxel") as resumed:
+                    self.assertFalse((await scoped(resumed, "state_read", child)).isError)
+
+            server.agent._store(project).save_verification(project, {"run_id": first, "active_trace_id": repair,
+                                                                       "status": "revising", "rounds": []})
+            async with mcp_client(url, project, env={"ANGRID_TRACE_ID": repair}, profile="voxel") as revision:
+                checked = await scoped(revision, "geometry-locate-bounds", child, entity_id="copy-plate", part_id="plate")
+                self.assertFalse(checked.isError, checked.content)
+                denied = await scoped(revision, "state_read", server.documents.create("Unrelated")["id"])
+                self.assertTrue(denied.isError, denied.content)
+            evidence = collect_project_evidence(server.documents, server.calls, project, [first, repair])
+            self.assertEqual(set(evidence["project_heads"]), {project, child, nested.structuredContent["result"]["document"]["id"]})
+            self.assertEqual(evidence["records"]["call:" + checked.structuredContent["execution_id"]]["document_id"], child)
+            self.assertEqual(evidence["project_heads"][project]["head"], original["head"])
+
+        with TemporaryDirectory() as tmp, serve(Path(tmp) / "workspace.db") as server:
+            project = server.documents.create("Original")["id"]
+            asyncio.run(exercise(server, project))
+
     def test_capture_returns_native_images_for_shared_editing_position(self):
         asyncio.run(self.compare_captures(self.start_server()))
 
@@ -475,7 +561,7 @@ class MCPAcceptance(unittest.TestCase):
                              call_http(url, "model-export-posed-glb", posed_args)["result"]["content_base64"])
             self.assertEqual(posed.structuredContent["state"]["head"], 1)
             component_page_args = {"asset_ref": ref, "part_id": "A002",
-                                   "component_id": component_id, "face_limit": 1}
+                                   "component_id": component_id, "face_limit": 1, "include_triangles": True}
             component_page = await call_operation(
                 client, "analyze_geometry_components", component_page_args, include_diagnostics=True,
             )
@@ -483,6 +569,13 @@ class MCPAcceptance(unittest.TestCase):
             self.assert_same_operation_reply(component_page.structuredContent,
                                              call_http(url, "analyze_geometry_components", component_page_args))
             self.assertEqual(len(component_page.structuredContent["result"]["selected_component"]["face_ids"]), 1)
+            page = component_page.structuredContent["result"]["selected_component"]
+            self.assertEqual((len(page["triangles_m"]), page["coordinate_space"]), (1, "asset_local"))
+            region = await call_operation(client, "geometry-inspect-surface-region",
+                                         {"asset_ref": ref, "part_id": "A002", "face_ids": page["face_ids"]},
+                                         include_diagnostics=True)
+            self.assertFalse(region.isError, region.content)
+            self.assertEqual(region.structuredContent["result"]["components"][0]["face_ids"], page["face_ids"])
             surface_query_args = {"branch": "main", "step": 1, "entity_id": "mcp-cube",
                                   "part_id": "A002", "point_m": [2, 3, 4]}
             surface_query = await call_operation(client, "query_point_to_part", surface_query_args)

@@ -1,0 +1,426 @@
+[
+  {
+    "id": 4498,
+    "tool": "history_read",
+    "source": "mcp",
+    "trace_id": "9fd9b6306f8b4099abb6c595c51ac283",
+    "client_id": "4e4441e7c7e443a785a36c02a17f0bc9",
+    "call_id": null,
+    "source_message": null,
+    "args": {
+      "limit": 0
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "attempt_count": 0,
+      "next_before_step": null,
+      "steps": []
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:19:55.435+00:00",
+    "finished_at": "2026-11-29T11:19:55.447+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:19:55.435+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:19:55.442+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:19:55.444+00:00",
+        "handler": "_read"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:19:55.447+00:00"
+      }
+    ],
+    "request": {},
+    "title": "history_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4501,
+    "tool": "motion-check-cell-rotation",
+    "source": "mcp",
+    "trace_id": "9fd9b6306f8b4099abb6c595c51ac283",
+    "client_id": "4e4441e7c7e443a785a36c02a17f0bc9",
+    "call_id": null,
+    "source_message": "4480、4488铰轴，保存姿态65°；以负z正转，由相对-65至25度筛查原位全程。",
+    "args": {
+      "moving": [
+        {
+          "entity_id": "C-door-moving",
+          "part_id": "C011"
+        },
+        {
+          "entity_id": "C-door-moving",
+          "part_id": "C012"
+        }
+      ],
+      "obstacles": [
+        {
+          "entity_id": "C-chair",
+          "part_id": "C040"
+        }
+      ],
+      "pivot_m": [
+        4.634999752045,
+        -1.489999949932,
+        0.5
+      ],
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "angle_range_deg": [
+        -65,
+        25
+      ],
+      "angular_tolerance_deg": 0.05,
+      "max_intervals": 64,
+      "max_pairs": 65536
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "stored_material_coverage",
+      "coordinate_space": "world",
+      "angular_tolerance_deg": 0.05,
+      "max_intervals": 64,
+      "max_pairs": 65536,
+      "focus_angle_deg": null,
+      "status": "clear",
+      "pair_tests": 964,
+      "pair_tests_total": 964,
+      "source_triangle_reads": 0,
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "pivot_m": [
+        4.634999752045,
+        -1.489999949932,
+        0.5
+      ],
+      "angle_range_deg": [
+        -65,
+        25
+      ],
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 638,
+        "indexed_node_db_reads": 638,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 3,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {
+          "pair_tests": 964
+        }
+      },
+      "pairs": [
+        {
+          "moving_index": 0,
+          "obstacle_index": 0,
+          "status": "clear",
+          "reference_angle_deg": 0,
+          "angular_tolerance_deg": 0.05,
+          "pair_tests": 963,
+          "pair_tests_total": 963,
+          "interval_tests": 21,
+          "pending_windows": 0,
+          "resolution_limit_count": 0,
+          "radial_pruned_pairs": 577,
+          "stop_reason": "angular_coverage_complete",
+          "axis": [
+            0,
+            0,
+            -1
+          ],
+          "pivot_m": [
+            4.634999752045,
+            -1.489999949932,
+            0.5
+          ],
+          "angle_range_deg": [
+            -65,
+            25
+          ],
+          "overlap_intervals_deg": [],
+          "unresolved_intervals_deg": [],
+          "overlap_witnesses": [],
+          "pending_pair_examples": [],
+          "resolution_examples": [],
+          "clear_intervals_deg": [
+            [
+              -65,
+              25
+            ]
+          ],
+          "visited_intervals_preview_deg": [
+            [
+              -65,
+              25
+            ],
+            [
+              -65,
+              -20.0
+            ],
+            [
+              -20.0,
+              25
+            ],
+            [
+              -65,
+              -42.5
+            ],
+            [
+              -42.5,
+              -20.0
+            ],
+            [
+              -20.0,
+              2.5
+            ],
+            {
+              "omitted_items": 2
+            }
+          ]
+        },
+        {
+          "moving_index": 1,
+          "obstacle_index": 0,
+          "status": "clear",
+          "reference_angle_deg": 0,
+          "angular_tolerance_deg": 0.05,
+          "pair_tests": 1,
+          "pair_tests_total": 1,
+          "interval_tests": 1,
+          "omitted_fields": 14
+        }
+      ],
+      "omitted_fields": 2
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 93.0,
+    "started_at": "2026-11-29T11:20:03.597+00:00",
+    "finished_at": "2026-11-29T11:20:03.702+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:20:03.597+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:20:03.603+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:20:03.604+00:00",
+        "handler": "_check_cell_rotation"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:20:03.623+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:20:03.702+00:00"
+      }
+    ],
+    "request": {},
+    "title": "motion-check-cell-rotation",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-door-moving",
+          "role": "moving",
+          "part_id": "C011"
+        },
+        {
+          "entity_id": "C-door-moving",
+          "role": "moving",
+          "part_id": "C012"
+        },
+        {
+          "entity_id": "C-chair",
+          "role": "obstacle",
+          "part_id": "C040"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4503,
+    "tool": "project-save-finding",
+    "source": "mcp",
+    "trace_id": "9fd9b6306f8b4099abb6c595c51ac283",
+    "client_id": "4e4441e7c7e443a785a36c02a17f0bc9",
+    "call_id": null,
+    "source_message": null,
+    "args": {
+      "id": "s1-sweep",
+      "title": "原始椅位，0–90°全程分离",
+      "summary": "C011/C012相对65°源姿态绕负Z从−65到+25°，两对均由占据格证明clear，未决集为空；首次接触无、穿入区间无。",
+      "evidence_call_ids": [
+        "4501"
+      ]
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 0,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 1,
+      "world_version": 3
+    },
+    "result": {
+      "id": "s1-sweep",
+      "title": "原始椅位，0–90°全程分离",
+      "summary": "C011/C012相对65°源姿态绕负Z从−65到+25°，两对均由占据格证明clear，未决集为空；首次接触无、穿入区间无。",
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "evidence_call_ids": [
+        "4501"
+      ],
+      "details": {}
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T11:20:13.666+00:00",
+    "finished_at": "2026-11-29T11:20:13.685+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:20:13.666+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:20:13.671+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:20:13.673+00:00",
+        "handler": "_save_finding"
+      },
+      {
+        "name": "committed",
+        "at": "2026-11-29T11:20:13.683+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:20:13.685+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 0
+    },
+    "title": "project-save-finding [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  }
+]

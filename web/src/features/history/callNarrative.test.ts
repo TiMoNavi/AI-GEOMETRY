@@ -2,10 +2,70 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { callNarrative, groupJournalCalls, type JournalCall } from './callNarrative.ts';
 import { callTargetLabel, enrichSpatialCall, recordedTargetLabels } from './spatialReview.ts';
+import { decisionFrame } from './decisionReview.ts';
+import { pathEvidence, pathOffset, translationPath } from './translationReview.ts';
 import type { VisualizationReceipt } from '../../model/visualization';
 
 const oldReceipt: VisualizationReceipt = {schema_version: 1, kind: 'operation', targets: [],
   snapshot: {branch: 'main', step: 3, world_version: 2}, outcome: 'completed'};
+
+test('read-only linear motion uses saved world poses and places each witness only at its recorded parameter', () => {
+  const polygon = [[10, 0, 0], [11, 0, 0], [11, 1, 0]];
+  const result = {moving_entity_id: 'moving', moving_part_id: 'one', fixed_entity_id: 'fixed', complete: true,
+    coordinate_space: 'world', start_offset_m: [.1, .2, .3], displacement_m: [2, -2, 1], parameter_interval: [0, 1],
+    first_boundary_contact_t: .25, penetration: true, penetration_witness: {contact_t: .5, points_m: [[0, 0, 0]]},
+    end_support_contact: false, end_area_witness: {polygon_m: polygon}};
+  const v = enrichSpatialCall({status: 'ok', tool: 'recorded_path', args: {}, result, visualization: oldReceipt}).visualization;
+  assert.deepEqual(v.targets.map(t => [t.role, t.entity_id, t.part_id]), [['moving', 'moving', 'one'], ['obstacle', 'fixed', undefined]]);
+  const path = v.translation_path!;
+  assert.deepEqual(pathOffset(path, .5), [1.1, -.8, .8]);
+  assert.equal(pathEvidence(path, 0), undefined);
+  assert.equal(pathEvidence(path, .25), undefined);
+  assert.deepEqual(pathEvidence(path, .5), {points: [[0, 0, 0]], polygons: []});
+  assert.deepEqual(pathEvidence(path, 1)?.polygons, [polygon]);
+  assert.equal(translationPath({...result, coordinate_space: 'local'}), undefined);
+  assert.equal(translationPath({...result, start_offset_m: [0, null, 0]}), undefined);
+  assert.equal(translationPath({...result, parameter_interval: [1, 2]}), undefined);
+  assert.equal(translationPath({...result, fixed_entity_id: 'fixed…'}), undefined);
+  assert.equal(translationPath({...result, omitted_fields: 3}), undefined);
+  const support = translationPath({...result, support_witness: {polygon_m: polygon}, end_support_contact: true})!;
+  assert.deepEqual(pathEvidence(support, 1)?.polygons, [polygon]);
+});
+
+test('decision frames use recorded target locations and keep recommendations separate from motion evidence', () => {
+  const target = {entity_id: 'e', part_id: 'p', role: 'subject' as const, depth: 1, morton: 2};
+  const receipt: VisualizationReceipt = {...oldReceipt, decision: {kind: 'regions', partial: true,
+    selected_ids: ['C', 'B'], candidates: [{id: 'A', target}, {id: 'B', target: {...target, morton: 1}},
+      {id: 'C', target: {...target, morton: 4}}, {id: 'D'}]}};
+  const enriched = enrichSpatialCall({tool: 'arbitrary_reader', args: {}, result: {}, status: 'ok', visualization: receipt});
+  assert.deepEqual(enriched.visualization.targets.map(t => [t.candidate_id, t.morton, t.state]),
+    [['C', 4, 'select'], ['B', 1, 'select']]);
+  assert.equal(decisionFrame(enriched.visualization, 'A').targets[0].state, 'visit');
+  assert.deepEqual(decisionFrame(enriched.visualization, 'D').targets, []);
+  const actions: VisualizationReceipt = {...receipt, kind: 'rotation_sweep', targets: [target],
+    evidence: {points: [[1, 2, 3]]}, decision: {kind: 'actions', candidates: [{id: 'observe'}], selected_ids: ['observe']}};
+  assert.equal(decisionFrame(actions, 'observe'), actions);
+});
+
+test('source distance receipts distinguish exact zero, a measured interval and a missing upper bound', () => {
+  const base = {metric: 'unsigned_minimum_surface_to_surface_distance', unit: 'm'};
+  const call = {tool: 'query_entity_relation', args: {}, status: 'ok' as const, visualization: oldReceipt};
+  for (const [bounds, exact, expected] of [
+    [[0, 0], true, '最短源表面距离 0 m'],
+    [[0.4699997901916504, 0.4699997901916504], true, '最短源表面距离约 0.47 m'],
+    [[2.0124611797, 2.129999876], false, '最短源表面距离区间约 [2.01246, 2.13] m'],
+    [[3.7696153649, null], false, '最短源表面距离下界约 3.76962 m，上界未定'],
+  ] as const) {
+    const result = {...base, distance_interval_m: bounds, distance_exact: exact};
+    assert.equal(enrichSpatialCall({...call, result}).visualization.result_summary, expected);
+    assert.equal(callNarrative({...call, result, source: 'mcp', started_at: '', id: 1,
+      source_message: null, error: null}, '检查实体关系').conclusion, expected);
+  }
+  for (const result of [{...base, distance_interval_m: [3, 2]}, {...base, distance_interval_m: [null, null]},
+    {...base, distance_interval_m: [0, 1], unit: 'mm'}]) {
+    assert.equal(enrichSpatialCall({...call, result}).visualization.result_summary, undefined);
+  }
+});
 
 test('room role names come only from explicit mappings in the same assistant report', () => {
   const turn = {trace_id: 'alpha', role: 'assistant', event_type: 'message'};

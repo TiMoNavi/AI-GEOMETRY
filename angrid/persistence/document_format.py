@@ -10,6 +10,7 @@ from ..geometry.assets.voxel_assets import validate_voxel_asset
 from ..geometry.assets.volume import material_cell_counts
 from ..geometry.queries.geometry_inspection import _part_occupied_bounds
 from .records import apply_step
+from .project_data import detach_workspace_state
 from .store import APPLICATION_ID, CHECKPOINT_INTERVAL, _encode_part_tree
 from ..core.errors import WorldError
 
@@ -318,10 +319,28 @@ def document_metadata(path):
         return read_metadata(db)
 
 
+def archive_finding_evidence(db, source_id, lookup=None):
+    """Execution ids belong to the source journal. Preserve that origin through every copy."""
+    rows = db.execute("SELECT rowid,body FROM project_findings")
+    for row_id, body in rows:
+        finding = json.loads(body)
+        ids = finding.get("evidence_call_ids")
+        if not ids or "evidence_source" in finding:
+            continue
+        if (not isinstance(ids, list) or len(ids) > 256 or
+                any(not isinstance(i, str) or len(i) > 19 or not i.isascii() or not i.isdecimal() for i in ids)):
+            raise WorldError("invalid finding evidence IDs")
+        calls = lookup(source_id, ids) if lookup else {}
+        finding["evidence_source"] = {"document_id": source_id, "calls": calls}
+        db.execute("UPDATE project_findings SET body=? WHERE rowid=?",
+                   (json.dumps(finding, ensure_ascii=False, separators=(",", ":")), row_id))
+
+
 def identify_copy(store, doc_id, name, *, operation=None, position=None):
     """Start the copy's retry lineage before publishing the closed file."""
     with store.atomic():
         stamp(store.db, doc_id, name)
+        detach_workspace_state(store.db)
         store.db.execute("DELETE FROM receipts")
         if position is not None:
             branch, step = position

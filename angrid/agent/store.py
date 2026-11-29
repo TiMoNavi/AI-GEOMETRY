@@ -4,17 +4,13 @@ from __future__ import annotations
 
 from contextlib import closing
 import json
-import math
 from pathlib import Path
 import sqlite3
 from threading import Lock
 from time import time
 
 
-DEFAULT_PROJECT_SETTINGS = {
-    "import_voxel_size_m": 0.1,
-    "minimum_cell_size_m": 0.001,
-}
+from ..persistence.project_data import DEFAULT_PROJECT_SETTINGS, validated_settings
 
 
 class AgentStore:
@@ -80,6 +76,10 @@ class AgentStore:
                     settings_json TEXT NOT NULL,
                     updated_at REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS agent_verifications (
+                    document_id TEXT NOT NULL, run_id TEXT NOT NULL, record_json TEXT NOT NULL,
+                    PRIMARY KEY(document_id, run_id)
+                );
             """)
             db.execute("BEGIN IMMEDIATE")
             columns = {row[1] for row in db.execute("PRAGMA table_info(agent_events)")}
@@ -105,8 +105,6 @@ class AgentStore:
         with self._lock, closing(self._connect()) as db:
             db.execute("INSERT OR IGNORE INTO agent_sessions(document_id, updated_at) VALUES(?, ?)",
                        (document_id, time()))
-            db.execute("INSERT OR IGNORE INTO agent_project_settings(document_id, settings_json, updated_at) "
-                       "VALUES(?, ?, ?)", (document_id, json.dumps(DEFAULT_PROJECT_SETTINGS), time()))
             db.commit()
 
     def replay_notes(self, document_id: str, trace_ids: tuple[str, ...] = (), *, after: int = 0, limit: int = 200):
@@ -141,6 +139,8 @@ class AgentStore:
         self.ensure(document_id)
         with closing(self._connect()) as db:
             row = db.execute("SELECT * FROM agent_sessions WHERE document_id = ?", (document_id,)).fetchone()
+            verification = db.execute("SELECT record_json FROM agent_verifications WHERE document_id = ? "
+                                      "ORDER BY rowid DESC LIMIT 1", (document_id,)).fetchone()
             events = db.execute("SELECT role, event_type, content, trace_id, activity_item_id, "
                                 "progress_item_id, created_at FROM agent_events "
                                 "WHERE document_id = ? ORDER BY id DESC LIMIT 1000", (document_id,)).fetchall()
@@ -186,11 +186,72 @@ class AgentStore:
                 turn.pop("token_usage_json")
                 turn.pop("cumulative_usage_json")
         return {"thread_id": row["thread_id"], "status": row["status"], "error": row["error"],
-                "events": [dict(event) for event in reversed(events)], "turns": turns}
+                "events": [dict(event) for event in reversed(events)], "turns": turns,
+                "verification": json.loads(verification[0]) if verification else None}
+
+    def save_verification(self, document_id, record):
+        with self._lock, closing(self._connect()) as db:
+            db.execute("INSERT INTO agent_verifications(document_id,run_id,record_json) VALUES(?,?,?) "
+                       "ON CONFLICT(document_id,run_id) DO UPDATE SET record_json=excluded.record_json",
+                       (document_id, record["run_id"], json.dumps(record, ensure_ascii=False, allow_nan=False)))
+            db.commit()
+
+    def verification_inputs(self, document_id, job):
+        """Read the submitted reports for this run without the UI history page limits."""
+        if not job or job.get("status") not in ("failed", "interrupted", "cancelled"):
+            return None
+        run = job.get("run_id")
+        active = job.get("active_trace_id") or run
+        rounds = job.get("rounds", [])
+        if not run or len(rounds) > 1:
+            return None
+        if rounds and (rounds[0].get("status") != "needs_revision" or rounds[0].get("trace_id") != run):
+            return None
+        if not rounds and active != run:
+            return None
+        traces = [run] if active == run else [run, active]
+        with closing(self._connect()) as db:
+            db.execute("BEGIN")
+            request = db.execute("""SELECT content FROM agent_events WHERE document_id=? AND trace_id=?
+                AND role='user' AND event_type='message' ORDER BY id LIMIT 1""", (document_id, run)).fetchone()
+            if not request or not request[0].strip():
+                return None
+            reports = []
+            for trace in traces:
+                answer = db.execute("""SELECT e.content FROM agent_events e JOIN agent_turns t
+                    ON e.document_id=t.document_id AND e.trace_id=t.trace_id WHERE e.document_id=? AND e.trace_id=?
+                    AND t.status='completed' AND e.role='assistant' AND e.event_type='message'
+                    ORDER BY e.id DESC LIMIT 1""", (document_id, trace)).fetchone()
+                if not answer or not answer[0].strip():
+                    return None
+                reports.append(answer[0])
+        return request[0], traces, reports
+
+    def prior_attempt_trace(self, document_id, trace_id):
+        """The second solver attempt may continue a copy created by its first attempt."""
+        with closing(self._connect()) as db:
+            row = db.execute("""SELECT run_id FROM agent_verifications WHERE document_id=? AND run_id!=?
+                AND json_extract(record_json,'$.active_trace_id')=?""", (document_id, trace_id, trace_id)).fetchone()
+        return row[0] if row else None
+
+    def published_export(self, document_id, export_run_id, filename):
+        with closing(self._connect()) as db:
+            rows = db.execute("SELECT record_json FROM agent_verifications WHERE document_id=? "
+                              "AND json_extract(record_json,'$.status')='passed' ORDER BY rowid DESC",
+                              (document_id,))
+            for row in rows:
+                last_round = json.loads(row[0])["rounds"][-1]
+                if last_round.get("export_run_id") == export_run_id:
+                    return next((a for a in last_round["artifacts"] if a["filename"] == filename), None)
+        return None
 
     def mark_interrupted_sessions(self):
         message = "工作台重启时本轮尚未完成，可以继续发送任务。"
         with self._lock, closing(self._connect()) as db:
+            db.execute("UPDATE agent_verifications SET record_json=json_set(record_json,'$.status','interrupted',"
+                       "'$.error',?) WHERE json_extract(record_json,'$.status') IN "
+                       "('solving','revising','verifying','exporting')", (message,))
+            db.commit()
             interrupted = db.execute("SELECT document_id FROM agent_sessions WHERE status = 'running'").fetchall()
             if interrupted:
                 completed = time()
@@ -335,26 +396,15 @@ class AgentStore:
         with closing(self._connect()) as db:
             row = db.execute("SELECT settings_json FROM agent_project_settings WHERE document_id = ?",
                              (document_id,)).fetchone()
-        stored = json.loads(row["settings_json"])
+        stored = json.loads(row["settings_json"]) if row else {}
         return {key: stored.get(key, default) for key, default in DEFAULT_PROJECT_SETTINGS.items()}
 
     def update_project_settings(self, document_id: str, settings: dict):
-        if not isinstance(settings, dict) or set(settings) != set(DEFAULT_PROJECT_SETTINGS):
-            raise ValueError("工程参数只支持导入格宽和最小计算格宽")
-        if any(isinstance(value, bool) or not isinstance(value, (int, float))
-               for value in settings.values()):
-            raise ValueError("工程参数必须是有限数值")
-        values = {key: float(settings[key]) for key in DEFAULT_PROJECT_SETTINGS}
-        if any(not math.isfinite(value) for value in values.values()):
-            raise ValueError("工程参数必须是有限数值")
-        if not 1e-6 <= values["import_voxel_size_m"] <= 10:
-            raise ValueError("导入格宽应在 0.000001–10 米之间")
-        if not 1e-6 <= values["minimum_cell_size_m"] <= values["import_voxel_size_m"]:
-            raise ValueError("最小计算格宽应不大于导入格宽，且至少为 0.000001 米")
+        values = validated_settings(settings)
         self.ensure(document_id)
         with self._lock, closing(self._connect()) as db:
-            db.execute("UPDATE agent_project_settings SET settings_json = ?, updated_at = ? WHERE document_id = ?",
-                       (json.dumps(values), time(), document_id))
+            db.execute("INSERT OR REPLACE INTO agent_project_settings VALUES(?,?,?)",
+                       (document_id, json.dumps(values), time()))
             db.commit()
         return values
 

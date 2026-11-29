@@ -1,0 +1,159 @@
+{
+  "entry": "Task-bound stdio MCP voxel profile, anonymous archived project imported into a temporary local workspace",
+  "source_archive_sha256": "7f078a4c8457a42791781b114b1320328782839056995eb9bd2c60965745784b",
+  "search_result": {
+    "tools": [
+      {
+        "description": "Preview candidate mesh groups in a GLB part by shared edges and shell nesting. Touching objects may share a group, and one assembly may span several groups. Load the whole source part to report component IDs, face counts, asset-local bounds and cavity counts for geometry-split-components. Use geometry-measure-section to compare candidate cross-sections and geometry-read-cell-surface (include_diagnostics=true) for source faces in a selected boundary leaf.",
+        "effect": "read",
+        "scope": "session",
+        "tool_group": "geometry",
+        "octree_usage": "none",
+        "agent_visibility": "default",
+        "name": "geometry-preview-split-components",
+        "title": "geometry-preview-split-components [非八叉树]",
+        "readOnlyHint": true
+      },
+      {
+        "description": "Split disconnected source surfaces of an imported GLB part into independently movable children of the original instance. Uses shared source edges and groups closed cavity shells with their body. Keeps asset-local source triangles and world placement. Other parts stay together in a remaining child. Rebuilds the new child grids at the original base voxel pitch. Returns component IDs, entity IDs, asset refs and local bounds. A connected feature can be selected and detached separately with geometry-detach-surface-region.",
+        "effect": "world_write",
+        "scope": "session",
+        "tool_group": "geometry",
+        "octree_usage": "used",
+        "agent_visibility": "default",
+        "name": "geometry-split-components",
+        "title": "geometry-split-components",
+        "readOnlyHint": false
+      },
+      {
+        "description": "Measure a footprint center, reference surface or world datum for precision placement. Locate the intersection of three world-axis support planes from named part-local cell selections. For each world axis choose min, max or the midpoint of that part's support extrema. Returns coordinate intervals, nominal point_world_m, worst-case position error and snapshot-bound pivot_evidence for rotation. Each axis can reference a different part. Use basis=indexed_surface for original mesh measurements and repeat on the edited step to verify offsets. The point may lie outside the material.",
+        "effect": "read",
+        "scope": "session",
+        "tool_group": "geometry",
+        "octree_usage": "used",
+        "agent_visibility": "default",
+        "name": "geometry-locate-cell-anchor",
+        "title": "geometry-locate-cell-anchor",
+        "readOnlyHint": true
+      },
+      {
+        "description": "Locate finite floor-level gaps between straight sections of a wall using its lower-support cell grid and the floor's upper-support cell grid. Measure the subject's complete projected cell footprint to each gap at the selected inner side. Requires wall, floor and subject as separately addressable complete parts. For one mesh combining them, inspect host cross-sections with geometry-measure-section. Compare candidate hosts, including continuous bases with zero gaps. Returns bounded endpoints, nearest-pair witnesses and threshold checks. If import omitted the grids, supply indexed_grid_pitch_m to build the missing grids for these parts from their indexed triangles.",
+        "effect": "read",
+        "scope": "session",
+        "tool_group": "geometry",
+        "octree_usage": "used",
+        "agent_visibility": "default",
+        "name": "geometry-measure-cell-opening-distance",
+        "title": "geometry-measure-cell-opening-distance",
+        "readOnlyHint": true
+      },
+      {
+        "description": "Measure material volume of a part or a part union. source_mesh integrates closed shells from the persisted face index. For one part, supply an asset-local plane_point_m and plane_normal to measure both half-space volumes. octree_bounds returns stored-cell bounds.",
+        "effect": "read",
+        "scope": "session",
+        "tool_group": "geometry",
+        "octree_usage": "conditional",
+        "agent_visibility": "default",
+        "name": "geometry-measure-volume",
+        "title": "geometry-measure-volume",
+        "readOnlyHint": true
+      }
+    ]
+  },
+  "describe_preview": "Preview candidate mesh groups in a GLB part by shared edges and shell nesting. Touching objects may share a group, and one assembly may span several groups. Load the whole source part to report component IDs, face counts, asset-local bounds and cavity counts for geometry-split-components. Use geometry-measure-section to compare candidate cross-sections and geometry-read-cell-surface (include_diagnostics=true) for source faces in a selected boundary leaf.",
+  "receipt": {
+    "execution_id": "1",
+    "component_count": 8,
+    "component_ids": [
+      "surface:edge-group:0",
+      "surface:edge-group:1",
+      "surface:edge-group:4",
+      "surface:edge-group:11",
+      "surface:edge-group:14",
+      "surface:edge-group:44",
+      "surface:edge-group:55",
+      "surface:edge-group:61"
+    ],
+    "interpretation": "component_count counts candidate mesh groups. Touching objects may share a group and one object may span several groups. For identification, compare cross-sections with geometry-measure-section or inspect source faces in a selected boundary leaf with geometry-read-cell-surface (include_diagnostics=true).",
+    "source_faces_read": 924
+  },
+  "followups_available": {
+    "geometry-measure-section": "Intersect a plane with persisted octree face candidates. Measure complete closed contours.",
+    "geometry-read-cell-surface": "Read the available surface evidence clipped to one stored boundary leaf. Page through the candidate face IDs and inspect patch coverage and winding."
+  },
+  "example_indexed_section": {
+    "execution_id": "2",
+    "fields": [
+      "branch",
+      "step",
+      "world_version",
+      "entity_id",
+      "part_id",
+      "asset_ref",
+      "coordinate_space",
+      "translation_m",
+      "source_triangle_count",
+      "surface_policy",
+      "source_completeness_basis",
+      "section_coverage_basis",
+      "search_method",
+      "visited_nodes",
+      "metric",
+      "geometry_basis",
+      "unit",
+      "plane_point_m",
+      "plane_normal",
+      "tolerance_m",
+      "source_complete",
+      "closed_mesh",
+      "candidate_triangle_count",
+      "triangles_tested",
+      "intersected_face_ids",
+      "segments",
+      "contours",
+      "touch_points_m",
+      "coplanar_face_ids",
+      "section_area_m2",
+      "area_status",
+      "complete_for_section",
+      "stop_reason",
+      "geometry_reads",
+      "source_triangle_reads"
+    ],
+    "geometry_reads": {
+      "source_blob_reads": 0,
+      "source_blob_bytes": 0,
+      "source_scene_decodes": 0,
+      "source_scene_faces_decoded": 0,
+      "source_part_mesh_loads": 0,
+      "source_mesh_faces_loaded": 0,
+      "indexed_node_lookups": 478,
+      "indexed_node_db_reads": 226,
+      "stored_octree_node_rows": 0,
+      "stored_planar_blocks": 0,
+      "planar_block_node_reads": 252,
+      "planar_block_directory_db_reads": 1,
+      "planar_block_profile_db_reads": 50,
+      "stored_boundary_blocks": 0,
+      "boundary_block_node_reads": 0,
+      "boundary_block_page_reads": 0,
+      "import_clear_runs": 0,
+      "import_solid_runs": 0,
+      "import_solid_leaves": 0,
+      "cell_measurement_cache_hits": 0,
+      "component_index_cache_hit": null,
+      "indexed_surface_face_reads": 112,
+      "indexed_surface_face_bytes": 8064,
+      "manifest_node_records_loaded": 0,
+      "source_fallbacks": [],
+      "surface_area_cache_hit": null,
+      "volume_cache_hit": null,
+      "scope": "this_invocation",
+      "kernel_work": {
+        "triangles_tested": 112
+      },
+      "requested_source_policy": null
+    },
+    "status": "ok"
+  }
+}

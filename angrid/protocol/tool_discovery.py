@@ -15,6 +15,37 @@ _STOP_WORDS = set(
     "please that the these this to tool tools using with".split()
 )
 
+# Direct translations of operation and parameter words in the tool catalog.
+# These can be used in a task brief without recommending a method for a contest object.
+_CATALOG_TERMS = {
+    "预览": "preview",
+    "提交 应用 写入": "commit",
+    "拆分 分割 切开": "split",
+    "拆件 拆成 连通拆分": "split components",
+    "独立部件 独立件 连通分量 连通部件": "components",
+    "子件 子实体": "children components",
+    "不连通": "disconnected",
+    "部件 零件": "part parts",
+    "截图 取景": "capture view",
+    "多视图 多视角 正交": "views orthographic",
+    "截面 剖面": "section",
+    "切片": "slice",
+    "测量 测算": "measure",
+    "平面": "plane planar",
+    "面积": "area",
+    "体积": "volume",
+    "包围盒 边界盒": "bounds",
+    "区域 选区": "region regions",
+    "候选格": "candidate cells",
+    "排序 优先级 挑选 挑出": "prioritize",
+    "体素 立方格": "voxel cells",
+    "叶格 叶节点": "leaf cell",
+    "表面 曲面": "surface",
+    "读取 读回": "read",
+    "导入 载入": "import",
+    "导出": "export",
+}
+
 _ENGLISH_ALIASES = {
     "voxel": "cells",
     "connectivity": "group",
@@ -68,11 +99,8 @@ _QUERY_TERMS = {
     "距离 距门 间距 多远": "distance",
     "边缘 轮廓": "boundary rim",
     "间隙 净距": "clearance relation",
-    "面积": "area",
     "表面积": "surface area",
-    "体积": "volume",
     "截面 剖面 切片": "section",
-    "测量 测算": "measure",
     "查找 搜寻 寻找": "find",
     "切开 切割 分割": "split",
     "凹槽 凹陷": "recesses",
@@ -99,7 +127,6 @@ _QUERY_TERMS = {
     "推拉门 移门 滑动门 拉门": "translation motion check",
     "角度 夹角": "angle",
     "八叉树 递归": "octree",
-    "体素 立方格": "voxel cells",
     "居中 靠齐": "align cells center",
     "连通 连片 邻接": "group cells connectivity",
     "并集 交集 差集": "combine union intersection difference",
@@ -118,29 +145,22 @@ _QUERY_TERMS = {
     "面片 表面": "surface",
     "细化 加密": "refine",
     "区域 局部": "region",
-    "包围盒 边界盒": "bounds",
     "状态 快照": "state read",
     "历史 记录": "history",
     "撤销 回退": "undo",
     "重做 恢复": "redo",
     "分支 副本": "branch",
     "项目 工程": "project",
-    "导入 载入": "import",
-    "导出": "export",
     "截图 视图 拼图 多面图 隔离观察": "view capture",
     "资产": "asset",
     "批量实例化 批量摆放 重复阵列 装配阵列": "batch instantiate assets placement",
     "角点 枢点 旋转中心 地板前左角 支撑边界": "locate cell anchor",
-    "部件 零件": "part parts",
     "装配 组装": "assembly",
     "批量 实例化 布置阵列": "batch instantiate",
     "选中 选择": "select",
     "钻孔 开孔": "hole",
-    "预览": "preview",
     "创建 新建": "create",
     "参数化": "parametric",
-    "平面": "plane planar",
-    "读取 读回": "read",
 }
 
 
@@ -265,21 +285,7 @@ def visible_tools(definitions, *, include_diagnostics=False):
             if definition["name"] not in AGENT_DIAGNOSTIC_TOOLS and definition.get("agent_visibility") != "diagnostic"]
 
 
-def search_tools(definitions, query, limit=6, include_diagnostics=False):
-    """Return matching summaries in deterministic relevance and then name order."""
-    if not isinstance(query, str) or not query.strip():
-        raise ValueError("query must be a non-empty string")
-    if type(limit) is not int or not 1 <= limit <= 20:
-        raise ValueError("limit must be an integer from 1 to 20")
-    query = query.strip().casefold()
-    definitions = list(definitions)
-    # An exact operation ID asks about availability in the connected catalog.
-    # Include this client's known IDs so an older server cannot silently replace a missing operation.
-    exact_id = query in TOOL_REGISTRY or any(d["name"].casefold() == query for d in definitions)
-    definitions = visible_tools(definitions, include_diagnostics=include_diagnostics)
-    if exact_id:
-        definitions = [d for d in definitions if d["name"].casefold() == query]
-    words = _words(query)
+def _guided_terms(query, words):
     terms = set(words)
     for word in terms.copy():
         terms.update(_ENGLISH_ALIASES.get(word, "").split())
@@ -313,6 +319,32 @@ def search_tools(definitions, query, limit=6, include_diagnostics=False):
             and not terms.intersection({"find", "target", "containment", "outside", "clip"})):
         terms.add("measure")
     preferred = _geometry_preferences(query, words, terms, source=source_requested, motion=motion_test)
+    return terms, preferred, voxel_query
+
+
+def search_tools(definitions, query, limit=6, include_diagnostics=False, *, literal_only=False):
+    """Return matching summaries in deterministic relevance and then name order."""
+    if not isinstance(query, str) or not query.strip():
+        raise ValueError("query must be a non-empty string")
+    if type(limit) is not int or not 1 <= limit <= 20:
+        raise ValueError("limit must be an integer from 1 to 20")
+    query = query.strip().casefold()
+    definitions = list(definitions)
+    # An exact operation ID asks about availability in the connected catalog.
+    # Include this client's known IDs so an older server cannot silently replace a missing operation.
+    exact_id = query in TOOL_REGISTRY or any(d["name"].casefold() == query for d in definitions)
+    definitions = visible_tools(definitions, include_diagnostics=include_diagnostics)
+    if exact_id:
+        definitions = [d for d in definitions if d["name"].casefold() == query]
+    words = _words(query)
+    for phrases, translations in _CATALOG_TERMS.items():
+        if any(phrase in query for phrase in phrases.split()):
+            words.update(translations.split())
+    observation_requested = literal_only and not words.isdisjoint({
+        "capture", "distinguish", "inspect", "measure", "observe", "preview", "prioritize", "rank", "read",
+    })
+    preview_only = "preview" in words and words.isdisjoint({"apply", "commit", "write"})
+    terms, preferred, voxel_query = (words, (), False) if literal_only else _guided_terms(query, words)
     matches = []
     for definition in definitions:
         name = definition["name"]
@@ -324,6 +356,17 @@ def search_tools(definitions, query, limit=6, include_diagnostics=False):
                  + 2 * len(terms & _words(description))
                  + len(terms & _words(" ".join(schema_fields)))
                  + len(terms & _words(definition.get("tool_group", ""))))
+        if literal_only:
+            # In names such as geometry-preview-split-components, preview is the action.
+            # A plain split request should instead rank the tool that performs the split.
+            operation = name.partition("-")[2] or name
+            action = re.split("[-_]", operation, maxsplit=1)[0]
+            writes = definition.get("annotations", {}).get("readOnlyHint") is False
+            if writes and not exact_id and (preview_only or (observation_requested and action not in terms)):
+                # An incidental noun such as "cell" or "frame" does not request an edit.
+                continue
+            if action in terms:
+                score += 6
         exact = query in (name.casefold(), title.casefold())
         if voxel_query and terms.intersection({"cells"}) and name_words.intersection({"cells", "cell"}):
             if definition.get("agent_visibility") == "default":

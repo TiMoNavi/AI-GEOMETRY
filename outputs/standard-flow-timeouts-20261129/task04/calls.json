@@ -1,0 +1,286 @@
+[
+  {
+    "id": 225,
+    "tool": "history_read",
+    "source": "mcp",
+    "trace_id": "b6af0a558ca947d5b07f94812d18adc2",
+    "client_id": "65867c8636094aeb8cf32da2db18f265",
+    "call_id": null,
+    "source_message": null,
+    "args": {},
+    "before": {
+      "branch": "main",
+      "head": 1,
+      "tip": 1,
+      "revision": 2,
+      "world_version": 1
+    },
+    "after": {
+      "branch": "main",
+      "head": 1,
+      "tip": 1,
+      "revision": 2,
+      "world_version": 1
+    },
+    "result": {
+      "branch": "main",
+      "head": 1,
+      "tip": 1,
+      "attempt_count": 0,
+      "next_before_step": null,
+      "steps": [
+        {
+          "step": 1,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-536693f9d356f10e15f983dc97bde51a5ac06a4970b35a61c2c5fa7ed2306159-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 AI_Geometry_Input.glb",
+          "version_before": 0,
+          "version_after": 1,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 0.0,
+    "started_at": "2026-11-29T10:21:14.539+00:00",
+    "finished_at": "2026-11-29T10:21:14.551+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T10:21:14.539+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T10:21:14.547+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T10:21:14.548+00:00",
+        "handler": "_read"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T10:21:14.551+00:00"
+      }
+    ],
+    "request": {},
+    "title": "history_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 1,
+        "world_version": 1
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 226,
+    "tool": "state_read",
+    "source": "mcp",
+    "trace_id": "b6af0a558ca947d5b07f94812d18adc2",
+    "client_id": "65867c8636094aeb8cf32da2db18f265",
+    "call_id": null,
+    "source_message": null,
+    "args": {},
+    "before": {
+      "branch": "main",
+      "head": 1,
+      "tip": 1,
+      "revision": 2,
+      "world_version": 1
+    },
+    "after": {
+      "branch": "main",
+      "head": 1,
+      "tip": 1,
+      "revision": 2,
+      "world_version": 1
+    },
+    "result": {
+      "branch": "main",
+      "step": 1,
+      "world_version": 1,
+      "selection": [
+        "AI_Geometry_Input"
+      ],
+      "world": {
+        "format_version": 2,
+        "version": 1,
+        "parent_version": 0,
+        "unit": "m",
+        "up_axis": "Z",
+        "cell_size_m": 0.1,
+        "entities": {
+          "count": 1
+        }
+      },
+      "entry": {
+        "step": 1,
+        "parent_step": null,
+        "source_message": "按文件场景原位放置 AI_Geometry_Input.glb",
+        "tool": "instantiate_geometry_asset",
+        "version_before": 0,
+        "version_after": 1,
+        "status": "ok",
+        "call_id": "planning-placement-536693f9d356f10e15f983dc97bde51a5ac06a4970b35a61c2c5fa7ed2306159-1",
+        "tool_version": 1,
+        "format_version_after": 2,
+        "selection_before": [],
+        "selection_after": [
+          "AI_Geometry_Input"
+        ],
+        "hit_ids": [
+          "AI_Geometry_Input"
+        ],
+        "args": {
+          "asset_ref": "sha256:8687c7c577e7df503f304df4cc4f1e7f4270f45846607cc58648b8a13b504063",
+          "entity_id": "AI_Geometry_Input",
+          "base_version": 0,
+          "translation_m": [
+            -9.299999237060547,
+            -2.0,
+            -0.11999999731779099
+          ]
+        },
+        "changes": {
+          "count": 1
+        }
+      },
+      "geometry_assets": {
+        "count": 1
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 157.0,
+    "started_at": "2026-11-29T10:21:14.579+00:00",
+    "finished_at": "2026-11-29T10:21:14.728+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T10:21:14.579+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T10:21:14.580+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T10:21:14.582+00:00",
+        "handler": "_read_state"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T10:21:14.728+00:00"
+      }
+    ],
+    "request": {},
+    "title": "state_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 1,
+        "world_version": 1
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 229,
+    "tool": "branch_project",
+    "source": "mcp",
+    "trace_id": "b6af0a558ca947d5b07f94812d18adc2",
+    "client_id": "65867c8636094aeb8cf32da2db18f265",
+    "call_id": "room04-copy",
+    "source_message": "从已核对附件与位姿的原始模型建立独立检查副本。",
+    "args": {
+      "name": "04 房间家具摆放检查",
+      "source_branch": "main",
+      "step": 1
+    },
+    "before": {
+      "branch": "main",
+      "head": 1,
+      "tip": 1,
+      "revision": 2,
+      "world_version": 1
+    },
+    "after": {
+      "branch": "main",
+      "head": 1,
+      "tip": 1,
+      "revision": 2,
+      "world_version": 1
+    },
+    "result": {
+      "url": "/project/91bb99536b7758258b7de61b1762e425/",
+      "document": {
+        "id": "91bb99536b7758258b7de61b1762e425",
+        "name": "04 房间家具摆放检查"
+      },
+      "source": {
+        "id": "ef817be9c7c74303a718559c108bfe38",
+        "name": "standard-flow-timeouts-20261129 · 04 · e2b8bcbb4c9f",
+        "branch": "main",
+        "step": 1
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 172.0,
+    "started_at": "2026-11-29T10:21:21.173+00:00",
+    "finished_at": "2026-11-29T10:21:21.349+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T10:21:21.173+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T10:21:21.178+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T10:21:21.180+00:00",
+        "handler": "workspace_branch_project"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T10:21:21.349+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 2
+    },
+    "title": "branch_project [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 1,
+        "world_version": 1
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  }
+]

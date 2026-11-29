@@ -1,65 +1,24 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Activity, Bot, Clock3, LoaderCircle, Send, Settings2, Square } from "lucide-react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Activity, ArrowUp, Box, Clock3, Cpu, LoaderCircle, Settings2, Square } from "lucide-react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { documentAgentUrl } from "../../api/documents";
+import { EmptyState } from "../../components/ui/empty-state-clean";
+import { GridBackground } from "../../components/ui/grid-background";
+import { Badge } from "../../components/ui/badge-clean";
+import { IconButton } from "../../components/ui/icon-button-clean";
+import { Kbd } from "../../components/ui/kbd-clean";
+import { ThinkingLoader } from "../../components/ui/thinking-loader-clean";
 import TurnOperations from "./TurnOperations";
+import { useAgentSession, type AgentEvent, type ProjectSettings } from "./agentSession";
+import { AgentVerification } from "./AgentVerification";
+import { TaskBriefPanel, useTaskBrief } from "./TaskBriefPanel";
 import { recordedTargetLabels, type ReportedPartLabels } from "../history/spatialReview";
 import "./agentChat.css";
 
 const markdownComponents: Components = {
   table: ({children}) => <div className="agent-table-scroll"><table>{children}</table></div>,
 };
-
-interface AgentEvent {
-  role: "user" | "assistant" | "system";
-  event_type: string;
-  content: string;
-  trace_id?: string | null;
-  created_at: number;
-}
-
-interface AgentTurn {
-  trace_id: string;
-  started_at: number;
-  finished_at: number | null;
-  duration_ms: number | null;
-  status: "running" | "completed" | "failed" | "cancelled" | "interrupted";
-  model: string | null;
-  reasoning_effort: string | null;
-  token_usage: {
-    input_tokens?: number;
-    cached_input_tokens?: number;
-    output_tokens?: number;
-    reasoning_output_tokens?: number;
-    total_tokens?: number;
-    source?: string;
-  } | null;
-}
-
-interface ProjectSettings {
-  import_voxel_size_m: number;
-  minimum_cell_size_m: number;
-}
-
-interface AgentState {
-  configured: boolean;
-  model: string | null;
-  reasoning_effort: string | null;
-  codex_available: boolean;
-  status: "idle" | "running" | "failed";
-  error: string | null;
-  events: AgentEvent[];
-  turns?: AgentTurn[];
-  project_settings: ProjectSettings;
-}
-
-async function readAgentState(): Promise<AgentState> {
-  const response = await fetch(documentAgentUrl(), { cache: "no-store" });
-  const result = await response.json();
-  if (!response.ok) throw new Error(result.error || "无法读取 AI 会话");
-  return result;
-}
 
 function formatTime(timestamp: number) {
   return new Date(timestamp * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -75,60 +34,68 @@ function formatDuration(milliseconds: number | null) {
   return seconds < 60 ? `${seconds.toFixed(1)} 秒` : `${Math.floor(seconds / 60)} 分 ${Math.round(seconds % 60)} 秒`;
 }
 
-export default function AgentChat({ enabled, onOpenTrace, onLabels }: {
+export default function AgentChat({ enabled, taskBrief, onOpenTrace, onLabels }: {
   enabled: boolean;
+  taskBrief: ReturnType<typeof useTaskBrief>;
   onOpenTrace: (traceId: string) => void;
   onLabels?: (labels: ReportedPartLabels) => void;
 }) {
-  const [state, setState] = useState<AgentState | null>(null);
+  const {state, error: connectionError, refresh, accept} = useAgentSession();
   const [draft, setDraft] = useState("");
-  const [error, setError] = useState("");
+  const [actionError, setError] = useState("");
+  const error = actionError || connectionError;
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [settings, setSettings] = useState<ProjectSettings | null>(null);
   const [settingsDirty, setSettingsDirty] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
   const [sending, setSending] = useState(false);
-  const endOfEvents = useRef<HTMLDivElement>(null);
+  const [retryingReview, setRetryingReview] = useState(false);
+  const reviewRequest = useRef<{run_id: string; retry_id: string} | null>(null);
+  const eventList = useRef<HTMLDivElement>(null);
+  const messageField = useRef<HTMLTextAreaElement>(null);
+  const followLatest = useRef(true);
+  const briefStatus = taskBrief.record?.status;
+  const needsStatement = briefStatus === "none";
+  const canSend = Boolean(!taskBrief.submitting && state?.configured && (needsStatement || (briefStatus === "ready" && state.codex_available)));
+  const briefVersion = taskBrief.record?.brief_version ?? 1;
+  const briefCreated = taskBrief.record?.created_at;
+  const hasConversation = briefCreated === undefined
+    ? Boolean(state?.events.length)
+    : Boolean(state?.turns?.some(turn => turn.started_at >= briefCreated));
 
-  const refresh = useCallback(async () => {
-    try {
-      const current = await readAgentState();
-      setState(current);
-      onLabels?.(recordedTargetLabels(current.events));
-      if (!settingsDirty) setSettings(current.project_settings);
-      setError("");
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
-    }
-  }, [settingsDirty, onLabels]);
-
-  useEffect(() => { void refresh(); }, [refresh]);
   useEffect(() => {
-    const timer = window.setInterval(() => { void refresh(); }, state?.status === "running" ? 1000 : 5000);
-    return () => window.clearInterval(timer);
-  }, [refresh, state?.status]);
-  useEffect(() => { endOfEvents.current?.scrollIntoView({ block: "end" }); }, [state?.events.length]);
+    if (state) onLabels?.(recordedTargetLabels(state.events));
+  }, [state, onLabels]);
+  useEffect(() => {
+    if (state && !settingsDirty) setSettings(state.project_settings);
+  }, [state, settingsDirty]);
+  useEffect(() => {
+    const list = eventList.current;
+    if (enabled && list && followLatest.current) list.scrollTop = list.scrollHeight;
+  }, [enabled, state?.events.length, state?.status]);
 
-  async function sendMessage(event: FormEvent) {
-    event.preventDefault();
-    const message = draft.trim();
-    if (!message || sending || state?.status === "running") return;
+  async function sendMessage(message: string) {
+    if (!message || !canSend || sending || !enabled || state?.status === "running") return;
     setSending(true);
     setError("");
     try {
+      if (needsStatement) {
+        if (await taskBrief.submit({ task_statement: message })) setDraft("");
+        return;
+      }
       const response = await fetch(documentAgentUrl(), {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message }),
+        body: JSON.stringify({ message, expected_version: briefVersion }),
       });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "AI 请求失败");
+      followLatest.current = true;
       setDraft("");
-      setState(result);
+      accept(result);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause));
     } finally {
       setSending(false);
-      void refresh();
     }
   }
 
@@ -166,7 +133,32 @@ export default function AgentChat({ enabled, onOpenTrace, onLabels }: {
     }
   }
 
+  async function retryReview(runId: string) {
+    if (!enabled || retryingReview || state?.status === "running") return;
+    setRetryingReview(true);
+    setError("");
+    try {
+      if (reviewRequest.current?.run_id !== runId) {
+        reviewRequest.current = {run_id: runId, retry_id: crypto.randomUUID().replaceAll("-", "")};
+      }
+      const response = await fetch(documentAgentUrl("retry-verification"), {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(reviewRequest.current),
+      });
+      const nextState = await response.json();
+      if (!response.ok) throw new Error(nextState.error || "未能继续验收");
+      reviewRequest.current = null;
+      accept(nextState);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : String(cause));
+      await refresh();
+    } finally {
+      setRetryingReview(false);
+    }
+  }
+
   const running = state?.status === "running";
+  const available = Boolean(state?.configured && state.codex_available);
   const turns = new Map((state?.turns ?? []).map(turn => [turn.trace_id, turn]));
   const lastEventIndex = new Map<string, number>();
   const activitiesByTrace = new Map<string, AgentEvent[]>();
@@ -182,13 +174,16 @@ export default function AgentChat({ enabled, onOpenTrace, onLabels }: {
   });
   return <section className="agent-chat" aria-label="工程 AI 会话" hidden={!enabled}>
     <div className="agent-chat-header">
-      <div><Bot size={17}/><strong>工程 AI</strong></div>
-      <button type="button" aria-label="设置世界参数" title="设置世界参数" onClick={() => {
+      <span className="agent-model-icon" aria-hidden="true"><Cpu size={18}/></span>
+      <div className="agent-model-info"><span>当前模型{state?.reasoning_effort && <> · {state.reasoning_effort}</>}</span>
+        <strong>{state ? state.model || "尚未配置" : error ? "无法读取" : "读取中…"}</strong></div>
+      {state && !running && <Badge tone={state.status === "failed" ? "danger" : available ? "info" : "neutral"}>
+        {state.status === "failed" ? "失败" : available ? "就绪" : "待配置"}</Badge>}
+      <IconButton label="设置世界参数" icon={<Settings2 size={16}/>} aria-expanded={settingsOpen}
+        variant="secondary" disabled={!settings} onClick={() => {
         if (settingsOpen && state) { setSettings(state.project_settings); setSettingsDirty(false); }
         setSettingsOpen(value => !value);
-      }}>
-        <Settings2 size={16}/>
-      </button>
+      }}/>
     </div>
     {settingsOpen && settings && <form className="agent-settings" onSubmit={saveSettings}>
       <label>导入格宽（m）<input type="number" min="0.000001" max="10" step="any" value={settings.import_voxel_size_m}
@@ -198,16 +193,24 @@ export default function AgentChat({ enabled, onOpenTrace, onLabels }: {
       <p>导入与细化时均会执行最小计算格宽约束。</p>
       <button type="submit" disabled={savingSettings}>{savingSettings ? "保存中…" : "保存本工程参数"}</button>
     </form>}
-    <div className="agent-chat-model">
-      <span>{state?.configured ? `${state.model} · ${state.reasoning_effort}` : "AI 配置缺失"}</span>
-      <span data-status={running ? "running" : state?.status ?? "idle"}>{running ? "运行中" : state?.status === "failed" ? "失败" : "就绪"}</span>
-    </div>
-    {!state?.codex_available && <p className="agent-chat-notice">未检测到 Codex CLI，请安装后重启工作台。</p>}
-    {!state?.configured && <p className="agent-chat-notice">请在 .angrid/agent.json 设置本地模型 API。密钥不进入工程存档或浏览器回执。</p>}
+    <div className="agent-events" aria-live="polite" ref={eventList} onScroll={event => {
+      const list = event.currentTarget;
+      followLatest.current = list.scrollHeight - list.scrollTop - list.clientHeight < 32;
+    }}>
+    {state && !state.codex_available && <p className="agent-chat-notice">未检测到 Codex CLI，请安装后重启工作台。</p>}
+    {state && !state.configured && <p className="agent-chat-notice">请在 <code>.angrid/agent.json</code> 设置本地模型 API。密钥保存在本机。</p>}
+    <TaskBriefPanel {...taskBrief} hasConversation={hasConversation}
+      canStart={available && !running && !sending && enabled}
+      canPlan={Boolean(state?.configured && !running && !sending && enabled)}
+      start={() => void sendMessage(`请根据本工程的原始题面、补充说明和第 ${briefVersion} 版拆题清单开始解题。`)}/>
     {error && <p className="agent-chat-error" role="alert">{error}</p>}
     {state?.error && !error && <p className="agent-chat-error" role="alert">{state.error}</p>}
-    <div className="agent-events" aria-live="polite">
-      {!state?.events.length && <div className="agent-chat-empty">发送题目或几何任务。AI 会读取 Skill，通过本工程 MCP 导入和操作模型。</div>}
+      {briefStatus === "none" && state && !state.events.length && !running && !error && !state.error && <GridBackground
+        className="agent-chat-empty" color="rgba(148, 183, 255, .18)" size={26} speed={enabled ? 12 : 0} fade={92} reveal={false}>
+        <EmptyState bare icon={<Box/>} title="提交原题" text="填写原题和限制，拆题 AI 会生成本工程的任务清单。"
+          action={canSend && <button type="button" className="agent-write-link" onClick={() => messageField.current?.focus()}>
+            填写题面<span aria-hidden="true">↘</span></button>}/>
+      </GridBackground>}
       {state?.events.map((item, index) => {
         const turn = item.trace_id ? turns.get(item.trace_id) : undefined;
         const isLastTurnEvent = !!item.trace_id && lastEventIndex.get(item.trace_id) === index;
@@ -226,7 +229,8 @@ export default function AgentChat({ enabled, onOpenTrace, onLabels }: {
         }
         return <article key={`${item.created_at}-${index}`} data-role={item.role} data-kind={item.event_type}>
         <div><div className="agent-event-label"><span>{item.event_type === "progress" && <Activity size={13}/>}
-          {item.role === "user" ? "你" : item.event_type === "activity" ? "工具活动" : "AI"}</span>
+          {item.role === "user" ? "你" : item.role === "system" ? "系统"
+            : item.event_type === "message" ? "解题 AI 报告" : "工程 AI"}</span>
           <span>{item.trace_id && item.event_type !== "activity"
             && <button type="button" onClick={() => onOpenTrace(item.trace_id!)}>播放本轮过程</button>}
           <time>{formatTime(item.created_at)}</time></span></div>
@@ -246,21 +250,29 @@ export default function AgentChat({ enabled, onOpenTrace, onLabels }: {
             visible={enabled}/>}
       </article>;
       })}
-      {running && <div className="agent-working"><LoaderCircle size={15}/>正在分析并调用工程工具…</div>}
-      <div ref={endOfEvents}/>
+      <AgentVerification
+        onRetry={retryReview} retrying={retryingReview}
+        disabled={!enabled || running || sending || taskBrief.submitting}
+        record={briefStatus !== "ready" || state?.task_outcome?.verification_status === "unverified" ||
+          (state?.verification?.brief_version ?? 1) !== briefVersion ? null : state?.verification}
+        hasReport={briefStatus === "ready" && Boolean(state?.events.some(item =>
+          item.role === "assistant" && item.event_type === "message" && item.created_at >= (briefCreated ?? 0)))}/>
+      {running && <div className="agent-working"><ThinkingLoader phases={["正在处理本轮任务"]} phase={0} size="sm" variant="plain"/></div>}
     </div>
-    <form className="agent-composer" onSubmit={sendMessage}>
-      <textarea aria-label="发送给工程 AI" placeholder="描述题目、约束或需要验证的几何关系…" rows={3}
-        maxLength={20000} value={draft} disabled={!state?.configured || !state.codex_available || running || !enabled}
+    <form className="agent-composer" onSubmit={event => { event.preventDefault(); void sendMessage(draft.trim()); }}>
+      <textarea ref={messageField} aria-label="发送给工程 AI" placeholder={needsStatement ? "粘贴原题和补充限制…" : "描述题目或几何约束…"} rows={2}
+        maxLength={20000} value={draft} disabled={!canSend || running || !enabled}
         onChange={event => setDraft(event.target.value)} onKeyDown={event => {
           if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
             event.preventDefault(); event.currentTarget.form?.requestSubmit();
           }
         }}/>
-      <div><small>Enter 发送 · Shift+Enter 换行</small>
-        {running ? <button type="button" aria-label="停止 AI" onClick={() => void cancel()}><Square size={15}/></button>
-          : <button type="submit" aria-label="发送消息" disabled={!draft.trim() || sending || !state?.configured || !state.codex_available}>
-            {sending ? <LoaderCircle size={15}/> : <Send size={15}/>}</button>}</div>
+      <div className="agent-composer-actions"><div className="agent-shortcuts">
+        <span><Kbd keys="enter"/> 发送</span><span><Kbd keys={["shift", "enter"]}/> 换行</span></div>
+        {running ? <button type="button" aria-label="停止 AI" title="停止 AI" onClick={() => void cancel()}><Square size={13} fill="currentColor"/></button>
+          : <button type="submit" aria-label={needsStatement ? "提交原题并拆题" : "发送消息"}
+              title={needsStatement ? "提交原题并拆题" : "发送消息"} disabled={!canSend || !draft.trim() || sending || !enabled}>
+            {sending ? <LoaderCircle size={16}/> : <ArrowUp size={17}/>}</button>}</div>
     </form>
   </section>;
 }

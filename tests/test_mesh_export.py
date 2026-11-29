@@ -60,6 +60,23 @@ def adaptive_asset():
 
 
 class MeshExportTests(unittest.TestCase):
+    def test_part_filter_can_resolve_distinct_parts_across_selected_entities(self):
+        left = adaptive_asset()
+        right = adaptive_asset()
+        right["parts"][0]["part_id"] = "insert"
+        right["asset_ref"] = _asset_digest(right)
+        assets = {asset["asset_ref"]: asset for asset in (left, right)}
+        entities = [cube(name, geometry_ref=asset["asset_ref"], local_bounds_m=asset["bounds_m"])
+                    for name, asset in (("base", left), ("pin", right), ("copy", right))]
+        assembly = world(*entities)
+        output = export_mesh(assembly, assets, entity_ids=["base", "pin"], part_ids=["patch", "insert"],
+                             mode="parts", surface="voxel")
+        self.assertEqual(set(glb_scene(output).graph.nodes_geometry), {"patch", "insert"})
+        for selected, part, error in ((["base", "pin"], "missing", "unknown part_ids"),
+                                      (["pin", "copy"], "insert", "ambiguous part_id")):
+            with self.subTest(part=part), self.assertRaisesRegex(WorldError, error):
+                export_mesh(assembly, assets, entity_ids=selected, part_ids=[part], mode="parts")
+
     def test_source_packing_preserves_exact_heights_with_submetre_translation(self):
         from angrid.geometry.io.mesh_export import encode_source_mesh
 
@@ -237,6 +254,39 @@ class MeshExportTests(unittest.TestCase):
             transform, key = emitted.graph[name]
             heights[name] = emitted.geometry[key].vertices[:, 1] + transform[1, 3]
         self.assertEqual(heights["base"].max(), heights["upper"].min())
+
+    def test_translated_source_frame_preserves_sub_float32_clearances(self):
+        from angrid.geometry.assets.adaptive import IndexedAsset
+
+        offset = float(np.float32(.12))
+        source_frame = np.eye(4)
+        source_frame[2, 3] = offset
+        base = trimesh.creation.box(bounds=[[0, 0, 0], [2, 2, float(np.float32(.6))]])
+        stem = trimesh.creation.box(bounds=[[0, 0, float(np.float32(1.1))], [.1, .1, 1.5]])
+        body = trimesh.creation.box(bounds=[[-1, -1, 1.5], [1, 1, 5.5]])
+        assets, entities = {}, []
+        for name, mesh in (("base", base), ("upper", trimesh.util.concatenate([stem, body]))):
+            mesh.apply_translation([0, 0, offset])
+            ref = "sha256:" + sha256(name.encode()).hexdigest()
+            asset = {"asset_ref": ref, "source": {"format": "glb", "sha256": name,
+                     "source_to_asset": source_frame.ravel().tolist()},
+                     "parts": [{"part_id": name, "triangle_count": len(mesh.faces)}]}
+            assets[ref] = IndexedAsset(asset, None, lambda part, ids, mesh=mesh: mesh.triangles)
+            entities.append(cube(name, geometry_ref=ref,
+                                 local_bounds_m={"min": mesh.bounds[0].tolist(), "max": mesh.bounds[1].tolist()}))
+
+        contact_shift = float(np.float32(.6)) - 1.5
+        for delta in (-2.0**-26, 0., 2.0**-26):
+            entities[1]["translation_m"][2] = contact_shift + delta
+            for same_file in (False, True):
+                heights = {}
+                for group in ([entities] if same_file else [[entity] for entity in entities]):
+                    scene = glb_scene(export_mesh(world(*group), assets, mode="parts", surface="indexed"))
+                    for name in scene.graph.nodes_geometry:
+                        pose, geometry = scene.graph[name]
+                        heights[name] = np.unique(scene.geometry[geometry].vertices[:, 1] + pose[1, 3])
+                with self.subTest(delta=delta, same_file=same_file):
+                    self.assertEqual(heights["upper"][1] - heights["base"][-1], delta)
 
     def test_unions_remove_contacts_and_overlaps_and_retain_triangle_sources(self):
         scene = world(cube("A"), cube("B", (1, 0, 0)))

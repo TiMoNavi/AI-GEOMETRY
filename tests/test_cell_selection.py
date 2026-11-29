@@ -136,6 +136,7 @@ class CellSelectionTests(TestCase):
         self.assertEqual([(e["depth"], e["morton"]) for e in events if e["action"] == "select"], [(2, 8)])
         self.assertEqual([{k: e[k] for k in ("depth", "morton")} for e in events if e["action"] == "defer"],
                          result["frontier"])
+        self.assertEqual(result["state_filter_counts"], {"solid": 1})
         decisions = [e for e in events if e["action"] in ("select", "expand") or e["reason"] == "state_filter"]
         self.assertEqual(len(decisions), result["visited_nodes"])
         self.assertEqual(events[-1]["action"], "defer")

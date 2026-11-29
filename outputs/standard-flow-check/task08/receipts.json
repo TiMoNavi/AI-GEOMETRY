@@ -1,0 +1,265 @@
+[
+  {
+    "document": "91bd87b7d10d59b485f31cfef8c8dbfc",
+    "call": 3609,
+    "tool": "motion-check-cell-rotation",
+    "status": "ok",
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "status": "clear",
+      "angle_range_deg": [
+        -65,
+        25
+      ],
+      "axis": [
+        0,
+        0,
+        -1
+      ],
+      "pivot_m": [
+        4.634999752044678,
+        -1.4899999499320984,
+        0.42
+      ],
+      "pairs": [
+        {
+          "status": "clear",
+          "overlap_intervals_deg": [],
+          "unresolved_intervals_deg": [],
+          "stop_reason": "angular_coverage_complete"
+        },
+        {
+          "status": "clear"
+        }
+      ]
+    },
+    "error": null
+  },
+  {
+    "document": "ef4f82eb296a55fdbc967c3a0df2b299",
+    "call": 3614,
+    "tool": "translate",
+    "status": "ok",
+    "result": {
+      "step": {
+        "step": 4,
+        "parent_step": 3,
+        "source_message": "3572/3573 set target x=4.599999904632568+.55, y=-2+.95; only translate complete chair.",
+        "tool": "translate",
+        "version_before": 3,
+        "version_after": 4,
+        "status": "ok",
+        "selection_before": [
+          "C-chair"
+        ],
+        "selection_after": [
+          "C-chair"
+        ],
+        "hit_ids": [
+          "C-chair"
+        ],
+        "args": {
+          "base_version": 3,
+          "unit": "m",
+          "ids": [
+            "C-chair"
+          ],
+          "delta": [
+            -0.149999809265137,
+            -0.6700000047683716,
+            0
+          ]
+        },
+        "changes": {
+          "count": 1
+        }
+      }
+    },
+    "error": null
+  },
+  {
+    "document": "ef4f82eb296a55fdbc967c3a0df2b299",
+    "call": 3629,
+    "tool": "motion-check-rotation",
+    "status": "ok",
+    "result": {
+      "branch": "main",
+      "step": 4,
+      "complete": true,
+      "first_contact_deg": 20.90760048645597,
+      "overlap_intervals_deg": [
+        {
+          "start_deg": 20.90760048645597,
+          "end_deg": 77.18324455907178,
+          "include_start": false,
+          "include_end": false
+        }
+      ],
+      "contact_intervals_deg": [
+        {
+          "start_deg": 20.90760048645597,
+          "end_deg": 77.18324455907178,
+          "include_start": true,
+          "include_end": true
+        }
+      ],
+      "unresolved_intervals_deg": [],
+      "angle_range_deg": [
+        0,
+        90
+      ],
+      "reference_angle_deg": 65,
+      "axis": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "pivot_m": [
+        4.634999752044678,
+        -1.4899999499320984,
+        0.42
+      ],
+      "pairs": [
+        {
+          "method": "continuous_convex_separating_axes",
+          "complete": true,
+          "moving": {
+            "entity_id": "C-door-moving",
+            "part_id": "C011",
+            "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39"
+          },
+          "obstacle": {
+            "entity_id": "C-chair",
+            "part_id": "C040",
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+          },
+          "contact_intervals_deg": [
+            {
+              "start_deg": 20.90760048645597,
+              "end_deg": 77.18324455907178,
+              "include_start": true,
+              "include_end": true
+            }
+          ],
+          "overlap_intervals_deg": [
+            {
+              "start_deg": 20.90760048645597,
+              "end_deg": 77.18324455907178,
+              "include_start": false,
+              "include_end": false
+            }
+          ],
+          "unresolved_intervals_deg": []
+        },
+        {
+          "method": "disjoint_axial_ranges",
+          "complete": true,
+          "moving": {
+            "entity_id": "C-door-moving",
+            "omitted_fields": 2
+          },
+          "contact_intervals_deg": [],
+          "overlap_intervals_deg": [],
+          "unresolved_intervals_deg": []
+        }
+      ]
+    },
+    "error": null
+  },
+  {
+    "document": "ef4f82eb296a55fdbc967c3a0df2b299",
+    "call": 3672,
+    "tool": "motion-check-rotation",
+    "status": "ok",
+    "result": {
+      "branch": "main",
+      "step": 4,
+      "complete": true,
+      "first_contact_deg": -77.18324455907177,
+      "overlap_intervals_deg": [
+        {
+          "start_deg": -77.18324455907177,
+          "end_deg": -20.90760048645597,
+          "include_start": false,
+          "include_end": false
+        }
+      ],
+      "contact_intervals_deg": [
+        {
+          "start_deg": -77.18324455907177,
+          "end_deg": -20.90760048645597,
+          "include_start": true,
+          "include_end": true
+        }
+      ],
+      "unresolved_intervals_deg": [],
+      "angle_range_deg": [
+        -90,
+        0
+      ],
+      "reference_angle_deg": -65,
+      "axis": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "pivot_m": [
+        4.634999752044678,
+        -1.4899999499320984,
+        0.42
+      ],
+      "pairs": [
+        {
+          "method": "continuous_convex_separating_axes",
+          "complete": true,
+          "moving": {
+            "entity_id": "C-door-moving",
+            "part_id": "C011",
+            "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39"
+          },
+          "obstacle": {
+            "entity_id": "C-chair",
+            "part_id": "C040",
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+          },
+          "contact_intervals_deg": [
+            {
+              "start_deg": -77.18324455907177,
+              "end_deg": -20.90760048645597,
+              "include_start": true,
+              "include_end": true
+            }
+          ],
+          "overlap_intervals_deg": [
+            {
+              "start_deg": -77.18324455907177,
+              "end_deg": -20.90760048645597,
+              "include_start": false,
+              "include_end": false
+            }
+          ],
+          "unresolved_intervals_deg": []
+        },
+        {
+          "method": "disjoint_axial_ranges",
+          "complete": true,
+          "moving": {
+            "entity_id": "C-door-moving",
+            "part_id": "C012",
+            "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39"
+          },
+          "obstacle": {
+            "entity_id": "C-chair",
+            "part_id": "C040",
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+          },
+          "contact_intervals_deg": [],
+          "overlap_intervals_deg": [],
+          "unresolved_intervals_deg": []
+        }
+      ]
+    },
+    "error": null
+  }
+]

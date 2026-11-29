@@ -1,0 +1,81 @@
+from contextlib import closing
+from pathlib import Path
+from statistics import median
+from datetime import datetime,timezone
+from hashlib import sha256
+from importlib.metadata import version
+from tempfile import TemporaryDirectory
+from time import perf_counter_ns,get_clock_info
+import json, shutil, gc, platform, sqlite3, sys, os, subprocess
+from angrid.application.session import Session
+from angrid.application.documents import EMPTY_WORLD
+from angrid.core.world import read_json
+from angrid.geometry.motion import cell_rotation, cell_translation
+
+folder=Path('outputs/gap-followup-20261129')
+report=json.loads((folder/'task10-motion-replay.json').read_text('utf8'))
+ai=json.loads((folder/'task10-ai.json').read_text('utf8'))
+doc=Path(ai['isolated_db']+'.documents')/(ai['document_id']+'.angrid')
+inputs={c['id']:c for c in report['results']}
+initial=read_json(EMPTY_WORLD)
+queue=[15,18,20]
+wallclock=get_clock_info('perf_counter')
+cpu=json.loads(subprocess.check_output(['powershell','-NoProfile','-Command','Get-CimInstance -ClassName Win32_Processor | Select-Object -First 1 Name,NumberOfCores,NumberOfLogicalProcessors | ConvertTo-Json -Compress'],encoding='utf8'))
+env={'cpu':cpu['Name'].strip(),'physical_cores':cpu['NumberOfCores'],'logical_processors':cpu['NumberOfLogicalProcessors'],'python':platform.python_version(),'implementation':platform.python_implementation(),'os':platform.platform(),'sqlite':sqlite3.sqlite_version,'numpy':version('numpy'),'application_clock':wallclock.implementation,'clock_resolution_s':wallclock.resolution}
+initial_sha=sha256(doc.read_bytes()).hexdigest()
+rows={k:[] for k in queue}
+expected={}
+metrics=['indexed_node_lookups','indexed_node_db_reads','planar_block_node_reads','planar_block_directory_db_reads','planar_block_profile_db_reads','indexed_surface_face_reads','source_blob_reads','source_triangle_reads']
+def run(file,case,method):
+    shutil.copyfile(doc,file)
+    with closing(Session(initial,db_path=file)) as ss:
+        store=ss._store
+        before={name:getattr(store,name).cache_info().currsize for name in ('_cached_node','_block_ranges','_block_profile')}
+        assert all(n==0 for n in before.values())
+        if method=='full_traversal':
+            ss._separated_motion_pairs=lambda *args, **kw: {}
+        gc.collect()
+        start=perf_counter_ns()
+        reply=ss.invoke(case['tool'],case['original_args'])
+        end=perf_counter_ns()
+        assert reply['status']=='ok',reply.get('error')
+        result=reply['result'];p=result['pairs'][0]
+        assert result['status']==case['before_status']
+        semantic=(['status','clear_intervals_deg','overlap_intervals_deg','unresolved_intervals_deg','overlap_witnesses','pending_windows','pending_pair_examples','resolution_limit_count','resolution_examples'] if case['id']==15 else ['status','end_status','parameter_interval','definite_overlap_intervals','possible_overlap_intervals','definite_contact_intervals','possible_contact_intervals','contact_witness','overlap_witness','end_face_contact_witness','remaining_pairs'])
+        verdict={k:p[k] for k in semantic}
+        assert result['source_triangle_reads']==0
+        if case['id'] in expected:
+            assert verdict==expected[case['id']],(case['id'],verdict,expected[case['id']])
+        else: expected[case['id']]=verdict
+        assert result['geometry_reads']['indexed_node_lookups']==(case['before_node_lookups'] if method=='full_traversal' else case['after_node_lookups'])
+        return {'duration_ms':(end-start)/1e6,'node_lookups':result['geometry_reads']['indexed_node_lookups'],'pair_tests':result['pair_tests'],'reads':{k:result['geometry_reads'][k] for k in metrics if k in result['geometry_reads']},'stop_reason':p['stop_reason'],'pre_call_app_cache_sizes':before}
+start_utc=datetime.now(timezone.utc).isoformat()
+with TemporaryDirectory(prefix='angrid-motion-bench-') as td:
+    path=Path(td)
+    # One unmeasured call per route and operation loads Python modules and steadies disk page cache.
+    for k in queue:
+        for mode in ('envelope_enabled','full_traversal'):
+            run(path/f'w{k}_{mode}.angrid',inputs[k],mode)
+    for n in range(5):
+        for slot in range(len(queue)):
+            k=queue[(slot+n)%len(queue)]
+            order=['full_traversal','envelope_enabled']
+            if (n+queue.index(k))%2: order.reverse()
+            serial=[]
+            for mode in order:
+                item=run(path/f'r{n}_{k}_{mode}.angrid',inputs[k],mode)
+                serial.append({'method':mode,**item})
+            rows[k].append({'repeat':n+1,'runs':serial})
+        print('finished pair',n+1,flush=True)
+assert sha256(doc.read_bytes()).hexdigest()==initial_sha
+def timing(vals):
+    return {'median_ms':median(vals),'min_ms':min(vals),'max_ms':max(vals)}
+summaries={}
+for k,r in rows.items():
+    methods={name:[next(e for e in row['runs'] if e['method']==name) for row in r] for name in ('full_traversal','envelope_enabled')}
+    summaries[k]={name:{**timing([t['duration_ms'] for t in items]),'node_lookups':sorted({v['node_lookups'] for v in items}),'pair_tests':sorted({v['pair_tests'] for v in items})} for name,items in methods.items()}
+    legacy=summaries[k]['full_traversal']['median_ms'];new=summaries[k]['envelope_enabled']['median_ms']
+    summaries[k].update(ratio_of_medians=legacy/new,median_time_reduction_pct=100*(1-new/legacy),status=expected[k]['status'])
+docinfo={'independent_verdict':'all paired results agree on all motion predicates, complete time/angle intervals, unresolved ranges, contact and overlap witnesses','start_utc':start_utc,'end_utc':datetime.now(timezone.utc).isoformat(),'record':{'document_id':ai['document_id'],'trace_id':ai['trace_id'],'document_sha256':initial_sha,'arguments_from':'task10-motion-replay.json#results.original_args','fixed_glb_inputs_sha256':ai['files_sha256']},'environment':env,'method':{'scope':'One local Session.invoke call only, including snapshot lookup, tool argument validation, index access, geometry solver, and receipt generation. The timer starts after Session open and ends after the return. No import, database file copy, Session startup, AI turn, HTTP, GLB export, or complete contest wall time in these measurements.','baseline':'Same code and geometry with _separated_motion_pairs overridden on just the disposable Session to return an empty proof set. This runs the existing full occupancy traversal and pair solver. Both variants use the same current importer data and all other optimizations.','paired_order':'Five pairs for each of three exact original queries. Within each query execution order alternates each round, and query ordering rotates each round. Single benchmark process, no timed overlap.','cache_control':'Fresh byte-identical DB copy, SQLite connection, Session and verified empty node/block application caches per call. One excluded warm-up per mode and case. Windows filesystem cache is not flushed. No CPU affinity, isolation of background workloads, or baseline against another geometric engine.','timing':'Python perf_counter_ns wall clock. GC collection immediately prior to each measured call. All raw observations retained.'},'summaries':summaries,'matching_predicates':expected,'measurements':rows}
+out=folder/'task10-motion-benchmark.json';out.write_text(json.dumps(docinfo,ensure_ascii=False,indent=2)+'\n','utf8')
+print(json.dumps(summaries,ensure_ascii=False,indent=2))

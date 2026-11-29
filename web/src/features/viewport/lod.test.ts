@@ -4,12 +4,22 @@ import { Group, Object3D, Ray, Vector3 } from "three";
 import { pickSurfaceCut } from "./surfaceCutMeshes.ts";
 import { maxProxyLevel, surfaceDisplayLevel } from "../../geometry/lod.ts";
 import { buildDisplayTree, pickDisplayLeaf, storedResolution, visibleProxies } from "../../geometry/visibleLod.ts";
-import { nextPickRegion, pickRegion, subdivisionLines } from "../../geometry/regionPicking.ts";
+import { nextPickRegion, parentCellBounds, pickRegion, subdivisionLines } from "../../geometry/regionPicking.ts";
 import type { Cube, Vec3 } from "../../model/replay";
 
 function displayProxies(cubes: Cube[], size: number, level: number) {
   return visibleProxies(buildDisplayTree(cubes, size), level, () => true);
 }
+
+test("a recorded child has one immediate spatial parent, including at depth 17", () => {
+  const cell = {min: [3, -4, 8] as Vec3, max: [5, -2, 10] as Vec3};
+  assert.deepEqual(parentCellBounds(cell, 17, 8 ** 16 + 5), {min: [1, -4, 6], max: [5, 0, 10]});
+  assert.deepEqual(parentCellBounds(cell, 1, 2), {min: [3, -6, 8], max: [7, -2, 12]});
+  for (const [depth, morton] of [[0, 0], [2, 64], [1, -1], [2, 1.5], [18, 0]]) {
+    assert.equal(parentCellBounds(cell, depth, morton), undefined);
+  }
+  assert.equal(parentCellBounds({min: cell.min, max: cell.min}, 1, 0), undefined);
+});
 
 test("only stored expansion draws the fifteen shared octant grid lines inside the addressed cell", () => {
   const box: {min: Vec3; max: Vec3} = {min: [-4, 3, 7], max: [0, 7, 11]};

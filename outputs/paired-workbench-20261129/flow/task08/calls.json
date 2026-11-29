@@ -1,0 +1,6233 @@
+[
+  {
+    "id": 4512,
+    "tool": "history_read",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": null,
+    "args": {},
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "attempt_count": 0,
+      "next_before_step": null,
+      "steps": [
+        {
+          "step": 1,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-a7ba586d8c073a707111e2bad1d7e9a2fd8bbedf1932af020e3c403058958cee-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 C-room-static-open.glb",
+          "version_before": 0,
+          "version_after": 1,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        },
+        {
+          "step": 2,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-d2f22de07fd821e90fa945cdf97fd93ab8bd717f4042c7e20215f7e25ba1ad3b-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 C-door-moving.glb",
+          "version_before": 1,
+          "version_after": 2,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        },
+        {
+          "step": 3,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-9d7221b06ac754360673d43ae0c55ad6abc8a97e3aa68241b3aa5ffa757b939d-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 C-chair.glb",
+          "version_before": 2,
+          "version_after": 3,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 0.0,
+    "started_at": "2026-11-29T11:22:55.475+00:00",
+    "finished_at": "2026-11-29T11:22:55.486+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:22:55.475+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:22:55.479+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:22:55.484+00:00",
+        "handler": "_read"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:22:55.486+00:00"
+      }
+    ],
+    "request": {},
+    "title": "history_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4513,
+    "tool": "state_read",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": null,
+    "args": {},
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "selection": [
+        "C-chair"
+      ],
+      "world": {
+        "format_version": 2,
+        "version": 3,
+        "parent_version": 2,
+        "unit": "m",
+        "up_axis": "Z",
+        "cell_size_m": 0.1,
+        "entities": {
+          "count": 3
+        }
+      },
+      "entry": {
+        "step": 3,
+        "parent_step": 2,
+        "source_message": "按文件场景原位放置 C-chair.glb",
+        "tool": "instantiate_geometry_asset",
+        "version_before": 2,
+        "version_after": 3,
+        "status": "ok",
+        "call_id": "planning-placement-9d7221b06ac754360673d43ae0c55ad6abc8a97e3aa68241b3aa5ffa757b939d-1",
+        "tool_version": 1,
+        "selection_before": [
+          "C-door-moving"
+        ],
+        "selection_after": [
+          "C-chair"
+        ],
+        "hit_ids": [
+          "C-chair"
+        ],
+        "args": {
+          "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+          "entity_id": "C-chair",
+          "base_version": 2,
+          "translation_m": [
+            5.069999694824219,
+            -0.6299999952316284,
+            0.0
+          ]
+        },
+        "changes": {
+          "count": 1
+        }
+      },
+      "geometry_assets": {
+        "count": 3
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 47.0,
+    "started_at": "2026-11-29T11:22:55.517+00:00",
+    "finished_at": "2026-11-29T11:22:55.559+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:22:55.517+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:22:55.519+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:22:55.521+00:00",
+        "handler": "_read_state"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:22:55.559+00:00"
+      }
+    ],
+    "request": {},
+    "title": "state_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4516,
+    "tool": "geometry-measure-cells",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "地板靠敞开侧前缘及顶面格带",
+    "args": {
+      "entity_id": "C-room-static-open",
+      "part_id": "C001",
+      "depth": 6,
+      "local_box_m": [
+        [
+          0.2,
+          -0.01,
+          0.11
+        ],
+        [
+          1,
+          0.2,
+          0.13
+        ]
+      ],
+      "scan_scope": "local"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "stored_material_coverage",
+      "geometry_version": 0,
+      "source_volume_status": "solid_for_closed_meshes",
+      "source_material_bounds_certified": true,
+      "root_size_m": 6.4,
+      "finest_cell_size_m": 0.1,
+      "support_intervals_m": null,
+      "section": null,
+      "coordinate_space": "asset_local",
+      "depth": 6,
+      "source_triangle_reads": 0,
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "translation_m": [
+        4.369999885559082,
+        -2.0,
+        -0.11999999731779099
+      ],
+      "root_origin_m": [
+        0.18000011444091868,
+        -0.04999999999999982,
+        -0.030000002682209037
+      ],
+      "remaining_regions": [],
+      "volume_interval_m3": [
+        0.0,
+        0.027000000000000007
+      ],
+      "selection": {
+        "entity_id": "C-room-static-open",
+        "part_id": "C001",
+        "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+        "regions": [
+          {
+            "depth": 6,
+            "morton": 4
+          },
+          {
+            "depth": 6,
+            "morton": 5
+          },
+          {
+            "depth": 6,
+            "morton": 6
+          },
+          {
+            "depth": 6,
+            "morton": 7
+          },
+          {
+            "depth": 6,
+            "morton": 12
+          },
+          {
+            "depth": 6,
+            "morton": 13
+          },
+          {
+            "omitted_items": 21
+          }
+        ]
+      },
+      "traversal": {
+        "node_reads": 45,
+        "visited_nodes": 45,
+        "complete": true,
+        "stop_reason": "selection_covered"
+      },
+      "projection": {
+        "axis": "z",
+        "bounds_center_uv_interval_m": null,
+        "uv_axes": [
+          "x",
+          "y"
+        ],
+        "area_interval_m2": [
+          0.0,
+          0.2700000000000001
+        ]
+      },
+      "selection_search": {
+        "coarse_depth": 6,
+        "coverage": "outward_cell_cover",
+        "local_box_m": [
+          [
+            0.2,
+            -0.01,
+            0.11
+          ],
+          [
+            1,
+            0.2,
+            0.13
+          ]
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 45,
+        "indexed_node_db_reads": 40,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 5,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 2,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 31.0,
+    "started_at": "2026-11-29T11:23:05.108+00:00",
+    "finished_at": "2026-11-29T11:23:05.137+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:05.108+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:05.114+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:05.117+00:00",
+        "handler": "_measure_cells"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:05.123+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:05.137+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-cells",
+    "progress": {
+      "kind": "operation",
+      "metadata": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_basis": "stored_octree_cells",
+        "measurement_target": "stored_material_coverage",
+        "operation": "geometry-measure-cells",
+        "targets": [
+          {
+            "entity_id": "C-room-static-open",
+            "part_id": "C001",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                0.18000011444091868,
+                -0.04999999999999982,
+                -0.030000002682209037
+              ],
+              "root_size_m": 6.4
+            },
+            "world_pose": {
+              "translation": [
+                4.369999885559082,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      "event_count": 72,
+      "event": {
+        "action": "accumulate",
+        "depth": 6,
+        "morton": 532,
+        "state": "boundary",
+        "reason": "outer_only",
+        "volume_delta_m3": [
+          0.0,
+          0.0010000000000000002
+        ],
+        "volume_total_m3": [
+          0.0,
+          0.027000000000000007
+        ],
+        "targets": [
+          {
+            "entity_id": "C-room-static-open",
+            "part_id": "C001",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                0.18000011444091868,
+                -0.04999999999999982,
+                -0.030000002682209037
+              ],
+              "root_size_m": 6.4
+            },
+            "world_pose": {
+              "translation": [
+                4.369999885559082,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            },
+            "depth": 6,
+            "morton": 532,
+            "state": "boundary"
+          }
+        ]
+      },
+      "updated_at": "2026-11-29T11:23:05.131+00:00",
+      "capture_complete": true
+    },
+    "progress_event_count": 72,
+    "progress_lost_events": 0,
+    "event_keyframes": {
+      "expand": 0,
+      "deepest": 6,
+      "select": 6
+    },
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "recursive",
+      "targets": [
+        {
+          "entity_id": "C-room-static-open",
+          "role": "subject",
+          "part_id": "C001",
+          "depth": 6
+        },
+        {
+          "entity_id": "C-room-static-open",
+          "role": "subject",
+          "part_id": "C001"
+        }
+      ],
+      "operation_trace": {
+        "schema_version": 1,
+        "operation": "geometry-measure-cells",
+        "entity_id": "C-room-static-open",
+        "part_id": "C001",
+        "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_version": 0,
+        "coordinate_space": "asset_local",
+        "tree": {
+          "origin_m": [
+            0.18000011444091868,
+            -0.04999999999999982,
+            -0.030000002682209037
+          ],
+          "root_size_m": 6.4,
+          "max_depth": 6
+        },
+        "rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "translation_m": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "capture_complete": true,
+        "traversal_complete": true,
+        "stop_reason": "selection_covered",
+        "visited_nodes": 45,
+        "node_reads": 45,
+        "selected_count": 27,
+        "event_count": 72,
+        "atoms": [
+          {
+            "label": "遍历选区",
+            "operation": "geometry-select-cells",
+            "start": 0,
+            "count": 45
+          },
+          {
+            "label": "逐格累加材料体积",
+            "operation": "accumulate-cell-volume",
+            "start": 45,
+            "count": 27
+          }
+        ],
+        "call_id": 4516
+      },
+      "result_summary": "材料体积 [0, 0.027] m³",
+      "evidence_summary": "记录 72 个事件"
+    }
+  },
+  {
+    "id": 4517,
+    "tool": "geometry-measure-cells",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "左墙内面及邻接实格",
+    "args": {
+      "entity_id": "C-room-static-open",
+      "part_id": "C002",
+      "depth": 6,
+      "local_box_m": [
+        [
+          0.1,
+          0.1,
+          0.2
+        ],
+        [
+          0.25,
+          0.4,
+          0.5
+        ]
+      ],
+      "axis": "x",
+      "scan_scope": "local"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "stored_material_coverage",
+      "geometry_version": 0,
+      "source_volume_status": "solid_for_closed_meshes",
+      "source_material_bounds_certified": true,
+      "root_size_m": 6.4,
+      "finest_cell_size_m": 0.1,
+      "section": null,
+      "coordinate_space": "asset_local",
+      "depth": 6,
+      "source_triangle_reads": 0,
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "translation_m": [
+        4.369999885559082,
+        -2.0,
+        -0.11999999731779099
+      ],
+      "root_origin_m": [
+        -0.0199998855590815,
+        -0.04999999999999982,
+        0.06999999731779098
+      ],
+      "remaining_regions": [],
+      "volume_interval_m3": [
+        0.016,
+        0.03200000000000001
+      ],
+      "selection": {
+        "entity_id": "C-room-static-open",
+        "part_id": "C002",
+        "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+        "regions": [
+          {
+            "depth": 6,
+            "morton": 7
+          },
+          {
+            "depth": 6,
+            "morton": 14
+          },
+          {
+            "depth": 6,
+            "morton": 21
+          },
+          {
+            "depth": 6,
+            "morton": 23
+          },
+          {
+            "depth": 6,
+            "morton": 28
+          },
+          {
+            "depth": 6,
+            "morton": 30
+          },
+          {
+            "omitted_items": 26
+          }
+        ]
+      },
+      "traversal": {
+        "node_reads": 58,
+        "visited_nodes": 58,
+        "complete": true,
+        "stop_reason": "selection_covered"
+      },
+      "support_intervals_m": {
+        "x": {
+          "min": [
+            0.08000011444091851,
+            0.08000011444091851
+          ],
+          "max": [
+            0.1800001144409185,
+            0.28000011444091855
+          ]
+        },
+        "y": {
+          "min": [
+            0.05000000000000018,
+            0.05000000000000018
+          ],
+          "max": [
+            0.4500000000000002,
+            0.45000000000000023
+          ]
+        },
+        "z": {
+          "min": [
+            0.16999999731779097,
+            0.169999997317791
+          ],
+          "max": [
+            0.5699999973177909,
+            0.569999997317791
+          ]
+        }
+      },
+      "projection": {
+        "axis": "x",
+        "uv_axes": [
+          "y",
+          "z"
+        ],
+        "area_interval_m2": [
+          0.16,
+          0.16000000000000003
+        ],
+        "bounds_center_uv_interval_m": [
+          [
+            0.25000000000000017,
+            0.2500000000000002
+          ],
+          [
+            0.369999997317791,
+            0.36999999731779104
+          ]
+        ]
+      },
+      "selection_search": {
+        "coarse_depth": 6,
+        "coverage": "outward_cell_cover",
+        "local_box_m": [
+          [
+            0.1,
+            0.1,
+            0.2
+          ],
+          [
+            0.25,
+            0.4,
+            0.5
+          ]
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 58,
+        "indexed_node_db_reads": 42,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 16,
+        "omitted_fields": 19
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:23:05.228+00:00",
+    "finished_at": "2026-11-29T11:23:05.248+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:05.228+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:05.231+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:05.234+00:00",
+        "handler": "_measure_cells"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:05.237+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:05.248+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-cells",
+    "progress": {
+      "kind": "operation",
+      "metadata": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_basis": "stored_octree_cells",
+        "measurement_target": "stored_material_coverage",
+        "operation": "geometry-measure-cells",
+        "targets": [
+          {
+            "entity_id": "C-room-static-open",
+            "part_id": "C002",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.0199998855590815,
+                -0.04999999999999982,
+                0.06999999731779098
+              ],
+              "root_size_m": 6.4
+            },
+            "world_pose": {
+              "translation": [
+                4.369999885559082,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      "event_count": 90,
+      "event": {
+        "action": "accumulate",
+        "depth": 6,
+        "morton": 392,
+        "state": "boundary",
+        "reason": "outer_only",
+        "volume_delta_m3": [
+          0.0,
+          0.0010000000000000002
+        ],
+        "volume_total_m3": [
+          0.016,
+          0.03200000000000001
+        ],
+        "targets": [
+          {
+            "entity_id": "C-room-static-open",
+            "part_id": "C002",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.0199998855590815,
+                -0.04999999999999982,
+                0.06999999731779098
+              ],
+              "root_size_m": 6.4
+            },
+            "world_pose": {
+              "translation": [
+                4.369999885559082,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            },
+            "depth": 6,
+            "morton": 392,
+            "state": "boundary"
+          }
+        ]
+      },
+      "updated_at": "2026-11-29T11:23:05.245+00:00",
+      "capture_complete": true
+    },
+    "progress_event_count": 90,
+    "progress_lost_events": 0,
+    "event_keyframes": {
+      "expand": 0,
+      "deepest": 6,
+      "select": 6
+    },
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "recursive",
+      "targets": [
+        {
+          "entity_id": "C-room-static-open",
+          "role": "subject",
+          "part_id": "C002",
+          "depth": 6
+        },
+        {
+          "entity_id": "C-room-static-open",
+          "role": "subject",
+          "part_id": "C002"
+        }
+      ],
+      "operation_trace": {
+        "schema_version": 1,
+        "operation": "geometry-measure-cells",
+        "entity_id": "C-room-static-open",
+        "part_id": "C002",
+        "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_version": 0,
+        "coordinate_space": "asset_local",
+        "tree": {
+          "origin_m": [
+            -0.0199998855590815,
+            -0.04999999999999982,
+            0.06999999731779098
+          ],
+          "root_size_m": 6.4,
+          "max_depth": 6
+        },
+        "rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "translation_m": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "capture_complete": true,
+        "traversal_complete": true,
+        "stop_reason": "selection_covered",
+        "visited_nodes": 58,
+        "node_reads": 58,
+        "selected_count": 32,
+        "event_count": 90,
+        "atoms": [
+          {
+            "label": "遍历选区",
+            "operation": "geometry-select-cells",
+            "start": 0,
+            "count": 58
+          },
+          {
+            "label": "逐格累加材料体积",
+            "operation": "accumulate-cell-volume",
+            "start": 58,
+            "count": 32
+          }
+        ],
+        "call_id": 4517
+      },
+      "result_summary": "材料体积 [0.016, 0.032] m³",
+      "evidence_summary": "记录 90 个事件"
+    }
+  },
+  {
+    "id": 4518,
+    "tool": "geometry-measure-cells",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "整椅投影中心、落地和最高格界",
+    "args": {
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "scan_scope": "whole_projection"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "stored_material_coverage",
+      "geometry_version": 0,
+      "source_volume_status": "solid_for_closed_meshes",
+      "source_material_bounds_certified": true,
+      "root_size_m": 1.6,
+      "finest_cell_size_m": 0.1,
+      "support_intervals_m": null,
+      "section": null,
+      "coordinate_space": "asset_local",
+      "depth": 4,
+      "source_triangle_reads": 0,
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "translation_m": [
+        5.069999694824219,
+        -0.6299999952316284,
+        0.0
+      ],
+      "root_origin_m": [
+        -0.01999969482421804,
+        -0.020000004768371715,
+        -0.05
+      ],
+      "remaining_regions": [],
+      "volume_interval_m3": [
+        0.0,
+        0.10400000000000002
+      ],
+      "selection": {
+        "entity_id": "C-chair",
+        "part_id": "C040",
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+        "regions": [
+          {
+            "depth": 0,
+            "morton": 0
+          }
+        ]
+      },
+      "traversal": {
+        "node_reads": 140,
+        "visited_nodes": 289,
+        "complete": true,
+        "stop_reason": "selection_covered"
+      },
+      "projection": {
+        "axis": "z",
+        "bounds_center_uv_interval_m": null,
+        "uv_axes": [
+          "x",
+          "y"
+        ],
+        "area_interval_m2": [
+          0.0,
+          0.30000000000000004
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 140,
+        "indexed_node_db_reads": 140,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 47.0,
+    "started_at": "2026-11-29T11:23:05.310+00:00",
+    "finished_at": "2026-11-29T11:23:05.353+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:05.310+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:05.313+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:05.314+00:00",
+        "handler": "_measure_cells"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:05.317+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:05.353+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-cells",
+    "progress": {
+      "kind": "operation",
+      "metadata": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_basis": "stored_octree_cells",
+        "measurement_target": "stored_material_coverage",
+        "operation": "geometry-measure-cells",
+        "targets": [
+          {
+            "entity_id": "C-chair",
+            "part_id": "C040",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.01999969482421804,
+                -0.020000004768371715,
+                -0.05
+              ],
+              "root_size_m": 1.6
+            },
+            "world_pose": {
+              "translation": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      "event_count": 542,
+      "event": {
+        "action": "accumulate",
+        "depth": 1,
+        "morton": 7,
+        "state": "empty",
+        "reason": "empty_zero",
+        "volume_delta_m3": [
+          0.0,
+          0.0
+        ],
+        "volume_total_m3": [
+          0.0,
+          0.10400000000000002
+        ],
+        "targets": [
+          {
+            "entity_id": "C-chair",
+            "part_id": "C040",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.01999969482421804,
+                -0.020000004768371715,
+                -0.05
+              ],
+              "root_size_m": 1.6
+            },
+            "world_pose": {
+              "translation": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            },
+            "depth": 1,
+            "morton": 7,
+            "state": "empty"
+          }
+        ]
+      },
+      "updated_at": "2026-11-29T11:23:05.350+00:00",
+      "capture_complete": true
+    },
+    "progress_event_count": 542,
+    "progress_lost_events": 0,
+    "event_keyframes": {
+      "expand": 0,
+      "deepest": 4,
+      "select": 4
+    },
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "recursive",
+      "targets": [
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040"
+        }
+      ],
+      "operation_trace": {
+        "schema_version": 1,
+        "operation": "geometry-measure-cells",
+        "entity_id": "C-chair",
+        "part_id": "C040",
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_version": 0,
+        "coordinate_space": "asset_local",
+        "tree": {
+          "origin_m": [
+            -0.01999969482421804,
+            -0.020000004768371715,
+            -0.05
+          ],
+          "root_size_m": 1.6,
+          "max_depth": 4
+        },
+        "rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "translation_m": [
+          5.069999694824219,
+          -0.6299999952316284,
+          0.0
+        ],
+        "capture_complete": true,
+        "traversal_complete": true,
+        "stop_reason": "selection_covered",
+        "visited_nodes": 289,
+        "node_reads": 140,
+        "selected_count": 253,
+        "event_count": 542,
+        "atoms": [
+          {
+            "label": "遍历选区",
+            "operation": "geometry-select-cells",
+            "start": 0,
+            "count": 289
+          },
+          {
+            "label": "逐格累加材料体积",
+            "operation": "accumulate-cell-volume",
+            "start": 289,
+            "count": 253
+          }
+        ],
+        "call_id": 4518
+      },
+      "result_summary": "材料体积 [0, 0.104] m³",
+      "evidence_summary": "记录 542 个事件"
+    }
+  },
+  {
+    "id": 4519,
+    "tool": "geometry-measure-cells",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "门扇格包络及铰轴候选与全程旋转半径筛查",
+    "args": {
+      "entity_id": "C-door-moving",
+      "part_id": "C011",
+      "scan_scope": "whole_support"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "stored_material_coverage",
+      "geometry_version": 0,
+      "source_volume_status": "solid_for_closed_meshes",
+      "source_material_bounds_certified": true,
+      "root_size_m": 3.2,
+      "finest_cell_size_m": 0.1,
+      "support_intervals_m": null,
+      "section": null,
+      "coordinate_space": "asset_local",
+      "depth": 5,
+      "source_triangle_reads": 0,
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "translation_m": [
+        4.626547336578369,
+        -1.508126139640808,
+        0.009999990463256836
+      ],
+      "root_origin_m": [
+        -0.07654733657836843,
+        -0.04187386035919194,
+        -0.05999999046325684
+      ],
+      "remaining_regions": [],
+      "volume_interval_m3": [
+        0.0,
+        0.3570000000000001
+      ],
+      "selection": {
+        "entity_id": "C-door-moving",
+        "part_id": "C011",
+        "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39",
+        "regions": [
+          {
+            "depth": 0,
+            "morton": 0
+          }
+        ]
+      },
+      "traversal": {
+        "node_reads": 495,
+        "visited_nodes": 1105,
+        "complete": true,
+        "stop_reason": "selection_covered"
+      },
+      "projection": {
+        "axis": "z",
+        "bounds_center_uv_interval_m": null,
+        "uv_axes": [
+          "x",
+          "y"
+        ],
+        "area_interval_m2": [
+          0.0,
+          0.17000000000000004
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 495,
+        "indexed_node_db_reads": 495,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 109.0,
+    "started_at": "2026-11-29T11:23:05.398+00:00",
+    "finished_at": "2026-11-29T11:23:05.513+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:05.398+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:05.408+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:05.412+00:00",
+        "handler": "_measure_cells"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:05.413+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:05.513+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-cells",
+    "progress": {
+      "kind": "operation",
+      "metadata": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_basis": "stored_octree_cells",
+        "measurement_target": "stored_material_coverage",
+        "operation": "geometry-measure-cells",
+        "targets": [
+          {
+            "entity_id": "C-door-moving",
+            "part_id": "C011",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.07654733657836843,
+                -0.04187386035919194,
+                -0.05999999046325684
+              ],
+              "root_size_m": 3.2
+            },
+            "world_pose": {
+              "translation": [
+                4.626547336578369,
+                -1.508126139640808,
+                0.009999990463256836
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      "event_count": 2072,
+      "event": {
+        "action": "accumulate",
+        "depth": 1,
+        "morton": 7,
+        "state": "empty",
+        "reason": "empty_zero",
+        "volume_delta_m3": [
+          0.0,
+          0.0
+        ],
+        "volume_total_m3": [
+          0.0,
+          0.3570000000000001
+        ],
+        "targets": [
+          {
+            "entity_id": "C-door-moving",
+            "part_id": "C011",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.07654733657836843,
+                -0.04187386035919194,
+                -0.05999999046325684
+              ],
+              "root_size_m": 3.2
+            },
+            "world_pose": {
+              "translation": [
+                4.626547336578369,
+                -1.508126139640808,
+                0.009999990463256836
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            },
+            "depth": 1,
+            "morton": 7,
+            "state": "empty"
+          }
+        ]
+      },
+      "updated_at": "2026-11-29T11:23:05.510+00:00",
+      "capture_complete": true
+    },
+    "progress_event_count": 2072,
+    "progress_lost_events": 0,
+    "event_keyframes": {
+      "expand": 0,
+      "deepest": 5,
+      "select": 5
+    },
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "recursive",
+      "targets": [
+        {
+          "entity_id": "C-door-moving",
+          "role": "subject",
+          "part_id": "C011"
+        }
+      ],
+      "operation_trace": {
+        "schema_version": 1,
+        "operation": "geometry-measure-cells",
+        "entity_id": "C-door-moving",
+        "part_id": "C011",
+        "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39",
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_version": 0,
+        "coordinate_space": "asset_local",
+        "tree": {
+          "origin_m": [
+            -0.07654733657836843,
+            -0.04187386035919194,
+            -0.05999999046325684
+          ],
+          "root_size_m": 3.2,
+          "max_depth": 5
+        },
+        "rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "translation_m": [
+          4.626547336578369,
+          -1.508126139640808,
+          0.009999990463256836
+        ],
+        "capture_complete": true,
+        "traversal_complete": true,
+        "stop_reason": "selection_covered",
+        "visited_nodes": 1105,
+        "node_reads": 495,
+        "selected_count": 967,
+        "event_count": 2072,
+        "atoms": [
+          {
+            "label": "遍历选区",
+            "operation": "geometry-select-cells",
+            "start": 0,
+            "count": 1105
+          },
+          {
+            "label": "逐格累加材料体积",
+            "operation": "accumulate-cell-volume",
+            "start": 1105,
+            "count": 967
+          }
+        ],
+        "call_id": 4519
+      },
+      "result_summary": "材料体积 [0, 0.357] m³",
+      "evidence_summary": "记录 2072 个事件"
+    }
+  },
+  {
+    "id": 4520,
+    "tool": "geometry-measure-cells",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "把手与椅顶的全程高度筛查",
+    "args": {
+      "entity_id": "C-door-moving",
+      "part_id": "C012",
+      "scan_scope": "whole_support"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "stored_material_coverage",
+      "geometry_version": 0,
+      "source_volume_status": "solid_for_closed_meshes",
+      "source_material_bounds_certified": true,
+      "root_size_m": 0.2,
+      "finest_cell_size_m": 0.1,
+      "support_intervals_m": null,
+      "section": null,
+      "coordinate_space": "asset_local",
+      "depth": 1,
+      "source_triangle_reads": 0,
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "translation_m": [
+        4.626547336578369,
+        -1.508126139640808,
+        0.009999990463256836
+      ],
+      "root_origin_m": [
+        0.6234526634216317,
+        0.2581261396408079,
+        0.9400000095367431
+      ],
+      "remaining_regions": [],
+      "volume_interval_m3": [
+        0.0,
+        0.0020000000000000005
+      ],
+      "selection": {
+        "entity_id": "C-door-moving",
+        "part_id": "C012",
+        "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39",
+        "regions": [
+          {
+            "depth": 0,
+            "morton": 0
+          }
+        ]
+      },
+      "traversal": {
+        "node_reads": 3,
+        "visited_nodes": 9,
+        "complete": true,
+        "stop_reason": "selection_covered"
+      },
+      "projection": {
+        "axis": "z",
+        "bounds_center_uv_interval_m": null,
+        "uv_axes": [
+          "x",
+          "y"
+        ],
+        "area_interval_m2": [
+          0.0,
+          0.020000000000000004
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 3,
+        "indexed_node_db_reads": 3,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:23:05.557+00:00",
+    "finished_at": "2026-11-29T11:23:05.571+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:05.557+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:05.559+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:05.562+00:00",
+        "handler": "_measure_cells"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:05.565+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:05.571+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-cells",
+    "progress": {
+      "kind": "operation",
+      "metadata": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_basis": "stored_octree_cells",
+        "measurement_target": "stored_material_coverage",
+        "operation": "geometry-measure-cells",
+        "targets": [
+          {
+            "entity_id": "C-door-moving",
+            "part_id": "C012",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                0.6234526634216317,
+                0.2581261396408079,
+                0.9400000095367431
+              ],
+              "root_size_m": 0.2
+            },
+            "world_pose": {
+              "translation": [
+                4.626547336578369,
+                -1.508126139640808,
+                0.009999990463256836
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      "event_count": 17,
+      "event": {
+        "action": "accumulate",
+        "depth": 1,
+        "morton": 7,
+        "state": "empty",
+        "reason": "empty_zero",
+        "volume_delta_m3": [
+          0.0,
+          0.0
+        ],
+        "volume_total_m3": [
+          0.0,
+          0.0020000000000000005
+        ],
+        "targets": [
+          {
+            "entity_id": "C-door-moving",
+            "part_id": "C012",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                0.6234526634216317,
+                0.2581261396408079,
+                0.9400000095367431
+              ],
+              "root_size_m": 0.2
+            },
+            "world_pose": {
+              "translation": [
+                4.626547336578369,
+                -1.508126139640808,
+                0.009999990463256836
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            },
+            "depth": 1,
+            "morton": 7,
+            "state": "empty"
+          }
+        ]
+      },
+      "updated_at": "2026-11-29T11:23:05.568+00:00",
+      "capture_complete": true
+    },
+    "progress_event_count": 17,
+    "progress_lost_events": 0,
+    "event_keyframes": {
+      "expand": 0,
+      "select": 1,
+      "deepest": 1
+    },
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "recursive",
+      "targets": [
+        {
+          "entity_id": "C-door-moving",
+          "role": "subject",
+          "part_id": "C012"
+        }
+      ],
+      "operation_trace": {
+        "schema_version": 1,
+        "operation": "geometry-measure-cells",
+        "entity_id": "C-door-moving",
+        "part_id": "C012",
+        "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39",
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_version": 0,
+        "coordinate_space": "asset_local",
+        "tree": {
+          "origin_m": [
+            0.6234526634216317,
+            0.2581261396408079,
+            0.9400000095367431
+          ],
+          "root_size_m": 0.2,
+          "max_depth": 1
+        },
+        "rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "translation_m": [
+          4.626547336578369,
+          -1.508126139640808,
+          0.009999990463256836
+        ],
+        "capture_complete": true,
+        "traversal_complete": true,
+        "stop_reason": "selection_covered",
+        "visited_nodes": 9,
+        "node_reads": 3,
+        "selected_count": 8,
+        "event_count": 17,
+        "atoms": [
+          {
+            "label": "遍历选区",
+            "operation": "geometry-select-cells",
+            "start": 0,
+            "count": 9
+          },
+          {
+            "label": "逐格累加材料体积",
+            "operation": "accumulate-cell-volume",
+            "start": 9,
+            "count": 8
+          }
+        ],
+        "call_id": 4520
+      },
+      "result_summary": "材料体积 [0, 0.002] m³",
+      "evidence_summary": "记录 17 个事件"
+    }
+  },
+  {
+    "id": 4525,
+    "tool": "geometry-locate-cell-anchor",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4516、4517 前缘/内面格带宽100 mm，实际基准要求1 mm，读取三实际支持面。",
+    "args": {
+      "tolerance_m": 0.001,
+      "axes": {
+        "x": {
+          "selection": {
+            "entity_id": "C-room-static-open",
+            "part_id": "C002"
+          },
+          "side": "max",
+          "basis": "indexed_surface"
+        },
+        "y": {
+          "selection": {
+            "entity_id": "C-room-static-open",
+            "part_id": "C001"
+          },
+          "side": "min",
+          "basis": "indexed_surface"
+        },
+        "z": {
+          "selection": {
+            "entity_id": "C-room-static-open",
+            "part_id": "C001"
+          },
+          "side": "max",
+          "basis": "indexed_surface"
+        }
+      }
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "indexed_triangle_surfaces",
+      "measurement_target": "world_support_plane_intersection",
+      "coordinate_space": "world",
+      "position_error_upper_m": 0.0,
+      "status": "within_tolerance",
+      "source_triangle_reads": 0,
+      "point_world_m": [
+        4.599999904632568,
+        -2.0,
+        0.0
+      ],
+      "projected_support_evidence": {},
+      "indexed_support_evidence": {
+        "x": {
+          "max": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 28,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "y": {
+          "min": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "z": {
+          "max": {
+            "visited_nodes": 0,
+            "unique_faces_tested": 12,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 2,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        }
+      },
+      "axis_intervals_m": {
+        "x": [
+          4.599999904632568,
+          4.599999904632568
+        ],
+        "y": [
+          -2.0,
+          -2.0
+        ],
+        "z": [
+          0.0,
+          0.0
+        ]
+      },
+      "pivot_evidence": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "max_nodes": 4096,
+        "tolerance_m": 0.001,
+        "axes": {
+          "x": {
+            "side": "max",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "C-room-static-open",
+              "part_id": "C002",
+              "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64"
+            }
+          },
+          "y": {
+            "side": "min",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "C-room-static-open",
+              "part_id": "C001",
+              "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64"
+            }
+          },
+          "z": {
+            "side": "max",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "C-room-static-open",
+              "part_id": "C001",
+              "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64"
+            }
+          }
+        }
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 40,
+        "indexed_surface_face_bytes": 2880,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      },
+      "inputs": [
+        {
+          "geometry_version": 0,
+          "rotation_axes": [
+            1,
+            2,
+            3
+          ],
+          "translation_m": {
+            "omitted_items": 3
+          },
+          "omitted_fields": 1
+        },
+        {
+          "omitted_items": 1
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T11:23:24.919+00:00",
+    "finished_at": "2026-11-29T11:23:24.932+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:24.919+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:24.923+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:24.925+00:00",
+        "handler": "_locate_cell_anchor"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:24.928+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:24.932+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-locate-cell-anchor",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4526,
+    "tool": "geometry-locate-cell-anchor",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4518 整椅格不可确定极值中心和底面到1 mm，取原面两轴极差中心及最低点。",
+    "args": {
+      "tolerance_m": 0.001,
+      "axes": {
+        "x": {
+          "selection": {
+            "entity_id": "C-chair",
+            "part_id": "C040"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "y": {
+          "selection": {
+            "entity_id": "C-chair",
+            "part_id": "C040"
+          },
+          "side": "center",
+          "basis": "indexed_surface"
+        },
+        "z": {
+          "selection": {
+            "entity_id": "C-chair",
+            "part_id": "C040"
+          },
+          "side": "min",
+          "basis": "indexed_surface"
+        }
+      }
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "indexed_triangle_surfaces",
+      "measurement_target": "world_support_plane_intersection",
+      "coordinate_space": "world",
+      "position_error_upper_m": 0.0,
+      "status": "within_tolerance",
+      "source_triangle_reads": 0,
+      "point_world_m": [
+        5.299999713897705,
+        -0.3799999952316284,
+        0.0
+      ],
+      "projected_support_evidence": {},
+      "indexed_support_evidence": {
+        "x": {
+          "min": {
+            "visited_nodes": 45,
+            "unique_faces_tested": 104,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 45,
+            "unique_faces_tested": 106,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 4,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "y": {
+          "min": {
+            "visited_nodes": 32,
+            "unique_faces_tested": 41,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          },
+          "max": {
+            "visited_nodes": 32,
+            "unique_faces_tested": 23,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 0,
+              "vertex_index": 2,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        },
+        "z": {
+          "min": {
+            "visited_nodes": 16,
+            "unique_faces_tested": 41,
+            "extreme_exact": true,
+            "face_witness": {
+              "face_id": 50,
+              "vertex_index": 0,
+              "point_world_m": {
+                "omitted_items": 3
+              }
+            }
+          }
+        }
+      },
+      "axis_intervals_m": {
+        "x": [
+          5.299999713897705,
+          5.299999713897705
+        ],
+        "y": [
+          -0.3799999952316284,
+          -0.3799999952316284
+        ],
+        "z": [
+          0.0,
+          0.0
+        ]
+      },
+      "pivot_evidence": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "max_nodes": 4096,
+        "tolerance_m": 0.001,
+        "axes": {
+          "x": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "C-chair",
+              "part_id": "C040",
+              "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+            }
+          },
+          "y": {
+            "side": "center",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "C-chair",
+              "part_id": "C040",
+              "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+            }
+          },
+          "z": {
+            "side": "min",
+            "basis": "indexed_surface",
+            "selection": {
+              "entity_id": "C-chair",
+              "part_id": "C040",
+              "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+            }
+          }
+        }
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 103,
+        "indexed_node_db_reads": 103,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 176,
+        "omitted_fields": 8
+      },
+      "omitted_fields": 1
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 31.0,
+    "started_at": "2026-11-29T11:23:24.968+00:00",
+    "finished_at": "2026-11-29T11:23:24.999+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:24.968+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:24.972+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:24.975+00:00",
+        "handler": "_locate_cell_anchor"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:24.980+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:24.999+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-locate-cell-anchor",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4527,
+    "tool": "geometry-measure-section",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4519、4520 格的两端相对于把手已定位，100 mm格不解40 mm厚度中线及0.1°角，取底面矩形。",
+    "args": {
+      "entity_id": "C-door-moving",
+      "part_id": "C011",
+      "plane_point_m": [
+        0,
+        0,
+        0.009999990463256836
+      ],
+      "plane_normal": [
+        0,
+        0,
+        1
+      ],
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-door-moving",
+      "part_id": "C011",
+      "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39",
+      "coordinate_space": "world",
+      "source_triangle_count": 12,
+      "surface_policy": "indexed_only",
+      "source_completeness_basis": "persisted_face_index",
+      "section_coverage_basis": "conservative_octree_plane_slab",
+      "search_method": "octree",
+      "visited_nodes": 35,
+      "metric": "triangle_mesh_plane_section",
+      "geometry_basis": "indexed_surface_triangles",
+      "unit": "m",
+      "tolerance_m": 1e-09,
+      "source_complete": false,
+      "closed_mesh": true,
+      "candidate_triangle_count": 10,
+      "triangles_tested": 10,
+      "section_area_m2": null,
+      "area_status": "unknown",
+      "complete_for_section": false,
+      "stop_reason": "plane_coplanar_with_surface",
+      "source_triangle_reads": 0,
+      "translation_m": [
+        4.626547336578369,
+        -1.508126139640808,
+        0.009999990463256836
+      ],
+      "plane_point_m": [
+        0.0,
+        0.0,
+        0.009999990463256836
+      ],
+      "plane_normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "touch_points_m": [],
+      "coplanar_face_ids": [
+        0,
+        1
+      ],
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 35,
+        "indexed_node_db_reads": 35,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 10,
+        "indexed_surface_face_bytes": 720,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {
+          "triangles_tested": 10
+        }
+      },
+      "intersected_face_ids": [
+        0,
+        1,
+        2,
+        3,
+        6,
+        7,
+        {
+          "omitted_items": 4
+        }
+      ],
+      "segments": [
+        {
+          "segment_id": 0,
+          "face_ids": [
+            2
+          ],
+          "points_m": [
+            [
+              4.643452167510986,
+              -1.508126139640808,
+              0.009999990463256836
+            ],
+            [
+              4.626547336578369,
+              -1.4718737602233887,
+              0.009999990463256836
+            ]
+          ]
+        },
+        {
+          "segment_id": 1,
+          "face_ids": [
+            10
+          ],
+          "points_m": [
+            [
+              4.643452167510986,
+              -1.508126139640808,
+              0.009999990463256836
+            ],
+            [
+              5.441003322601318,
+              -1.1362221240997314,
+              0.009999990463256836
+            ]
+          ]
+        },
+        {
+          "segment_id": 2,
+          "face_ids": [
+            9
+          ],
+          "points_m": [
+            [
+              4.626547336578369,
+              -1.4718737602233887,
+              0.009999990463256836
+            ],
+            [
+              5.424098491668701,
+              {
+                "omitted_items": 2
+              }
+            ]
+          ]
+        },
+        {
+          "omitted_items": 1
+        }
+      ],
+      "omitted_fields": 1,
+      "review_geometry": {
+        "points": [],
+        "segments": [
+          [
+            [
+              4.643452167510986,
+              -1.508126139640808,
+              0.009999990463256836
+            ],
+            [
+              4.626547336578369,
+              -1.4718737602233887,
+              0.009999990463256836
+            ]
+          ],
+          [
+            [
+              4.643452167510986,
+              -1.508126139640808,
+              0.009999990463256836
+            ],
+            [
+              5.441003322601318,
+              -1.1362221240997314,
+              0.009999990463256836
+            ]
+          ],
+          [
+            [
+              4.626547336578369,
+              -1.4718737602233887,
+              0.009999990463256836
+            ],
+            [
+              5.424098491668701,
+              -1.099969744682312,
+              0.009999990463256836
+            ]
+          ],
+          [
+            [
+              5.441003322601318,
+              -1.1362221240997314,
+              0.009999990463256836
+            ],
+            [
+              5.424098491668701,
+              -1.099969744682312,
+              0.009999990463256836
+            ]
+          ]
+        ],
+        "polygons": [],
+        "xy_segments": []
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 0.0,
+    "started_at": "2026-11-29T11:23:25.038+00:00",
+    "finished_at": "2026-11-29T11:23:25.051+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:25.038+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:25.041+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:25.045+00:00",
+        "handler": "_prepare_geometry_measure_section"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:25.048+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:25.051+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-section",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "geometry_evidence",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-door-moving",
+          "role": "subject",
+          "part_id": "C011"
+        }
+      ],
+      "evidence": {
+        "points": [],
+        "segments": [
+          [
+            [
+              4.643452167510986,
+              -1.508126139640808,
+              0.009999990463256836
+            ],
+            [
+              4.626547336578369,
+              -1.4718737602233887,
+              0.009999990463256836
+            ]
+          ],
+          [
+            [
+              4.643452167510986,
+              -1.508126139640808,
+              0.009999990463256836
+            ],
+            [
+              5.441003322601318,
+              -1.1362221240997314,
+              0.009999990463256836
+            ]
+          ],
+          [
+            [
+              4.626547336578369,
+              -1.4718737602233887,
+              0.009999990463256836
+            ],
+            [
+              5.424098491668701,
+              -1.099969744682312,
+              0.009999990463256836
+            ]
+          ],
+          [
+            [
+              5.441003322601318,
+              -1.1362221240997314,
+              0.009999990463256836
+            ],
+            [
+              5.424098491668701,
+              -1.099969744682312,
+              0.009999990463256836
+            ]
+          ]
+        ],
+        "polygons": [],
+        "xy_segments": []
+      },
+      "evidence_summary": "已检验 10 个三角面 · 回放几何 4 条空间线段"
+    }
+  },
+  {
+    "id": 4528,
+    "tool": "geometry-measure-section",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4516、4518 边界格不解1 mm落地，读取地板顶面处共面椅脚及其面号。",
+    "args": {
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "plane_point_m": [
+        0,
+        0,
+        0
+      ],
+      "plane_normal": [
+        0,
+        0,
+        1
+      ],
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+      "coordinate_space": "world",
+      "source_triangle_count": 176,
+      "surface_policy": "indexed_only",
+      "source_completeness_basis": "persisted_face_index",
+      "section_coverage_basis": "conservative_octree_plane_slab",
+      "search_method": "octree",
+      "visited_nodes": 16,
+      "metric": "triangle_mesh_plane_section",
+      "geometry_basis": "indexed_surface_triangles",
+      "unit": "m",
+      "tolerance_m": 1e-09,
+      "source_complete": false,
+      "closed_mesh": true,
+      "candidate_triangle_count": 41,
+      "triangles_tested": 41,
+      "section_area_m2": null,
+      "area_status": "unknown",
+      "complete_for_section": false,
+      "stop_reason": "plane_coplanar_with_surface",
+      "source_triangle_reads": 0,
+      "translation_m": [
+        5.069999694824219,
+        -0.6299999952316284,
+        0.0
+      ],
+      "plane_point_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "plane_normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "touch_points_m": [],
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 16,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 41,
+        "indexed_surface_face_bytes": 2952,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {
+          "triangles_tested": 41
+        }
+      },
+      "intersected_face_ids": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        {
+          "omitted_items": 35
+        }
+      ],
+      "segments": [
+        {
+          "segment_id": 0,
+          "face_ids": [
+            101
+          ],
+          "points_m": [
+            [
+              5.507499694824219,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5974999666213989,
+              0.0
+            ]
+          ]
+        },
+        {
+          "segment_id": 1,
+          "face_ids": [
+            99
+          ],
+          "points_m": [
+            [
+              5.507499694824219,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.507499694824219,
+              -0.5425000190734863,
+              0.0
+            ]
+          ]
+        },
+        {
+          "segment_id": 2,
+          "face_ids": [
+            95
+          ],
+          "points_m": [
+            [
+              5.452499866485596,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5425000190734863,
+              0.0
+            ]
+          ]
+        },
+        {
+          "omitted_items": 3
+        },
+        {
+          "omitted_items": 12
+        }
+      ],
+      "omitted_fields": 2,
+      "review_geometry": {
+        "points": [],
+        "segments": [
+          [
+            [
+              5.507499694824219,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5974999666213989,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.507499694824219,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.452499866485596,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.5974999666213989,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.1474995613098145,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.092499732971191,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.5425000190734863,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.5425000190734863,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.2175000011920929,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.507499694824219,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.452499866485596,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.2175000011920929,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.1474995613098145,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.092499732971191,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.16249999403953552,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.16249999403953552,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.16249999403953552,
+              0.0
+            ]
+          ]
+        ],
+        "polygons": [],
+        "xy_segments": []
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 0.0,
+    "started_at": "2026-11-29T11:23:25.088+00:00",
+    "finished_at": "2026-11-29T11:23:25.099+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:25.088+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:25.091+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:25.093+00:00",
+        "handler": "_prepare_geometry_measure_section"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:25.095+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:25.099+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-section",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "geometry_evidence",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040"
+        }
+      ],
+      "evidence": {
+        "points": [],
+        "segments": [
+          [
+            [
+              5.507499694824219,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5974999666213989,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.507499694824219,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.452499866485596,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.5974999666213989,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.1474995613098145,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.092499732971191,
+              -0.5974999666213989,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.5425000190734863,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.5425000190734863,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.5425000190734863,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.2175000011920929,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.507499694824219,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.452499866485596,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.2175000011920929,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.1474995613098145,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.092499732971191,
+              -0.2175000011920929,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.507499694824219,
+              -0.16249999403953552,
+              0.0
+            ],
+            [
+              5.452499866485596,
+              -0.16249999403953552,
+              0.0
+            ]
+          ],
+          [
+            [
+              5.1474995613098145,
+              -0.16249999403953552,
+              0.0
+            ],
+            [
+              5.092499732971191,
+              -0.16249999403953552,
+              0.0
+            ]
+          ]
+        ],
+        "polygons": [],
+        "xy_segments": []
+      },
+      "evidence_summary": "已检验 41 个三角面 · 回放几何 16 条空间线段"
+    }
+  },
+  {
+    "id": 4534,
+    "tool": "project-save-finding",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": "c08-shared",
+    "source_message": null,
+    "args": {
+      "id": "c08-shared",
+      "title": "两种椅位和全角程共用的实测基准",
+      "summary": "AnGrid world米制Z向上，敞开侧向内+Y、向右+X。基准C002内面X=4.599999904632568、C001前缘Y=-2、顶面Z=0。C040原外接矩形中心(5.299999713898,-0.379999995232)，底面0。C011远离C012的厚度边中点(4.634999752045,-1.489999949932)为竖直铰轴；相对门洞闭合方向+Y向室内绕-Z约65°。C011/C012同属C-door-moving。",
+      "evidence_call_ids": [
+        "4513",
+        "4516",
+        "4517",
+        "4518",
+        "4519",
+        "4520",
+        {
+          "omitted_items": 4
+        }
+      ]
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 6,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "id": "c08-shared",
+      "title": "两种椅位和全角程共用的实测基准",
+      "summary": "AnGrid world米制Z向上，敞开侧向内+Y、向右+X。基准C002内面X=4.599999904632568、C001前缘Y=-2、顶面Z=0。C040原外接矩形中心(5.299999713898,-0.379999995232)，底面0。C011远离C012的厚度边中点(4.634999752045,-1.489999949932)为竖直铰轴；相对门洞闭合方向+Y向室内绕-Z约65°。C011/C012同属C-door-moving。",
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "details": {},
+      "evidence_call_ids": [
+        "4513",
+        "4516",
+        "4517",
+        "4518",
+        "4519",
+        "4520",
+        {
+          "omitted_items": 4
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:23:34.145+00:00",
+    "finished_at": "2026-11-29T11:23:34.176+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:34.145+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:34.156+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:34.160+00:00",
+        "handler": "_save_finding"
+      },
+      {
+        "name": "committed",
+        "at": "2026-11-29T11:23:34.173+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:34.176+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 6
+    },
+    "title": "project-save-finding [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4536,
+    "tool": "branch_project",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": "c08-s1",
+    "source_message": null,
+    "args": {
+      "name": "第08题 状态1 原椅位",
+      "source_branch": "main",
+      "step": 3
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "url": "/project/48c6cfa025825716ba7f6e4464705917/",
+      "document": {
+        "id": "48c6cfa025825716ba7f6e4464705917",
+        "name": "第08题 状态1 原椅位"
+      },
+      "source": {
+        "id": "85e28a475e874e97823756dfb65e507e",
+        "name": "flow · 08 · 3e374cc87858",
+        "branch": "main",
+        "step": 3
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 125.0,
+    "started_at": "2026-11-29T11:23:41.206+00:00",
+    "finished_at": "2026-11-29T11:23:41.341+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:41.206+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:41.210+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:41.214+00:00",
+        "handler": "workspace_branch_project"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:41.341+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 7
+    },
+    "title": "branch_project [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4543,
+    "tool": "branch_project",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": "c08-s2",
+    "source_message": null,
+    "args": {
+      "name": "第08题 状态2 目标椅位",
+      "source_branch": "main",
+      "step": 3
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "url": "/project/2044c136c86c55e1b3b93ba1db6044e0/",
+      "document": {
+        "id": "2044c136c86c55e1b3b93ba1db6044e0",
+        "name": "第08题 状态2 目标椅位"
+      },
+      "source": {
+        "id": "85e28a475e874e97823756dfb65e507e",
+        "name": "flow · 08 · 3e374cc87858",
+        "branch": "main",
+        "step": 3
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 141.0,
+    "started_at": "2026-11-29T11:23:51.340+00:00",
+    "finished_at": "2026-11-29T11:23:51.478+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:51.340+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:51.346+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:51.347+00:00",
+        "handler": "workspace_branch_project"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:51.478+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 7
+    },
+    "title": "branch_project [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4545,
+    "tool": "geometry-inspect-planar-patch",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4518未解1mm，4528底面共面种子58，核实第一脚。",
+    "args": {
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "seed_face_id": 58,
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-chair",
+      "surface_policy": "indexed_only",
+      "search_method": "octree",
+      "visited_nodes": 16,
+      "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+      "part_id": "C040",
+      "coordinate_space": "asset_local",
+      "seed_face_id": 58,
+      "plane_tolerance_m": 1e-07,
+      "normal_tolerance_deg": 1e-05,
+      "source_triangle_count": 176,
+      "candidate_triangle_count": 41,
+      "selected_face_ids_truncated": false,
+      "selected_face_count": 2,
+      "selected_vertex_count": 4,
+      "affected_adjacent_face_count": 8,
+      "patch_area_m2": 0.0030249876737684644,
+      "source_triangle_reads": 0,
+      "translation_m": [
+        5.069999694824219,
+        -0.6299999952316284,
+        0.0
+      ],
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "plane_point_m": [
+        0.022500038146972656,
+        0.08749997615814209,
+        0.0
+      ],
+      "selected_face_ids": [
+        58,
+        59
+      ],
+      "bounds_m": {
+        "min": [
+          0.022500038146972656,
+          0.03250002861022949,
+          0.0
+        ],
+        "max": [
+          0.0774998664855957,
+          0.08749997615814209,
+          0.0
+        ]
+      },
+      "datum": {
+        "kind": "plane",
+        "point_m": [
+          0.022500038146972656,
+          0.08749997615814209,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 16,
+        "indexed_node_db_reads": 16,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 176,
+        "indexed_surface_face_bytes": 12672,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T11:23:51.578+00:00",
+    "finished_at": "2026-11-29T11:23:51.590+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:51.578+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:51.582+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:51.585+00:00",
+        "handler": "_inspect_planar_patch"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:51.586+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:51.590+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-inspect-planar-patch",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4546,
+    "tool": "geometry-inspect-planar-patch",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4518未解1mm，4528共面种子88，核实第二脚。",
+    "args": {
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "seed_face_id": 88,
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-chair",
+      "surface_policy": "indexed_only",
+      "search_method": "octree",
+      "visited_nodes": 16,
+      "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+      "part_id": "C040",
+      "coordinate_space": "asset_local",
+      "seed_face_id": 88,
+      "plane_tolerance_m": 1e-07,
+      "normal_tolerance_deg": 1e-05,
+      "source_triangle_count": 176,
+      "candidate_triangle_count": 41,
+      "selected_face_ids_truncated": false,
+      "selected_face_count": 2,
+      "selected_vertex_count": 4,
+      "affected_adjacent_face_count": 8,
+      "patch_area_m2": 0.0030249909520136953,
+      "source_triangle_reads": 0,
+      "translation_m": [
+        5.069999694824219,
+        -0.6299999952316284,
+        0.0
+      ],
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "plane_point_m": [
+        0.022500038146972656,
+        0.4675000011920929,
+        0.0
+      ],
+      "selected_face_ids": [
+        88,
+        89
+      ],
+      "bounds_m": {
+        "min": [
+          0.022500038146972656,
+          0.4124999940395355,
+          0.0
+        ],
+        "max": [
+          0.0774998664855957,
+          0.4675000011920929,
+          0.0
+        ]
+      },
+      "datum": {
+        "kind": "plane",
+        "point_m": [
+          0.022500038146972656,
+          0.4675000011920929,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 16,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 176,
+        "indexed_surface_face_bytes": 12672,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T11:23:51.636+00:00",
+    "finished_at": "2026-11-29T11:23:51.652+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:51.636+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:51.643+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:51.645+00:00",
+        "handler": "_inspect_planar_patch"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:51.648+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:51.652+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-inspect-planar-patch",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4547,
+    "tool": "geometry-inspect-planar-patch",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4518未解1mm，4528共面种子103，核实第三脚。",
+    "args": {
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "seed_face_id": 103,
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-chair",
+      "surface_policy": "indexed_only",
+      "search_method": "octree",
+      "visited_nodes": 16,
+      "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+      "part_id": "C040",
+      "coordinate_space": "asset_local",
+      "seed_face_id": 103,
+      "plane_tolerance_m": 1e-07,
+      "normal_tolerance_deg": 1e-05,
+      "source_triangle_count": 176,
+      "candidate_triangle_count": 41,
+      "selected_face_ids_truncated": false,
+      "selected_face_count": 2,
+      "selected_vertex_count": 4,
+      "affected_adjacent_face_count": 8,
+      "patch_area_m2": 0.0030249876737684644,
+      "source_triangle_reads": 0,
+      "translation_m": [
+        5.069999694824219,
+        -0.6299999952316284,
+        0.0
+      ],
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "plane_point_m": [
+        0.38250017166137695,
+        0.08749997615814209,
+        0.0
+      ],
+      "selected_face_ids": [
+        103,
+        104
+      ],
+      "bounds_m": {
+        "min": [
+          0.38250017166137695,
+          0.03250002861022949,
+          0.0
+        ],
+        "max": [
+          0.4375,
+          0.08749997615814209,
+          0.0
+        ]
+      },
+      "datum": {
+        "kind": "plane",
+        "point_m": [
+          0.38250017166137695,
+          0.08749997615814209,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 16,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 176,
+        "indexed_surface_face_bytes": 12672,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:23:51.686+00:00",
+    "finished_at": "2026-11-29T11:23:51.699+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:51.686+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:51.690+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:51.694+00:00",
+        "handler": "_inspect_planar_patch"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:51.696+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:51.699+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-inspect-planar-patch",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4548,
+    "tool": "geometry-inspect-planar-patch",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4518未解1mm，4528共面种子135，核实第四脚。",
+    "args": {
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "seed_face_id": 135,
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-chair",
+      "surface_policy": "indexed_only",
+      "search_method": "octree",
+      "visited_nodes": 16,
+      "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+      "part_id": "C040",
+      "coordinate_space": "asset_local",
+      "seed_face_id": 135,
+      "plane_tolerance_m": 1e-07,
+      "normal_tolerance_deg": 1e-05,
+      "source_triangle_count": 176,
+      "candidate_triangle_count": 41,
+      "selected_face_ids_truncated": false,
+      "selected_face_count": 2,
+      "selected_vertex_count": 4,
+      "affected_adjacent_face_count": 9,
+      "patch_area_m2": 0.0030249909520136953,
+      "source_triangle_reads": 0,
+      "translation_m": [
+        5.069999694824219,
+        -0.6299999952316284,
+        0.0
+      ],
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "normal": [
+        0.0,
+        0.0,
+        -1.0
+      ],
+      "plane_point_m": [
+        0.38250017166137695,
+        0.4675000011920929,
+        0.0
+      ],
+      "selected_face_ids": [
+        135,
+        136
+      ],
+      "bounds_m": {
+        "min": [
+          0.38250017166137695,
+          0.4124999940395355,
+          0.0
+        ],
+        "max": [
+          0.4375,
+          0.4675000011920929,
+          0.0
+        ]
+      },
+      "datum": {
+        "kind": "plane",
+        "point_m": [
+          0.38250017166137695,
+          0.4675000011920929,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          0.0,
+          -1.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 16,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 176,
+        "indexed_surface_face_bytes": 12672,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:23:51.731+00:00",
+    "finished_at": "2026-11-29T11:23:51.746+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:23:51.731+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:23:51.736+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:23:51.739+00:00",
+        "handler": "_inspect_planar_patch"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:23:51.742+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:23:51.746+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-inspect-planar-patch",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4557,
+    "tool": "geometry-inspect-planar-patch",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4516顶带未解1mm，4525面2为顶点见证，查三角形是否为顶面或侧面。",
+    "args": {
+      "entity_id": "C-room-static-open",
+      "part_id": "C001",
+      "seed_face_id": 2,
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-room-static-open",
+      "surface_policy": "indexed_only",
+      "search_method": "octree",
+      "visited_nodes": 150,
+      "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+      "part_id": "C001",
+      "coordinate_space": "asset_local",
+      "seed_face_id": 2,
+      "plane_tolerance_m": 1e-07,
+      "normal_tolerance_deg": 1e-05,
+      "source_triangle_count": 12,
+      "candidate_triangle_count": 10,
+      "selected_face_ids_truncated": false,
+      "selected_face_count": 2,
+      "selected_vertex_count": 4,
+      "affected_adjacent_face_count": 8,
+      "patch_area_m2": 0.5759999527931221,
+      "source_triangle_reads": 0,
+      "translation_m": [
+        4.369999885559082,
+        -2.0,
+        -0.11999999731779099
+      ],
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "normal": [
+        0.0,
+        -1.0,
+        0.0
+      ],
+      "plane_point_m": [
+        0.23000001907348633,
+        0.0,
+        0.0
+      ],
+      "selected_face_ids": [
+        2,
+        3
+      ],
+      "bounds_m": {
+        "min": [
+          0.23000001907348633,
+          0.0,
+          0.0
+        ],
+        "max": [
+          5.029999732971191,
+          0.0,
+          0.11999999731779099
+        ]
+      },
+      "datum": {
+        "kind": "plane",
+        "point_m": [
+          0.23000001907348633,
+          0.0,
+          0.0
+        ],
+        "normal": [
+          0.0,
+          -1.0,
+          0.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 150,
+        "indexed_node_db_reads": 150,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 12,
+        "indexed_surface_face_bytes": 864,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:24:01.148+00:00",
+    "finished_at": "2026-11-29T11:24:01.168+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:24:01.148+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:24:01.155+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:24:01.157+00:00",
+        "handler": "_inspect_planar_patch"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:24:01.161+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:24:01.168+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-inspect-planar-patch",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-room-static-open",
+          "role": "subject",
+          "part_id": "C001"
+        }
+      ]
+    }
+  },
+  {
+    "id": 4569,
+    "tool": "geometry-measure-section",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": null,
+    "source_message": "4516格顶带跨1mm，4525支持面z=0，验证完整地板顶面覆盖各脚。",
+    "args": {
+      "entity_id": "C-room-static-open",
+      "part_id": "C001",
+      "plane_point_m": [
+        0,
+        0,
+        0
+      ],
+      "plane_normal": [
+        0,
+        0,
+        1
+      ],
+      "surface_policy": "indexed_only"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "entity_id": "C-room-static-open",
+      "part_id": "C001",
+      "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+      "coordinate_space": "world",
+      "source_triangle_count": 12,
+      "surface_policy": "indexed_only",
+      "source_completeness_basis": "persisted_face_index",
+      "section_coverage_basis": "conservative_octree_plane_slab",
+      "search_method": "octree",
+      "visited_nodes": 2736,
+      "metric": "triangle_mesh_plane_section",
+      "geometry_basis": "indexed_surface_triangles",
+      "unit": "m",
+      "tolerance_m": 1e-09,
+      "source_complete": false,
+      "closed_mesh": true,
+      "candidate_triangle_count": 10,
+      "triangles_tested": 10,
+      "section_area_m2": null,
+      "area_status": "unknown",
+      "complete_for_section": false,
+      "stop_reason": "plane_coplanar_with_surface",
+      "source_triangle_reads": 0,
+      "translation_m": [
+        4.369999885559082,
+        -2.0,
+        -0.11999999731779099
+      ],
+      "plane_point_m": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "plane_normal": [
+        0.0,
+        0.0,
+        1.0
+      ],
+      "touch_points_m": [],
+      "coplanar_face_ids": [
+        4,
+        5
+      ],
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 2736,
+        "indexed_node_db_reads": 680,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 2056,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 120,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 10,
+        "indexed_surface_face_bytes": 720,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {
+          "triangles_tested": 10
+        }
+      },
+      "intersected_face_ids": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        {
+          "omitted_items": 4
+        }
+      ],
+      "segments": [
+        {
+          "segment_id": 0,
+          "face_ids": [
+            3
+          ],
+          "points_m": [
+            [
+              9.399999618530273,
+              -2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              -2.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "segment_id": 1,
+          "face_ids": [
+            11
+          ],
+          "points_m": [
+            [
+              9.399999618530273,
+              -2.0,
+              0.0
+            ],
+            [
+              9.399999618530273,
+              2.0,
+              0.0
+            ]
+          ]
+        },
+        {
+          "segment_id": 2,
+          "face_ids": [
+            8
+          ],
+          "points_m": [
+            [
+              4.599999904632568,
+              -2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              {
+                "omitted_items": 2
+              }
+            ]
+          ]
+        },
+        {
+          "omitted_items": 1
+        }
+      ],
+      "omitted_fields": 1,
+      "review_geometry": {
+        "points": [],
+        "segments": [
+          [
+            [
+              9.399999618530273,
+              -2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              -2.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              9.399999618530273,
+              -2.0,
+              0.0
+            ],
+            [
+              9.399999618530273,
+              2.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              4.599999904632568,
+              -2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              2.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              9.399999618530273,
+              2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              2.0,
+              0.0
+            ]
+          ]
+        ],
+        "polygons": [],
+        "xy_segments": []
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 31.0,
+    "started_at": "2026-11-29T11:24:13.474+00:00",
+    "finished_at": "2026-11-29T11:24:13.519+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:24:13.474+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:24:13.478+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:24:13.480+00:00",
+        "handler": "_prepare_geometry_measure_section"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:24:13.484+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:24:13.519+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-section",
+    "search_method": "octree",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "geometry_evidence",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": [
+        {
+          "entity_id": "C-room-static-open",
+          "role": "subject",
+          "part_id": "C001"
+        }
+      ],
+      "evidence": {
+        "points": [],
+        "segments": [
+          [
+            [
+              9.399999618530273,
+              -2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              -2.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              9.399999618530273,
+              -2.0,
+              0.0
+            ],
+            [
+              9.399999618530273,
+              2.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              4.599999904632568,
+              -2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              2.0,
+              0.0
+            ]
+          ],
+          [
+            [
+              9.399999618530273,
+              2.0,
+              0.0
+            ],
+            [
+              4.599999904632568,
+              2.0,
+              0.0
+            ]
+          ]
+        ],
+        "polygons": [],
+        "xy_segments": []
+      },
+      "evidence_summary": "已检验 10 个三角面 · 回放几何 4 条空间线段"
+    }
+  },
+  {
+    "id": 4613,
+    "tool": "project-save-finding",
+    "source": "mcp",
+    "trace_id": "dfe608d7852f477f849b216e6ea896be",
+    "client_id": "028e1e5bba3145c9b5c7fa5bd957235d",
+    "call_id": "c08-manifest",
+    "source_message": null,
+    "args": {
+      "id": "c08-delivery",
+      "title": "第08题两个独立成品快照与连续碰撞检验",
+      "summary": "状态1：48c6cfa025825716ba7f6e4464705917 main@3，副本格回执4568、事实4587，完整[0,90]°无接触或重叠。状态2：2044c136c86c55e1b3b93ba1db6044e0 main@4，纯平移4567、复测4584、落地4586、格扫4585及索引扫4597。首次20.9°；重叠开区间(20.907600486°,77.183244559°)，两端只接触。两者均无孤立相切；把手全程无接触。未导出GLB。",
+      "evidence_call_ids": [
+        "4534",
+        "4536",
+        "4543",
+        "4528",
+        "4545",
+        "4546",
+        {
+          "omitted_items": 4
+        }
+      ]
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 7,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "result": {
+      "id": "c08-delivery",
+      "title": "第08题两个独立成品快照与连续碰撞检验",
+      "summary": "状态1：48c6cfa025825716ba7f6e4464705917 main@3，副本格回执4568、事实4587，完整[0,90]°无接触或重叠。状态2：2044c136c86c55e1b3b93ba1db6044e0 main@4，纯平移4567、复测4584、落地4586、格扫4585及索引扫4597。首次20.9°；重叠开区间(20.907600486°,77.183244559°)，两端只接触。两者均无孤立相切；把手全程无接触。未导出GLB。",
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "details": {},
+      "evidence_call_ids": [
+        "4534",
+        "4536",
+        "4543",
+        "4528",
+        "4545",
+        "4546",
+        {
+          "omitted_items": 4
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:25:02.102+00:00",
+    "finished_at": "2026-11-29T11:25:02.127+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:25:02.102+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:25:02.106+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:25:02.109+00:00",
+        "handler": "_save_finding"
+      },
+      {
+        "name": "committed",
+        "at": "2026-11-29T11:25:02.123+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:25:02.127+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 7
+    },
+    "title": "project-save-finding [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4684,
+    "tool": "history_read",
+    "source": "mcp",
+    "trace_id": "f0170cdf245343eaadae85cdbf195397",
+    "client_id": "20081aa0870b489f98c43bcc2c01f1cc",
+    "call_id": null,
+    "source_message": null,
+    "args": {
+      "limit": 3
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "attempt_count": 0,
+      "next_before_step": null,
+      "steps": [
+        {
+          "step": 1,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-a7ba586d8c073a707111e2bad1d7e9a2fd8bbedf1932af020e3c403058958cee-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 C-room-static-open.glb",
+          "version_before": 0,
+          "version_after": 1,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        },
+        {
+          "step": 2,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-d2f22de07fd821e90fa945cdf97fd93ab8bd717f4042c7e20215f7e25ba1ad3b-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 C-door-moving.glb",
+          "version_before": 1,
+          "version_after": 2,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        },
+        {
+          "step": 3,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-9d7221b06ac754360673d43ae0c55ad6abc8a97e3aa68241b3aa5ffa757b939d-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 C-chair.glb",
+          "version_before": 2,
+          "version_after": 3,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 0.0,
+    "started_at": "2026-11-29T11:31:26.039+00:00",
+    "finished_at": "2026-11-29T11:31:26.049+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:31:26.039+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:31:26.042+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:31:26.047+00:00",
+        "handler": "_read"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:31:26.049+00:00"
+      }
+    ],
+    "request": {},
+    "title": "history_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4692,
+    "tool": "state_read",
+    "source": "mcp",
+    "trace_id": "f0170cdf245343eaadae85cdbf195397",
+    "client_id": "20081aa0870b489f98c43bcc2c01f1cc",
+    "call_id": null,
+    "source_message": "R11源工程快照：核对三实体与C-chair原始位姿及C040绑定。",
+    "args": {
+      "branch": "main",
+      "step": 3
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "selection": [
+        "C-chair"
+      ],
+      "world": {
+        "format_version": 2,
+        "version": 3,
+        "parent_version": 2,
+        "unit": "m",
+        "up_axis": "Z",
+        "cell_size_m": 0.1,
+        "entities": {
+          "count": 3
+        }
+      },
+      "entry": {
+        "step": 3,
+        "parent_step": 2,
+        "source_message": "按文件场景原位放置 C-chair.glb",
+        "tool": "instantiate_geometry_asset",
+        "version_before": 2,
+        "version_after": 3,
+        "status": "ok",
+        "call_id": "planning-placement-9d7221b06ac754360673d43ae0c55ad6abc8a97e3aa68241b3aa5ffa757b939d-1",
+        "tool_version": 1,
+        "selection_before": [
+          "C-door-moving"
+        ],
+        "selection_after": [
+          "C-chair"
+        ],
+        "hit_ids": [
+          "C-chair"
+        ],
+        "args": {
+          "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+          "entity_id": "C-chair",
+          "base_version": 2,
+          "translation_m": [
+            5.069999694824219,
+            -0.6299999952316284,
+            0.0
+          ]
+        },
+        "changes": {
+          "count": 1
+        }
+      },
+      "geometry_assets": {
+        "count": 3
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 47.0,
+    "started_at": "2026-11-29T11:31:38.984+00:00",
+    "finished_at": "2026-11-29T11:31:39.028+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:31:38.984+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:31:38.988+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:31:38.990+00:00",
+        "handler": "_read_state"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:31:39.028+00:00"
+      }
+    ],
+    "request": {},
+    "title": "state_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4694,
+    "tool": "geometry-measure-cells",
+    "source": "mcp",
+    "trace_id": "f0170cdf245343eaadae85cdbf195397",
+    "client_id": "20081aa0870b489f98c43bcc2c01f1cc",
+    "call_id": null,
+    "source_message": "R11源C040：复用4518同一根格，核验占据格几何版本、带符号旋转轴映射和世界位移。",
+    "args": {
+      "branch": "main",
+      "step": 3,
+      "entity_id": "C-chair",
+      "part_id": "C040",
+      "regions": [
+        {
+          "depth": 0,
+          "morton": 0
+        }
+      ],
+      "depth": 2,
+      "scan_scope": "whole_support"
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "geometry_basis": "stored_octree_cells",
+      "measurement_target": "stored_material_coverage",
+      "geometry_version": 0,
+      "source_volume_status": "solid_for_closed_meshes",
+      "source_material_bounds_certified": true,
+      "root_size_m": 1.6,
+      "finest_cell_size_m": 0.1,
+      "support_intervals_m": null,
+      "section": null,
+      "coordinate_space": "asset_local",
+      "depth": 2,
+      "source_triangle_reads": 0,
+      "rotation_axes": [
+        1,
+        2,
+        3
+      ],
+      "translation_m": [
+        5.069999694824219,
+        -0.6299999952316284,
+        0.0
+      ],
+      "root_origin_m": [
+        -0.01999969482421804,
+        -0.020000004768371715,
+        -0.05
+      ],
+      "remaining_regions": [],
+      "volume_interval_m3": [
+        0.0,
+        0.6400000000000001
+      ],
+      "selection": {
+        "entity_id": "C-chair",
+        "part_id": "C040",
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+        "regions": [
+          {
+            "depth": 0,
+            "morton": 0
+          }
+        ]
+      },
+      "traversal": {
+        "node_reads": 13,
+        "visited_nodes": 25,
+        "complete": true,
+        "stop_reason": "selection_covered"
+      },
+      "projection": {
+        "axis": "z",
+        "bounds_center_uv_interval_m": null,
+        "uv_axes": [
+          "x",
+          "y"
+        ],
+        "area_interval_m2": [
+          0.0,
+          0.6400000000000001
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 13,
+        "indexed_node_db_reads": 13,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T11:31:39.310+00:00",
+    "finished_at": "2026-11-29T11:31:39.326+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:31:39.310+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:31:39.314+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:31:39.318+00:00",
+        "handler": "_measure_cells"
+      },
+      {
+        "name": "compute",
+        "at": "2026-11-29T11:31:39.320+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:31:39.326+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-measure-cells",
+    "progress": {
+      "kind": "operation",
+      "metadata": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_basis": "stored_octree_cells",
+        "measurement_target": "stored_material_coverage",
+        "operation": "geometry-measure-cells",
+        "targets": [
+          {
+            "entity_id": "C-chair",
+            "part_id": "C040",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.01999969482421804,
+                -0.020000004768371715,
+                -0.05
+              ],
+              "root_size_m": 1.6
+            },
+            "world_pose": {
+              "translation": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            }
+          }
+        ]
+      },
+      "event_count": 47,
+      "event": {
+        "action": "accumulate",
+        "depth": 1,
+        "morton": 7,
+        "state": "empty",
+        "reason": "empty_zero",
+        "volume_delta_m3": [
+          0.0,
+          0.0
+        ],
+        "volume_total_m3": [
+          0.0,
+          0.6400000000000001
+        ],
+        "targets": [
+          {
+            "entity_id": "C-chair",
+            "part_id": "C040",
+            "role": "subject",
+            "tree": {
+              "origin_m": [
+                -0.01999969482421804,
+                -0.020000004768371715,
+                -0.05
+              ],
+              "root_size_m": 1.6
+            },
+            "world_pose": {
+              "translation": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "axes": [
+                1,
+                2,
+                3
+              ]
+            },
+            "depth": 1,
+            "morton": 7,
+            "state": "empty"
+          }
+        ]
+      },
+      "updated_at": "2026-11-29T11:31:39.323+00:00",
+      "capture_complete": true
+    },
+    "progress_event_count": 47,
+    "progress_lost_events": 0,
+    "event_keyframes": {
+      "expand": 0,
+      "deepest": 2,
+      "select": 2
+    },
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "recursive",
+      "targets": [
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040",
+          "depth": 2
+        },
+        {
+          "entity_id": "C-chair",
+          "role": "subject",
+          "part_id": "C040"
+        }
+      ],
+      "operation_trace": {
+        "schema_version": 1,
+        "operation": "geometry-measure-cells",
+        "entity_id": "C-chair",
+        "part_id": "C040",
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "geometry_version": 0,
+        "coordinate_space": "asset_local",
+        "tree": {
+          "origin_m": [
+            -0.01999969482421804,
+            -0.020000004768371715,
+            -0.05
+          ],
+          "root_size_m": 1.6,
+          "max_depth": 4
+        },
+        "rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "translation_m": [
+          5.069999694824219,
+          -0.6299999952316284,
+          0.0
+        ],
+        "capture_complete": true,
+        "traversal_complete": true,
+        "stop_reason": "selection_covered",
+        "visited_nodes": 25,
+        "node_reads": 13,
+        "selected_count": 22,
+        "event_count": 47,
+        "atoms": [
+          {
+            "label": "遍历选区",
+            "operation": "geometry-select-cells",
+            "start": 0,
+            "count": 25
+          },
+          {
+            "label": "逐格累加材料体积",
+            "operation": "accumulate-cell-volume",
+            "start": 25,
+            "count": 22
+          }
+        ],
+        "call_id": 4694
+      },
+      "result_summary": "材料体积 [0, 0.64] m³",
+      "evidence_summary": "记录 47 个事件",
+      "cell_selections": [
+        {
+          "source": "request",
+          "path": "selection",
+          "entity_id": "C-chair",
+          "part_id": "C040",
+          "total": 1,
+          "omitted_count": 0,
+          "addresses": [
+            [
+              0,
+              0
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": 4699,
+    "tool": "geometry-transform-datum",
+    "source": "mcp",
+    "trace_id": "f0170cdf245343eaadae85cdbf195397",
+    "client_id": "20081aa0870b489f98c43bcc2c01f1cc",
+    "call_id": null,
+    "source_message": "R11源椅局部+X在世界中的有向单位向量。",
+    "args": {
+      "branch": "main",
+      "step": 3,
+      "source_entity_id": "C-chair",
+      "datum": {
+        "kind": "direction",
+        "direction": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "source_entity_id": "C-chair",
+      "target_entity_id": null,
+      "evidence_basis": "declared_analytic_datums",
+      "source_triangle_reads": 0,
+      "datum": {
+        "kind": "direction",
+        "direction": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 0.0,
+    "started_at": "2026-11-29T11:31:53.916+00:00",
+    "finished_at": "2026-11-29T11:31:53.922+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:31:53.916+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:31:53.917+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:31:53.919+00:00",
+        "handler": "_transform_datum"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:31:53.922+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-transform-datum [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4700,
+    "tool": "geometry-transform-datum",
+    "source": "mcp",
+    "trace_id": "f0170cdf245343eaadae85cdbf195397",
+    "client_id": "20081aa0870b489f98c43bcc2c01f1cc",
+    "call_id": null,
+    "source_message": "R11源椅局部+Y的世界方向。",
+    "args": {
+      "branch": "main",
+      "step": 3,
+      "source_entity_id": "C-chair",
+      "datum": {
+        "kind": "direction",
+        "direction": [
+          0,
+          1,
+          0
+        ]
+      }
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "source_entity_id": "C-chair",
+      "target_entity_id": null,
+      "evidence_basis": "declared_analytic_datums",
+      "source_triangle_reads": 0,
+      "datum": {
+        "kind": "direction",
+        "direction": [
+          0.0,
+          1.0,
+          0.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 0.0,
+    "started_at": "2026-11-29T11:31:53.961+00:00",
+    "finished_at": "2026-11-29T11:31:53.972+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:31:53.961+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:31:53.966+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:31:53.969+00:00",
+        "handler": "_transform_datum"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:31:53.972+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-transform-datum [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4701,
+    "tool": "geometry-transform-datum",
+    "source": "mcp",
+    "trace_id": "f0170cdf245343eaadae85cdbf195397",
+    "client_id": "20081aa0870b489f98c43bcc2c01f1cc",
+    "call_id": null,
+    "source_message": "R11源椅局部+Z的世界方向。",
+    "args": {
+      "branch": "main",
+      "step": 3,
+      "source_entity_id": "C-chair",
+      "datum": {
+        "kind": "direction",
+        "direction": [
+          0,
+          0,
+          1
+        ]
+      }
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "result": {
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "source_entity_id": "C-chair",
+      "target_entity_id": null,
+      "evidence_basis": "declared_analytic_datums",
+      "source_triangle_reads": 0,
+      "datum": {
+        "kind": "direction",
+        "direction": [
+          0.0,
+          0.0,
+          1.0
+        ]
+      },
+      "geometry_reads": {
+        "source_blob_reads": 0,
+        "source_blob_bytes": 0,
+        "source_scene_decodes": 0,
+        "source_scene_faces_decoded": 0,
+        "source_part_mesh_loads": 0,
+        "source_mesh_faces_loaded": 0,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 0,
+        "stored_planar_blocks": 0,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 0,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 0,
+        "import_solid_runs": 0,
+        "import_solid_leaves": 0,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T11:31:54.001+00:00",
+    "finished_at": "2026-11-29T11:31:54.008+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:31:54.001+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:31:54.003+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:31:54.006+00:00",
+        "handler": "_transform_datum"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:31:54.008+00:00"
+      }
+    ],
+    "request": {},
+    "title": "geometry-transform-datum [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 4705,
+    "tool": "project-save-finding",
+    "source": "mcp",
+    "trace_id": "f0170cdf245343eaadae85cdbf195397",
+    "client_id": "20081aa0870b489f98c43bcc2c01f1cc",
+    "call_id": "r11-source-preserved-orientation",
+    "source_message": null,
+    "args": {
+      "id": "R11-preserved_orientation",
+      "title": "R11｜状态2整椅保持原朝向：源场景与成品快照有向三轴对照",
+      "summary": "C-chair/C040，AnGrid Z向上世界坐标。源工程85e28a475e874e97823756dfb65e507e main@3与副本2044c136c86c55e1b3b93ba1db6044e0 main@4，格选区相同、几何资产及版本相同，rotation_axes均[1,2,3]。对两个快照各自调用geometry-transform-datum，不引用平移命令作朝向证明。局部+X,+Y,+Z在世界中的有向单位矢量前后分别同为(1,0,0),(0,1,0),(0,0,1)，相对旋转I、转角0°。",
+      "details": {
+        "requirement_id": "R11",
+        "evidence_kind": "preserved_orientation",
+        "entity_id": "C-chair",
+        "part_id": "C040",
+        "source_project": "85e28a475e874e97823756dfb65e507e",
+        "source_snapshot": "main@3",
+        "source_calls": [
+          "4692",
+          "4694",
+          "4699",
+          "4700",
+          "4701"
+        ],
+        "target_project": "2044c136c86c55e1b3b93ba1db6044e0",
+        "target_snapshot": "main@4",
+        "target_calls": [
+          "4693",
+          "4695",
+          "4702",
+          "4703",
+          "4704"
+        ],
+        "relative_rotation_angle_deg": 0
+      },
+      "evidence_call_ids": [
+        "4692",
+        "4694",
+        "4699",
+        "4700",
+        "4701"
+      ]
+    },
+    "before": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 8,
+      "world_version": 3
+    },
+    "after": {
+      "branch": "main",
+      "head": 3,
+      "tip": 3,
+      "revision": 9,
+      "world_version": 3
+    },
+    "result": {
+      "id": "R11-preserved_orientation",
+      "title": "R11｜状态2整椅保持原朝向：源场景与成品快照有向三轴对照",
+      "summary": "C-chair/C040，AnGrid Z向上世界坐标。源工程85e28a475e874e97823756dfb65e507e main@3与副本2044c136c86c55e1b3b93ba1db6044e0 main@4，格选区相同、几何资产及版本相同，rotation_axes均[1,2,3]。对两个快照各自调用geometry-transform-datum，不引用平移命令作朝向证明。局部+X,+Y,+Z在世界中的有向单位矢量前后分别同为(1,0,0),(0,1,0),(0,0,1)，相对旋转I、转角0°。",
+      "branch": "main",
+      "step": 3,
+      "world_version": 3,
+      "details": {
+        "requirement_id": "R11",
+        "evidence_kind": "preserved_orientation",
+        "entity_id": "C-chair",
+        "part_id": "C040",
+        "source_project": "85e28a475e874e97823756dfb65e507e",
+        "source_snapshot": "main@3",
+        "target_project": "2044c136c86c55e1b3b93ba1db6044e0",
+        "target_snapshot": "main@4",
+        "relative_rotation_angle_deg": 0,
+        "source_calls": [
+          "4692",
+          "4694",
+          "4699",
+          "4700",
+          "4701"
+        ],
+        "target_calls": [
+          "4693",
+          "4695",
+          "4702",
+          "4703",
+          "4704"
+        ]
+      },
+      "evidence_call_ids": [
+        "4692",
+        "4694",
+        "4699",
+        "4700",
+        "4701"
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T11:32:13.291+00:00",
+    "finished_at": "2026-11-29T11:32:13.309+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T11:32:13.291+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T11:32:13.295+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T11:32:13.296+00:00",
+        "handler": "_save_finding"
+      },
+      {
+        "name": "committed",
+        "at": "2026-11-29T11:32:13.307+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T11:32:13.309+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 8
+    },
+    "title": "project-save-finding [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  }
+]

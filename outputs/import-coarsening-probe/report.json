@@ -1,0 +1,77 @@
+{
+  "scope": "Isolated import inspection and in-memory prototype. No application behavior changed. Counts concern candidate localization, prior to mesh cutting or export.",
+  "wall": {
+    "source": "competition\\AI-Geometry-Models\\GLTF\\AI_Geometry_Input.glb",
+    "part_id": "C002",
+    "voxel_size_m": 0.05,
+    "source_faces": 28,
+    "stored_nodes": 17469,
+    "by_state": {
+      "branch": 3054,
+      "solid": 5037,
+      "boundary": 9378
+    }
+  },
+  "sphere": {
+    "source": "competition/比赛制作题目和文件路径描述/模型/A-sphere.glb",
+    "source_sha256": "21743f782dede69646e4723620667a77eae2cb4f762f6406a6a5ef2f8afa1e77",
+    "part_id": "A001",
+    "faces": 16128,
+    "world_center_m": [
+      -8.29999991941504,
+      5.084707789212832e-09,
+      1.0000000023246431
+    ],
+    "watertight": true,
+    "winding_number_at_center": 1.0000000000000002,
+    "min_radius_on_mesh_m": 0.9993965949174235,
+    "max_radius_on_mesh_m": 1.0000006924965834,
+    "max_vertex_radius_deviation_from_one_m": 2.2507726568088415e-06,
+    "inner_test_radius_um": 999395,
+    "outer_test_radius_um": 1000002,
+    "fit_method": "Least squares center; minimum point-to-triangle distance and maximum vertex distance over all faces, binary64, rounded out to whole micrometres plus one micrometre as an experimental guard."
+  },
+  "cut_plane_probe": {
+    "root_edge_m": 2.56,
+    "root_center": "fitted sphere center",
+    "plane_z_relative_to_center_m": -0.5,
+    "leaf_edge_m": 0.01,
+    "arithmetic": "integer micrometres; inclusive AABB and annulus/plane intersection tests",
+    "baseline": "Descend every possible sphere-surface branch to leaf resolution, then filter by plane",
+    "local": "Discard blocks outside target plane before generating children; same annulus and leaf test",
+    "whole_shell_node_tests": 513289,
+    "plane_pruned_node_tests": 12073,
+    "identical_leaf_addresses": true,
+    "shared_candidate_leaves": 2116,
+    "reduction_fraction": 0.9764791374839515
+  },
+  "wall_profiles": {
+    "C002": {
+      "source_faces": 28,
+      "profile_vertices": 8,
+      "profile_holes": 0,
+      "profile_area_m2": 9.900000095367432,
+      "side_profile_symmetric_difference_m2": 0.0,
+      "extruded_volume_error_m3": 0.0,
+      "lateral_area_error_m2": 0.0
+    },
+    "C003": {
+      "source_faces": 32,
+      "profile_vertices": 4,
+      "profile_holes": 1,
+      "profile_area_m2": 13.640002772808089,
+      "side_profile_symmetric_difference_m2": 0.0,
+      "extruded_volume_error_m3": 4.440892098500626e-16,
+      "lateral_area_error_m2": 0.0
+    },
+    "C004": {
+      "source_faces": 12,
+      "profile_vertices": 4,
+      "profile_holes": 0,
+      "profile_area_m2": 12.0,
+      "side_profile_symmetric_difference_m2": 0.0,
+      "extruded_volume_error_m3": 0.0,
+      "lateral_area_error_m2": 0.0
+    }
+  }
+}

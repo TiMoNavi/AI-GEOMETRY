@@ -6,12 +6,11 @@ from functools import lru_cache
 from ..assets.adaptive import Frontier, classify_threshold
 from ..spatial.primitives import _box_extent, _distance_squared, _triangle_pair
 from ..assets.source_surfaces import source_surface
-from .geometry_relations import _entity
 from ..assets.source_mesh import load_source_part_mesh
 from .queries import DEFAULT_MAX_CELLS, MAX_CELLS, distance_interval
 from ...core.errors import WorldError
 from ...core.validation import finite_number
-from ...core.world import geometry_world
+from ...core.world import geometry_world, require_entity
 
 
 def query_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None, part_b_id=None,
@@ -59,7 +58,7 @@ def prepare_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None
             raise WorldError("original geometry is required for source surface distance")
         return load_source_part_mesh(source_loader(ref), asset, part)
 
-    first, second = _entity(world, entity_a_id), _entity(world, entity_b_id)
+    first, second = require_entity(world, entity_a_id), require_entity(world, entity_b_id)
     a, count_a = source_surface(world, first, part_a_id, assets, load_mesh, indexed_only=indexed_only)
     b, count_b = source_surface(world, second, part_b_id, assets, load_mesh, indexed_only=indexed_only)
     surface_origins = {ref: assets[ref].get("source", {}).get("format", "source_mesh")

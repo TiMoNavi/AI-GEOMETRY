@@ -7,6 +7,16 @@ import { enrichSpatialCall } from "./spatialReview.ts";
 const receipt: VisualizationReceipt = {schema_version: 1, kind: "operation", targets: [],
   snapshot: {branch: "main", step: 2}, outcome: "completed"};
 
+test("a leaf read keeps its recorded page even when the snapshot indexes more source faces", () => {
+  const part = {entity_id: "assembly", part_id: "panel"};
+  const page = [{face_id: 47, dimension: 2, vertices_m: [[1,0,0], [1,1,0], [0,1,0]]}];
+  const call = enrichSpatialCall({tool: "geometry-read-cell-surface", args: part, status: "ok",
+    result: {address: {depth: 3, morton: 123}, offset: 16, next_offset: 32, patches: page, coordinate_space: "asset_local"},
+    visualization: {...receipt, targets: [{...part, role: "subject"}]} as VisualizationReceipt});
+  assert.deepEqual(call.visualization.material_view, {entity: "assembly", part: "panel", kind: "leaf",
+    depth: 3, morton: 123, patches: page});
+});
+
 test("candidate plane is clipped to recorded support and transformed with the recorded part pose", () => {
   const evidence: NonNullable<VisualizationReceipt["evidence"]> = {};
   addFitEvidence({coordinate_space: "asset_local", candidate_datum: {kind: "plane", point_m: [0.5, 0.5, 0.5],

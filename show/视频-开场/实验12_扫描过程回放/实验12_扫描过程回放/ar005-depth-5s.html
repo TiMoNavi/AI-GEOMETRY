@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b12">
+  <title>AR / 005 · 5 秒深度扫描片头预览</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; background: #080b12; color: #f5f5f7; overflow: hidden; }
+    .preview { position: relative; width: 100vw; height: 100dvh; overflow: hidden; background: #080b12; }
+    .original { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+    .scan { position: absolute; inset: 0; z-index: 2; width: 100%; height: 100%; overflow: visible; pointer-events: none; mix-blend-mode: screen; opacity: 0; }
+    .scan .field { fill: url(#depth-grid); opacity: .62; }
+    .scan .cone { fill: url(#laser-wall); }
+    .scan .leading-halo { stroke: #30c8ff; stroke-width: 30; opacity: .11; }
+    .scan .leading-glow { stroke: #64dfff; stroke-width: 11; opacity: .3; }
+    .scan .leading { stroke: #ddfaff; stroke-width: 2.7; opacity: .92; }
+    .scan .trailing { stroke: #89dcfa; stroke-width: 1.2; opacity: .36; }
+    .scan .cross-section { stroke: #8ddfff; stroke-width: 1; opacity: .24; }
+    .scan .lens-mark { fill: none; stroke: #bcefff; stroke-width: 2; opacity: .82; }
+    .scan-label { position: absolute; z-index: 3; left: 30px; bottom: 27px; color: #c9dce8; font-size: 10px; letter-spacing: .06em; opacity: 0; pointer-events: none; }
+    .statement { position: absolute; z-index: 3; right: 4.5%; top: 13%; width: min(32%, 420px); opacity: 0; transform: translateX(14px); transition: opacity .4s ease, transform .4s ease; pointer-events: none; text-shadow: 0 2px 20px #000; }
+    .statement.visible { opacity: 1; transform: translateX(0); }
+    .statement h1 { margin: 0; font-size: clamp(28px, 3vw, 43px); font-weight: 500; line-height: 1.24; letter-spacing: -.035em; }
+    .statement p { margin: 15px 0 0; color: #c7d1db; font-size: clamp(13px, 1.1vw, 16px); line-height: 1.6; }
+    .loading { position: absolute; z-index: 5; inset: 0; display: grid; place-items: center; background: #080b12; color: #aeb8c4; font-size: 13px; transition: opacity .3s ease; }
+    .loading[hidden] { display: none; }
+    .controls { position: absolute; z-index: 6; right: 24px; bottom: 19px; display: flex; align-items: center; gap: 12px; color: #c6d0db; font-size: 11px; font-variant-numeric: tabular-nums; }
+    body.embedded .controls { display: none; }
+    .track { width: 70px; height: 2px; background: #ffffff46; }
+    .track span { display: block; height: 100%; width: 0; background: #d7e8ff; }
+    button { padding: 8px 13px; color: #f5f5f7; background: #151b24de; border: 1px solid #ffffff50; border-radius: 5px; cursor: pointer; font: inherit; }
+    button:disabled { opacity: .5; cursor: wait; }
+    button:focus-visible { outline: 2px solid #d7e8ff; outline-offset: 3px; }
+    @media (max-width: 700px) {
+      .statement { top: auto; bottom: 14%; left: 5%; right: 5%; width: auto; padding: 24px; text-align: center; transform: translateY(12px); background: #080b12d9; }
+      .statement.visible { transform: translateY(0); }
+      .statement h1 { font-size: 30px; }
+      .scan-label { left: 18px; bottom: 18px; }
+      .controls { right: 18px; bottom: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .statement, .loading { transition: none; } }
+  </style>
+</head>
+<body>
+  <main class="preview" aria-label="AR / 005 原版四至七秒、再接一至三秒的扫描能力预览">
+    <iframe class="original" id="original" title="AR / 005 原版 iPhone 动效" src="../../reference/threeui/src/shaders/ar-005-motion/sources/AR-005.html?capture" tabindex="-1" aria-hidden="true"></iframe>
+    <svg class="scan" id="scan" viewBox="0 0 1280 720" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <pattern id="depth-grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M36 0H0V36" fill="none" stroke="#83d9ff" stroke-opacity=".26" stroke-width=".8"/></pattern>
+        <linearGradient id="laser-wall" gradientUnits="userSpaceOnUse"><stop stop-color="#48c9ff" stop-opacity=".02"/><stop offset=".7" stop-color="#48c9ff" stop-opacity=".08"/><stop offset="1" stop-color="#a8efff" stop-opacity=".25"/></linearGradient>
+        <clipPath id="depth-clip"><path id="cone-mask"/></clipPath>
+      </defs>
+      <rect class="field" width="1280" height="720" clip-path="url(#depth-clip)"/>
+      <path class="cone" id="cone"/>
+      <line class="trailing" id="trailing"/>
+      <line class="leading-halo" id="leading-halo"/>
+      <line class="leading-glow" id="leading-glow"/>
+      <line class="leading" id="leading"/>
+      <line class="cross-section" id="cross-section"/>
+      <circle class="lens-mark" id="lens-mark" cx="0" cy="0" r="24"/>
+    </svg>
+    <div class="scan-label" id="scan-label">空间深度扫描 · 视觉示意</div>
+    <section class="statement" id="statement" aria-label="扫描能力说明">
+      <h1>iPhone Pro<br>可以扫描空间。</h1>
+      <p>搭载 LiDAR 的机型，可感知物体距离与房间轮廓。</p>
+    </section>
+    <div class="loading" id="loading" role="status">正在载入原版 AR / 005…</div>
+    <div class="controls"><span class="track" aria-hidden="true"><span id="progress"></span></span><span id="timecode">00:00 / 00:05</span><button id="replay" type="button" disabled>重播</button></div>
+  </main>
+  <script>
+    const frame = document.getElementById('original');
+    const scan = document.getElementById('scan');
+    const coneMask = document.getElementById('cone-mask');
+    const cone = document.getElementById('cone');
+    const wallGradient = document.getElementById('laser-wall');
+    const trailing = document.getElementById('trailing');
+    const leadingHalo = document.getElementById('leading-halo');
+    const leadingGlow = document.getElementById('leading-glow');
+    const leading = document.getElementById('leading');
+    const crossSection = document.getElementById('cross-section');
+    const lensMark = document.getElementById('lens-mark');
+    const label = document.getElementById('scan-label');
+    const statement = document.getElementById('statement');
+    const loading = document.getElementById('loading');
+    const progress = document.getElementById('progress');
+    const timecode = document.getElementById('timecode');
+    const replayButton = document.getElementById('replay');
+    const clipParams = new URLSearchParams(location.search);
+    const embedded = clipParams.has('embedded');
+    const standby = clipParams.has('standby');
+    const sourceStart = 4.3; // The original shot starts at 4.0 with a 0.3 s black fade.
+    const firstLength = 7 - sourceStart;
+    const clipLength = firstLength + 2;
+    document.body.classList.toggle('embedded', embedded);
+    let sourceDocument;
+    let run = 0;
+    let readyForStart = false, startRequested = false, started = false;
+
+    window.addEventListener('message', event => {
+      if (!embedded || event.source !== parent || event.origin !== location.origin) return;
+      if (event.data?.type === 'ar005-intro-prime' && readyForStart) {
+        seek(sourceStart);
+        statement.classList.add('visible');
+        setScan(sourceStart, 0);
+        requestAnimationFrame(() => requestAnimationFrame(() =>
+          parent.postMessage({ type: 'ar005-intro-primed' }, location.origin)));
+        return;
+      }
+      if (event.data?.type !== 'ar005-intro-start') return;
+      startRequested = true;
+      if (readyForStart && !started) { started = true; replay(); }
+    });
+
+    function seek(seconds) {
+      const input = sourceDocument.getElementById('film-seek');
+      input.value = String(seconds);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function setScan(time, phase) {
+      const active = phase === 1 && time >= 1 && time <= 3;
+      scan.style.display = active ? 'block' : 'none';
+      const u = Math.max(0, Math.min(1, (time - 1) / 2));
+      const intensity = Math.min(1, u / .12, (1 - u) / .12);
+      scan.style.opacity = active ? String(.92 * intensity) : '0';
+      label.style.opacity = active ? String(.85 * intensity) : '0';
+      if (!active) return;
+      // Track the large central camera in the untouched AR / 005 footage.
+      const lenses = [[1, 677, 338], [1.4, 688, 330], [2.3, 720, 299], [3, 745, 277]];
+      let i = 0;
+      while (i < lenses.length - 2 && time > lenses[i + 1][0]) i++;
+      const a = lenses[i], b = lenses[i + 1];
+      const blend = Math.max(0, Math.min(1, (time - a[0]) / (b[0] - a[0])));
+      const x = a[1] + (b[1] - a[1]) * blend;
+      const y = a[2] + (b[2] - a[2]) * blend;
+      const wallX = 1320 - 1360 * u;
+      const top = -55, bottom = 775;
+      const shape = 'M ' + x + ' ' + y + ' L ' + wallX + ' ' + top + ' L ' + wallX + ' ' + bottom + ' Z';
+      coneMask.setAttribute('d', shape);
+      cone.setAttribute('d', shape);
+      wallGradient.setAttribute('x1', String(x));
+      wallGradient.setAttribute('x2', String(wallX));
+      function setLine(element, x1, y1, x2, y2) {
+        element.setAttribute('x1', String(x1)); element.setAttribute('y1', String(y1));
+        element.setAttribute('x2', String(x2)); element.setAttribute('y2', String(y2));
+      }
+      setLine(trailing, x, y, wallX, bottom);
+      setLine(leadingHalo, wallX, top, wallX, bottom);
+      setLine(leadingGlow, wallX, top, wallX, bottom);
+      setLine(leading, wallX, top, wallX, bottom);
+      const innerX = x + (wallX - x) * .67;
+      setLine(crossSection,
+        innerX, y + (top - y) * .67,
+        innerX, y + (bottom - y) * .67);
+      lensMark.setAttribute('cx', String(x));
+      lensMark.setAttribute('cy', String(y));
+      lensMark.setAttribute('r', String(66 + 4 * Math.sin(u * Math.PI)));
+    }
+    function renderClipTime(seconds) {
+      if (!readyForStart || !sourceDocument) return;
+      ++run; // Cancel any standalone playback before the master clock seeks.
+      if (sourceDocument.documentElement.dataset.filmPlaying === 'true')
+        sourceDocument.getElementById('play').click();
+      const time = Math.max(0, Math.min(clipLength, Number(seconds) || 0));
+      const phase = time < firstLength ? 0 : 1;
+      const sourceTime = phase === 0 ? time + sourceStart : time - firstLength + 1;
+      seek(sourceTime);
+      setScan(sourceTime, phase);
+      statement.classList.toggle('visible', phase === 0);
+      progress.style.width = (time / clipLength * 100) + '%';
+      timecode.textContent = '00:0' + Math.floor(time) + ' / 00:05';
+    }
+    window.introClip = { duration: 5, seek: renderClipTime };
+    function replay() {
+      const currentRun = ++run;
+      let phase = 0;
+      statement.classList.add('visible');
+      setScan(sourceStart, phase);
+      seek(sourceStart);
+      sourceDocument.getElementById('play').click();
+      function update() {
+        if (currentRun !== run) return;
+        let sourceTime = Number(sourceDocument.getElementById('film-seek').value) || 0;
+        if (phase === 0 && sourceTime >= 7) {
+          seek(1);
+          phase = 1;
+          sourceTime = 1;
+          // Give the original renderer a frame at exactly 1 s before resuming.
+          setTimeout(() => {
+            if (currentRun === run && sourceDocument.documentElement.dataset.filmPlaying !== 'true')
+              sourceDocument.getElementById('play').click();
+          }, 80);
+        }
+        const time = phase === 0 ? Math.max(0, Math.min(firstLength, sourceTime - sourceStart)) :
+          firstLength + Math.max(0, Math.min(2, sourceTime - 1));
+        setScan(sourceTime, phase);
+        statement.classList.toggle('visible', phase === 0);
+        progress.style.width = (time / clipLength * 100) + '%';
+        timecode.textContent = '00:0' + Math.floor(time) + ' / 00:05';
+        if (phase === 1 && sourceTime >= 3) {
+          if (sourceDocument.documentElement.dataset.filmPlaying === 'true') sourceDocument.getElementById('play').click();
+          progress.style.width = '100%';
+          timecode.textContent = '00:05 / 00:05';
+          if (embedded) parent.postMessage({ type: 'ar005-intro-ended' }, location.origin);
+        } else requestAnimationFrame(update);
+      }
+      requestAnimationFrame(update);
+    }
+    frame.addEventListener('load', () => {
+      try { sourceDocument = frame.contentDocument; } catch (_) { sourceDocument = null; }
+      if (!sourceDocument) {
+        loading.textContent = '请通过本地 HTTP 服务打开预览。';
+        if (embedded) parent.postMessage({ type: 'ar005-intro-error', message: loading.textContent }, location.origin);
+        return;
+      }
+      const ready = setInterval(() => {
+        if (sourceDocument.documentElement.dataset.ready !== 'true') return;
+        clearInterval(ready);
+        replayButton.disabled = false;
+        const inspectTime = new URLSearchParams(location.search).get('t');
+        if (inspectTime !== null && Number.isFinite(Number(inspectTime))) {
+          const time = Math.max(0, Math.min(clipLength, Number(inspectTime)));
+          const phase = time < firstLength ? 0 : 1;
+          const sourceTime = phase === 0 ? time + sourceStart : time - firstLength + 1;
+          seek(sourceTime);
+          setScan(sourceTime, phase);
+          statement.classList.toggle('visible', phase === 0);
+          progress.style.width = (time / clipLength * 100) + '%';
+          timecode.textContent = '00:0' + Math.floor(time) + ' / 00:05';
+        } else if (standby) {
+          seek(sourceStart);
+          statement.classList.add('visible');
+          setScan(sourceStart, 0);
+        } else replay();
+        loading.hidden = true;
+        readyForStart = true;
+        if (embedded) parent.postMessage({ type: 'ar005-intro-ready' }, location.origin);
+        if (standby && startRequested && !started) { started = true; replay(); }
+      }, 100);
+    });
+    replayButton.addEventListener('click', replay);
+  </script>
+</body>
+</html>

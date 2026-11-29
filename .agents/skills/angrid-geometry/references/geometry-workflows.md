@@ -21,7 +21,7 @@
 - 固定实体、部件、分支和历史步。目标不清楚时用 `state_read` 找实体和 `geometry_ref`，用 `list_geometry_parts(asset_ref)` 列部件，用 `query_entity_bounds` 了解源包围盒及占据盒。格地址用 `part_id, depth, morton` 标识，配合资产版本才能复查。切片、细化盒与切割平面均用资产局部坐标，长度单位为米。
 - 将名词改写为可观察的关系。例如，“这块台面有向上开的凹槽吗”可以先找与上方外部连通的空区，再寻找周围的壁和下方的底。封闭的切片空区适合提出候选。通孔也能有这样的截面，浅槽可能在所选切片之上，开到侧边的槽可能没有闭合截面。按问题选择另一高度、方向或邻格来区分这些情况。
 - 搜索范围应覆盖目标可能出现的位置。若目标是整个台面的细槽，粗层又没有可排除的线索，则把可疑表层全部纳入待查范围。在此范围内可优先展开最有信息的格，同时保留其余格。只有可验证的几何条件才足以排除一个区域。
-- 源网格可用且能分出目标整件时，优先按连通分量和形状取证。同一部件的匿名候选多于精查名额时，可用 `geometry-prioritize-cell-regions`，传部件 `selection`、描述目标形状的 `goal` 和剩余名额 `region_budget`，默认本地排序。有几何线索的候选仍多于名额、要试验 Jev 的选区效果且时限允许时，以 `strategy="jev"` 对照同一批候选。按 `strategy_used` 记录实际路径，用回执的快照和非空 `selection` 调用 `geometry-select-cells`，提高深度取证。保留 `deferred_selection` 与未读区域，只有未知格的待查位置记为未决。
+- 源网格可用且能分出目标整件时，优先按连通分量和形状取证。同一部件的匿名候选多于精查名额时，可用 `geometry-prioritize-cell-regions`，传部件 `selection`、描述目标形状的 `goal` 和剩余名额 `region_budget`。默认 `auto` 在有几何线索的候选超出名额时尝试已配置的 Jev，显式 `local` 使用本地排序。按 `strategy_used` 记录实际路径，用回执的快照和非空 `selection` 调用 `geometry-select-cells`，提高深度取证。保留 `deferred_selection` 与未读区域，只有未知格的待查位置记为未决。
 
 ## 从用途找到几何证据
 

@@ -10,6 +10,7 @@ export interface SurfaceRegion {
 export interface Finding {
   id: string; title: string; summary: string; branch: string; step: number; world_version: number;
   details?: Record<string, unknown>; evidence_call_ids?: (string | number)[];
+  evidence_source?: {document_id: string | null; calls: Record<string, {tool: string; status: string}>};
 }
 
 export function surfaceRegions(finding: Finding) {
@@ -69,8 +70,14 @@ export default function ProjectFindings({ sessionId, revision, open }: {
       <span className="finding-step">{f.branch} · 第 {f.step} 步</span>
       <PartRelations details={f.details}/>
       <details><summary>依据与回执</summary>
-        {!!f.evidence_call_ids?.length && <nav aria-label="证据调用">{f.evidence_call_ids.map((id, i) =>
-          <a key={i} href={"?call=" + encodeURIComponent(id)}>#{id}</a>)}</nav>}
+        {!!f.evidence_call_ids?.length && (f.evidence_source
+          ? <ul aria-label="原工程证据调用">{f.evidence_call_ids.map(id => {
+            const receipt = f.evidence_source?.calls?.[String(id)];
+            return <li key={id}>原工程调用 #{id} · {receipt
+              ? `${receipt.tool}（${receipt.status}）` : "完整回执保存在原工作区"}</li>;
+          })}</ul>
+          : <nav aria-label="证据调用">{f.evidence_call_ids.map(id =>
+            <a key={id} href={"?call=" + encodeURIComponent(id)}>#{id}</a>)}</nav>)}
         <pre>{JSON.stringify(Object.fromEntries(Object.entries(f.details ?? {})
           .filter(([key]) => key !== "surface_regions")), null, 2)}</pre>
       </details>

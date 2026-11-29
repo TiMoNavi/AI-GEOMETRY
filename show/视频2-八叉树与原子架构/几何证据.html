@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>八叉树与原子操作 · 动态分镜</title>
+<style>
+@font-face{font-family:"Field Sans";src:url("../fonts/NotoSansSC.ttf") format("truetype");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#10171b;--line:#35474b;--white:#edf2ef;--muted:#a4bbb9;--amber:#ffca8e;--mint:#a4d5ce;--mono:Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:400 15px/1.65 "Field Sans","Microsoft YaHei",sans-serif}
+main{max-width:1490px;margin:auto;padding:clamp(18px,3.3vw,54px)}header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding-bottom:clamp(20px,2.3vw,34px)}
+h1,h2,h3,p{margin:0}.eyebrow{color:var(--mint);font-size:13px;letter-spacing:.13em;margin-bottom:7px}h1{font-size:clamp(30px,3.2vw,51px);line-height:1.25;letter-spacing:-.045em;font-weight:510}a{color:var(--muted);text-underline-offset:5px}a:hover{color:var(--white)}
+button,input{font:inherit}button{border:0;cursor:pointer;color:var(--muted);background:transparent}button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);column-gap:clamp(10px,2.5vw,45px);margin-bottom:20px}nav button{padding:12px 1px 11px;border-bottom:2px solid transparent}nav button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,25%);gap:clamp(20px,2.6vw,42px)}figure{margin:0;min-width:0}
+.screen{aspect-ratio:16/9;background:radial-gradient(ellipse at 53% 49%,#17252c 0%,#0d151c 48%,#070b11 89%);border:1px solid #2c3d42;position:relative;overflow:hidden}
+canvas{width:100%;height:100%;display:block}.transport{display:flex;gap:15px;align-items:center;margin-top:12px}.play{min-width:100px;height:38px;border:1px solid #55706f;border-radius:3px;color:#d9e9e4}.play:hover{background:#203334}.transport input{flex:1;min-width:40px;accent-color:var(--amber);cursor:pointer}.transport output{font:14px var(--mono);color:var(--muted);width:4ch;text-align:right}
+aside{border-left:1px solid var(--line);padding:5px 0 0 clamp(16px,2vw,29px)}h2{font-size:clamp(24px,2vw,34px);line-height:1.38;font-weight:500;letter-spacing:-.025em}
+#note{margin:15px 0 19px;color:#c9d9d7;line-height:1.85}#stops{display:grid;gap:1px}#stops button{text-align:left;padding:9px 0;display:flex;align-items:center;gap:12px;border-top:1px solid #304146}#stops button::before{content:"";width:5px;height:5px;border:1px solid #789895;flex:none}#stops button[aria-current=true]{color:var(--amber)}#stops button[aria-current=true]::before{background:var(--amber);border-color:var(--amber)}
+#source{display:inline-block;margin-top:15px;font-size:13px}.plans{margin-top:clamp(25px,3.3vw,50px);border-top:1px solid var(--line)}summary{cursor:pointer;padding:14px 0;color:var(--mint);font-weight:480}.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:4px 0 18px}.notes h3{font-size:16px;font-weight:500;margin-bottom:6px}.notes p{color:#acbfbc;font-size:14px}.notes a{font-size:13px}
+@media(max-width:840px){main{padding:18px}.work{grid-template-columns:minmax(0,1fr)}aside{border:0;padding:0}#stops{display:flex;flex-wrap:wrap;gap:18px}#stops button{border-top:0}.notes{grid-template-columns:1fr}.plans{margin-top:18px}nav{margin-bottom:12px}.transport{gap:10px}}
+@media(max-width:520px){header{align-items:flex-start}header>a{font-size:13px;white-space:nowrap}nav{column-gap:14px}nav button{padding:8px 0;font-size:14px}#note{margin:8px 0}.screen{margin:0 -8px}.work{gap:18px}.eyebrow{font-size:12px}}
+</style>
+</head>
+<body><main>
+  <header><div><p class="eyebrow">第二段 · 动态分镜</p><h1>八叉树与原子操作</h1></div><a href="视频2-不定稿.md">旁白原稿 ↗</a></header>
+  <nav aria-label="选择分镜"></nav>
+  <section class="work">
+    <figure>
+      <div class="screen"><canvas id="frame" role="img" aria-label="当前分镜"></canvas></div>
+      <div class="transport"><button type="button" class="play">播放本镜</button><button type="button" id="sequence">连播分镜</button><input aria-label="本镜进度" type="range" min="0" max="1000" value="0"><output>0%</output></div>
+    </figure>
+    <aside><p class="eyebrow">画面与几何证据</p><h2 id="title"></h2><p id="note"></p><div id="stops" aria-label="跳到关键画面"></div><a id="source">查看素材 ↗</a></aside>
+  </section>
+  <details class="plans" open><summary>这组画面怎样核对</summary><div class="notes">
+    <section><h3>七件实体与两层细化</h3><p>B001 的 1,278 张源三角面按面区归到七件。展示时跟住源面 1247–1256 所属的插脚 1。它的同一条边界可沿八叉树从 200 mm 追到 50 mm，中途经过 100 mm 父格。</p><a href="../../outputs/task10-recursive-refinement/README.md">拆件与递归实验 ↗</a></section>
+    <section><h3>格宽与表面坐标</h3><p>50 mm 是本次边界格的边长。格内的面片来自原 GLB 三角网格。格地址使用部件局部坐标，裁片顶点换算到统一的米制世界坐标，细到毫米的轮廓比较使用源面几何。</p><a href="分镜素材/platform-leaf.json">查看槽壁顶点与法线 ↗</a></section>
+    <section><h3>谁来验收火箭对接</h3><p>规划导入 AI 先列出题目要求。解题 AI 参考 Skill，通过 MCP 提交工程步骤。复核 AI（防假成功）对照原题检查快照、回执和导出模型。</p><a href="../../outputs/task10-rework-20261129/delivery-readback.json">查看交付模型的回读数据 ↗</a></section>
+  </div></details>
+</main>
+<script src="分镜素材/handoff.js"></script><script src="分镜素材/project-views.js"></script><script src="分镜素材/rocket.js"></script><script src="分镜素材/pin-refinement.js"></script><script src="分镜素材/platform.js"></script><script src="分镜素材/projection.js"></script><script src="分镜素材/composition-tower.js"></script><script src="分镜素材/architecture.js"></script>
+<script>
+const shots = [
+  {id:'tree',tab:'一格八分',title:'从椅面进入一格',draw:window.drawHandoff,seconds:8,
+   note:'从椅面的一颗亮格向里推。母格留一道轮廓，八个子格在原来的空间里分开。右侧的树随动作长出八枝，再跟进其中一格，重复同一个动作。',
+   stops:[[0,'开场网页终帧'],[.61,'看第一次八分'],[1,'沿一条分支再八分']],source:['分镜素材/上一段终帧.webp','开场网页终帧']},
+  {id:'queue',tab:'第十题工程',title:'从第十题的原始位置认出两件',draw:window.drawProjectViews,seconds:6,
+   note:'并排看工程导出的等轴视图和正视图。前者交代火箭、平台与槽口的位置，后者能看清箭底和台面之间的空隙。第 2 步记录初始格，第 8 步记录六个接口区域细化后的格子。',
+   stops:[[0,'第 2 步 · 初始格'],[.55,'第 8 步 · 接口局部细化']],source:['../../outputs/task10-recursive-refinement/screenshots/coarse_to_fine_local_refinement-initial-isometric.png','工程等轴原图']},
+  {id:'parts',tab:'拆出七件',title:'先看翼，再看箭底',draw:window.drawRocket,seconds:9,
+   note:'先按相连面区和根部边界识别三翼、三脚与主体。插脚向下展开时，截面边界格随插脚 1 一起移动。右侧在原位依次显示 200、100、50 mm 三层。七件的面区归属和选中插脚的树层级各有对应的实验记录。',
+   stops:[[0,'原位网格'],[.41,'三片尾翼展开'],[.59,'插脚展开 · 200 mm'],[.72,'查看 100 mm 父格'],[.83,'50 mm 细格随插脚移动'],[1,'合回原位 · 锁定插脚 1']],source:['../../competition/比赛制作题目和文件路径描述/模型/B-rocket-regions.png','火箭源面分区图']},
+  {id:'pin',tab:'插脚体素细化',title:'跟住插脚 1 的同一块边界',draw:window.drawPinRefinement,seconds:11,
+   note:'在同一插脚和同一视角下，看 200、100、50 mm 三层格。选中叶格可读到源三角面 #1253 的格内四边形。水平切面穿过这块面得到一段线，和邻格的交线一起拼回插脚轮廓。',
+   stops:[[0,'200 mm · 选中粗格'],[.32,'100 mm · 查看子格'],[.50,'50 mm · 边界叶'],[.73,'读取 #1253 的面片'],[.98,'从交线回到闭环']],source:['../../outputs/task10-recursive-refinement/locally-refined-docked.json','插脚局部细化与截面记录']},
+  {id:'slice',tab:'平台槽壁取面',title:'从三处空区找到槽 1 的壁面',draw:window.drawPlatform,seconds:12,
+   note:'在同一高度检查空区，随后选中包围槽 1 的边界格。读出完整源三角 #32 和它在格内的四边形。一个世界坐标顶点和单位法线直接标在图上。',
+   stops:[[0,'200 mm · 0 处候选'],[.23,'100 mm · 2 处候选'],[.43,'50 mm · 3 处候选'],[.56,'定位槽 1 的边界叶'],[.70,'完整源三角 #32'],[1,'格内四边形、顶点与法线']],source:['分镜素材/platform-leaf.json','槽壁源面与世界坐标回执']},
+  {id:'atoms',tab:'三种原子操作',title:'保留一个边界格，看它能做什么',draw:(ctx,w,h,p)=>window.drawArchitecture(ctx,w,h,.33*p),seconds:6,
+   note:'沿树枝找到相关格，进入边界格再八分，把落在格内的三角面片裁出来。观众先看懂这三种动作，再看截面和投影怎样组合使用它们。',
+   stops:[[0,'遍历 · 找格子'],[.50,'细化 · 分子格'],[.9,'裁面 · 取面片']],source:['../../docs/architecture.svg','系统架构原图']},
+  {id:'projection',tab:'截面与投影',title:'让同一条轮廓走完全程',draw:window.drawProjection,seconds:8,
+   note:'先让插脚截面的粗边界格沿竖直方向落到台面，保留 X、Y。回查同一批源区域的子格，投下更窄的格子，再用源面交线替换格子覆盖。最后三条轮廓共用一次平面配准，插脚 1 的截面侧隙约 4 mm。',
+   stops:[[.15,'取截面 · Z = 1.200 m'],[.40,'粗格落到 Z = 0.600 m'],[.53,'回查 100 mm 子格'],[.61,'50 mm 格的投影'],[.72,'用源面交线定轮廓'],[1,'配准后读侧隙']],source:['../../docs/skill工具调用研究草案.md/10 火箭与发射台对接.md','截面与配合记录']},
+  {id:'tools',tab:'工具与架构',title:'规划、解题与独立复核',draw:(ctx,w,h,p)=>{
+     if(p<.20 || p>=.72)window.drawAccessShot(ctx,w,h,p < .20 ? .83 : .985);
+     else window.drawArchitecture(ctx,w,h,.44+(p-.20)*.9);
+   },seconds:12,
+   note:'规划导入 AI 读题面和工程，列出清单。解题 AI 参考 Skill，经 MCP 调用不同层级的工具。复核 AI（防假成功）对照原题逐项核验。',
+   stops:[[0,'规划导入 AI → 解题 AI'],[.20,'直接检查两件的配合'],[.43,'单独求一个截面'],[.62,'直接读取一个叶格的面片'],[.72,'复核 AI（防假成功）']],source:['../../outputs/task10-rework-20261129/delivery-readback.json','火箭交付模型回读']}
+];
+const el = selector => document.querySelector(selector);
+const canvas=el('#frame'), ctx=canvas.getContext('2d'), slider=el('input[type=range]'), play=el('.play');
+const stopBox=el('#stops'), tabs=el('nav'), output=el('output');
+let index=0, progress=0, playing=false, continuous=false, previousTime=0, request=0;
+let previousShot=null, dissolve=0;
+function paint() {
+  const rect=canvas.getBoundingClientRect();
+  const dpr=Math.min(window.devicePixelRatio||1,2);
+  const width=Math.max(1,Math.round(rect.width*dpr)), height=Math.max(1,Math.round(rect.height*dpr));
+  if (canvas.width!==width || canvas.height!==height) { canvas.width=width; canvas.height=height; }
+  ctx.setTransform(width/rect.width,0,0,height/rect.height,0,0);
+  ctx.clearRect(0,0,rect.width,rect.height);
+  const shot=shots[index];
+  shot.draw(ctx,rect.width,rect.height,progress);
+  if(previousShot && dissolve>0){
+    ctx.save();ctx.globalAlpha=dissolve;
+    ctx.drawImage(previousShot,0,0,rect.width,rect.height);
+    ctx.restore();
+  }
+  const nearest=shot.stops.reduce((i,stop,j)=>progress+.0005>=stop[0]?j:i,0);
+  Array.from(stopBox.children).forEach((btn,i)=>btn.setAttribute('aria-current',String(i===nearest)));
+  slider.value=Math.round(progress*1000);
+  output.textContent=Math.round(progress*100)+'%';
+}
+function pause() {
+  playing=false;continuous=false;previousShot=null;dissolve=0;cancelAnimationFrame(request);
+  play.textContent=progress>=1?'重播本镜':'播放本镜';el('#sequence').textContent='连播分镜';
+}
+function seek(p) {progress=p;pause();paint();}
+function frame(time) {
+  if (!playing) return;
+  const delta=time-previousTime;
+  progress=Math.min(1,progress+delta/(shots[index].seconds*1000));
+  dissolve=Math.max(0,dissolve-delta/380);
+  if (dissolve===0) previousShot=null;
+  previousTime=time;paint();
+  if (progress<1) {request=requestAnimationFrame(frame);return;}
+  if (continuous && index<shots.length-1) {
+    previousShot=document.createElement('canvas');previousShot.width=canvas.width;previousShot.height=canvas.height;
+    const previous=previousShot.getContext('2d');
+    previous.fillStyle='#0d151c';previous.fillRect(0,0,canvas.width,canvas.height);previous.drawImage(canvas,0,0);
+    dissolve=1;selectShot(index+1,true);request=requestAnimationFrame(frame);
+  } else pause();
+}
+play.addEventListener('click',()=>{
+  if (playing) {pause();return;}
+  if (progress>=1) progress=0;
+  playing=true;play.textContent='暂停';previousTime=performance.now();request=requestAnimationFrame(frame);
+});
+el('#sequence').addEventListener('click',()=>{
+  if (continuous) {pause();paint();return;}
+  pause();selectShot(0);playing=continuous=true;
+  el('#sequence').textContent='停止连播';play.textContent='暂停';
+  previousTime=performance.now();request=requestAnimationFrame(frame);
+});
+slider.addEventListener('input',()=>seek(slider.valueAsNumber/1000));
+function selectShot(i,keepPlaying=false) {
+  index=i;const shot=shots[i];
+  Array.from(tabs.children).forEach((btn,j)=>btn.setAttribute('aria-pressed',String(j===i)));
+  el('#title').textContent=shot.title;el('#note').textContent=shot.note;
+  canvas.setAttribute('aria-label',shot.title+'。'+shot.note);
+  el('#source').href=shot.source[0];el('#source').textContent=shot.source[1]+' ↗';
+  stopBox.replaceChildren();
+  for (const [time,label] of shot.stops) {
+    const button=document.createElement('button');button.type='button';button.textContent=label;
+    button.addEventListener('click',()=>seek(time));stopBox.append(button);
+  }
+  if (keepPlaying) {progress=0;paint();} else seek(0);
+}
+for (const [i,shot] of shots.entries()) {
+  const button=document.createElement('button');button.type='button';button.textContent=shot.tab;
+  button.addEventListener('click',()=>{
+    if (location.hash!=='#'+shot.id) history.pushState(null,'','#'+shot.id);
+    selectShot(i);
+  });
+  tabs.append(button);
+}
+function readLocation() {selectShot(Math.max(0,shots.findIndex(s=>s.id===location.hash.slice(1))));}
+window.addEventListener('hashchange',readLocation);window.addEventListener('boardassetready',paint);
+new ResizeObserver(paint).observe(canvas);document.fonts.ready.then(paint);readLocation();
+</script>
+</body></html>

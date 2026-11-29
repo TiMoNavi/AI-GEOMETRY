@@ -1,0 +1,71 @@
+{
+  "kind": "Controlled real loopback HTTP/SSE experiment with simulated provider output, current instrumented transport and the historical absolute asyncio.wait_for deadline. Other than the clock and transport, this is not a replay of historical server conditions.",
+  "utc_started": "2026-11-29T09:06:17.879365+00:00",
+  "reference_project": "outputs/original-ten-20261129-1121/task01/project.angrid",
+  "reference_project_sha256": "1176b2c7b3d7e5909d9a1719a22ef2eb60ae5df676f15086156f99174af9d07a",
+  "cases": [
+    {
+      "case": "short-deadline",
+      "overall_timeout_s": 3.0,
+      "scheduled_completion_after_headers_s": 4.0,
+      "delta_cadence_s": 0.1,
+      "terminal": {
+        "event": "timeout",
+        "elapsed_ms": 3015,
+        "body_sent_ms": 1781,
+        "headers_ms": 1781,
+        "http_status": 200,
+        "first_event_ms": 1781,
+        "first_output_ms": 1781,
+        "last_output_ms": 2984,
+        "last_event_ms": 2984,
+        "max_sse_gap_ms": 109,
+        "event_count": 13,
+        "output_chars": 13,
+        "reason": "deadline"
+      }
+    },
+    {
+      "case": "same-stream-longer-deadline",
+      "overall_timeout_s": 8.0,
+      "scheduled_completion_after_headers_s": 4.0,
+      "delta_cadence_s": 0.1,
+      "terminal": {
+        "event": "completed",
+        "elapsed_ms": 5796,
+        "body_sent_ms": 1781,
+        "headers_ms": 1781,
+        "http_status": 200,
+        "first_event_ms": 1781,
+        "first_output_ms": 1781,
+        "last_output_ms": 5796,
+        "last_event_ms": 5796,
+        "max_sse_gap_ms": 110,
+        "event_count": 41,
+        "output_chars": 140
+      }
+    },
+    {
+      "case": "300s-wall-clock-deadline",
+      "overall_timeout_s": 300.0,
+      "scheduled_completion_after_headers_s": 305.0,
+      "delta_cadence_s": 0.5,
+      "terminal": {
+        "event": "timeout",
+        "elapsed_ms": 300015,
+        "body_sent_ms": 1781,
+        "headers_ms": 1781,
+        "http_status": 200,
+        "first_event_ms": 1781,
+        "first_output_ms": 1781,
+        "last_output_ms": 299593,
+        "last_event_ms": 299593,
+        "max_sse_gap_ms": 516,
+        "event_count": 596,
+        "output_chars": 596,
+        "reason": "deadline"
+      }
+    }
+  ],
+  "utc_finished": "2026-11-29T09:11:18.287263+00:00"
+}

@@ -1,0 +1,207 @@
+{
+  "purpose": "分别核对两个有完整同分支回执及 GLB 的历史样本。文件静态核对和路径回执在各自文档内对应。",
+  "method": "读取源 GLB 和已提交文件并应用节点变换，按记录的整件刚体变换核对顶点和三角面中心的双向最近距离；在同一世界高度切截面，对应三组闭环并测量边界距离；将同分支完整下降回执与下一步提交的实际位移比对。",
+  "samples": [
+    {
+      "document_id": "b0fb13cd92c44db28d336c5fd7c19bd3",
+      "branch": "branch-1",
+      "step": 4,
+      "project": "outputs/ten-rerun-20261129/task10/project.angrid",
+      "calls_file": "outputs/ten-rerun-20261129/task10/calls.json",
+      "glb": "outputs/ten-rerun-20261129/task10/files/submitted/q10-docked.glb",
+      "sha256": "89ca51f24820eceef145cb6c206c1c93e3aa2f19caf8366781f59da17557352a",
+      "node_parents": {
+        "B002": "world",
+        "B001": "world"
+      },
+      "meshes": {
+        "B001": {
+          "original_file": "competition/比赛制作题目和文件路径描述/模型/B-rocket.glb",
+          "original_triangle_count": 1278,
+          "output_triangle_count": 1278,
+          "output_is_watertight": true,
+          "symmetric_nearest_face_centroid_residual_max_m": 7.349175693175753e-08,
+          "symmetric_nearest_vertex_residual_max_m": 8.064635338187933e-08,
+          "world_bounds_glTF_y_up_m": [
+            [
+              -1.0208301544189453,
+              0.2000001072883606,
+              -0.749650239944458
+            ],
+            [
+              1.057082176208496,
+              4.599999964237213,
+              1.161736249923706
+            ]
+          ]
+        },
+        "B002": {
+          "original_file": "competition/比赛制作题目和文件路径描述/模型/B-platform.glb",
+          "original_triangle_count": 60,
+          "output_triangle_count": 60,
+          "output_is_watertight": true,
+          "symmetric_nearest_face_centroid_residual_max_m": 1.043081283569336e-07,
+          "symmetric_nearest_vertex_residual_max_m": 1.043081283569336e-07,
+          "world_bounds_glTF_y_up_m": [
+            [
+              -1.7999999523162842,
+              5.960464477539063e-08,
+              -1.5
+            ],
+            [
+              1.7999999523162842,
+              0.5999999642372131,
+              1.5
+            ]
+          ]
+        }
+      },
+      "same_height_cross_section": {
+        "glTF_Y_m": 0.4,
+        "inner_ring_count": 3,
+        "opening_count": 3,
+        "contour_pairs": [
+          {
+            "inner_ring_center_XZ_m": [
+              -0.0906644123457351,
+              -0.40482093871900715
+            ],
+            "contained_by_one_opening": true,
+            "minimum_side_clearance_mm": 3.999954556196104
+          },
+          {
+            "inner_ring_center_XZ_m": [
+              0.45344793798466293,
+              0.06469139100701152
+            ],
+            "contained_by_one_opening": true,
+            "minimum_side_clearance_mm": 3.999954546044803
+          },
+          {
+            "inner_ring_center_XZ_m": [
+              -0.27224898089217675,
+              0.38259705367396946
+            ],
+            "contained_by_one_opening": true,
+            "minimum_side_clearance_mm": 3.9999438032396983
+          }
+        ]
+      },
+      "descending_path": {
+        "full_sweep_receipt": 504,
+        "committed_translation_receipt": 509,
+        "precommit_step": 3,
+        "displacement_matches_committed_edit": true,
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": true,
+        "first_boundary_contact_t": 1.0
+      }
+    },
+    {
+      "document_id": "c9baf873c9ae431ea59e06bd097b39e4",
+      "branch": "main",
+      "step": 4,
+      "project": "outputs/geometry-optimization-20261129/ai10/task10/project.angrid",
+      "calls_file": "outputs/geometry-optimization-20261129/ai10/task10/calls.json",
+      "glb": "outputs/geometry-optimization-20261129/ai10/task10/files/submitted/B-rocket-docked.glb",
+      "sha256": "5967d0948c77a5bfa03512a20141878efc5e92cd9b25e8663b7e0200fcfdd0ed",
+      "node_parents": {
+        "B002": "world",
+        "B001": "world"
+      },
+      "meshes": {
+        "B001": {
+          "original_file": "competition/比赛制作题目和文件路径描述/模型/B-rocket.glb",
+          "original_triangle_count": 1278,
+          "output_triangle_count": 1278,
+          "output_is_watertight": true,
+          "symmetric_nearest_face_centroid_residual_max_m": 6.527024602893857e-08,
+          "symmetric_nearest_vertex_residual_max_m": 8.064635338187933e-08,
+          "world_bounds_glTF_y_up_m": [
+            [
+              -1.0208301544189453,
+              0.2000001072883606,
+              -0.749650239944458
+            ],
+            [
+              1.057082176208496,
+              4.599999964237213,
+              1.161736249923706
+            ]
+          ]
+        },
+        "B002": {
+          "original_file": "competition/比赛制作题目和文件路径描述/模型/B-platform.glb",
+          "original_triangle_count": 60,
+          "output_triangle_count": 60,
+          "output_is_watertight": true,
+          "symmetric_nearest_face_centroid_residual_max_m": 1.043081283569336e-07,
+          "symmetric_nearest_vertex_residual_max_m": 1.043081283569336e-07,
+          "world_bounds_glTF_y_up_m": [
+            [
+              -1.7999999523162842,
+              5.960464477539063e-08,
+              -1.5
+            ],
+            [
+              1.7999999523162842,
+              0.5999999642372131,
+              1.5
+            ]
+          ]
+        }
+      },
+      "same_height_cross_section": {
+        "glTF_Y_m": 0.4,
+        "inner_ring_count": 3,
+        "opening_count": 3,
+        "contour_pairs": [
+          {
+            "inner_ring_center_XZ_m": [
+              -0.09066441236221129,
+              -0.40482090565704343
+            ],
+            "contained_by_one_opening": true,
+            "minimum_side_clearance_mm": 3.999967713140448
+          },
+          {
+            "inner_ring_center_XZ_m": [
+              0.453447943258653,
+              0.06469140358854897
+            ],
+            "contained_by_one_opening": true,
+            "minimum_side_clearance_mm": 3.9999413891004774
+          },
+          {
+            "inner_ring_center_XZ_m": [
+              -0.2722489797415552,
+              0.382597058631942
+            ],
+            "contained_by_one_opening": true,
+            "minimum_side_clearance_mm": 3.9999438032396983
+          }
+        ]
+      },
+      "descending_path": {
+        "full_sweep_receipt": 102,
+        "committed_translation_receipt": 105,
+        "precommit_step": 3,
+        "displacement_matches_committed_edit": true,
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": true,
+        "first_boundary_contact_t": 1.0,
+        "final_snapshot_full_sweep_receipt": 121
+      }
+    }
+  ]
+}

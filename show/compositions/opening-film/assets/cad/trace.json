@@ -1,0 +1,229 @@
+{
+  "source": "SolidWorks MCP / Windows COM",
+  "calls": [
+    {
+      "tool": "solidworks_connect",
+      "arguments": {
+        "params": {
+          "visible": true,
+          "response_format": "json",
+          "wait_seconds": 5
+        }
+      },
+      "result": {
+        "status": "ok",
+        "revision": "34.0.0",
+        "active_document": null
+      }
+    },
+    {
+      "tool": "solidworks_open_document",
+      "arguments": {
+        "params": {
+          "path": "D:\\CS_homework\\creation\\AI + GEOMETRY\\show\\compositions\\opening-film\\assets\\cad\\Perforated Visitor Chair.step",
+          "silent": true,
+          "read_only": true,
+          "response_format": "json"
+        }
+      },
+      "result": {
+        "status": "ok",
+        "document": {
+          "title": "Perforated Visitor Chair",
+          "path": "",
+          "type": 2
+        }
+      }
+    },
+    {
+      "tool": "solidworks_list_edges",
+      "arguments": {
+        "params": {
+          "circular": true,
+          "diameter_mm": 16,
+          "limit": 2,
+          "response_format": "json"
+        }
+      },
+      "result": {
+        "status": "error",
+        "error_type": "RuntimeError",
+        "message": "Active document must be a part (.SLDPRT).",
+        "suggestion": "Confirm SolidWorks is installed/running, the active document is correct, components are resolved, and file paths are absolute Windows paths."
+      }
+    },
+    {
+      "tool": "solidworks_bounding_box",
+      "arguments": {
+        "params": {
+          "response_format": "json"
+        }
+      },
+      "result": {
+        "units": "mm",
+        "min_corner_mm": [
+          -266.5,
+          2.5,
+          -249.802071
+        ],
+        "max_corner_mm": [
+          266.5,
+          784.141105,
+          216.5
+        ],
+        "size_mm": [
+          533,
+          781.641105,
+          466.302071
+        ],
+        "diagonal_mm": 1054.746148,
+        "errors": [],
+        "status": "ok",
+        "document": {
+          "title": "Perforated Visitor Chair",
+          "path": "",
+          "type": 2
+        }
+      }
+    },
+    {
+      "tool": "solidworks_save_document",
+      "arguments": {
+        "params": {
+          "path": "D:\\CS_homework\\creation\\AI + GEOMETRY\\show\\compositions\\opening-film\\assets\\cad\\Perforated Visitor Chair.SLDPRT",
+          "response_format": "json"
+        }
+      },
+      "result": {
+        "status": "ok",
+        "success": true,
+        "document": {
+          "title": "Perforated Visitor Chair",
+          "path": "",
+          "type": 2
+        }
+      }
+    },
+    {
+      "tool": "solidworks_open_document",
+      "arguments": {
+        "params": {
+          "path": "D:\\CS_homework\\creation\\AI + GEOMETRY\\show\\compositions\\opening-film\\assets\\cad\\Perforated Visitor Chair.SLDPRT",
+          "read_only": true,
+          "silent": true,
+          "response_format": "json"
+        }
+      },
+      "result": {
+        "status": "ok",
+        "document": {
+          "title": "Perforated Visitor Chair.SLDPRT",
+          "path": "D:\\CS_homework\\creation\\AI + GEOMETRY\\show\\compositions\\opening-film\\assets\\cad\\Perforated Visitor Chair.SLDPRT",
+          "type": 1
+        }
+      }
+    },
+    {
+      "tool": "solidworks_list_edges",
+      "arguments": {
+        "params": {
+          "circular": true,
+          "diameter_mm": 16,
+          "limit": 2,
+          "response_format": "json"
+        }
+      },
+      "result": {
+        "status": "ok",
+        "total_edge_count": 720,
+        "matched_count": 0,
+        "returned_count": 0,
+        "truncated": false,
+        "filter": {
+          "axis": "all",
+          "circular": true,
+          "diameter_mm": 16,
+          "diameter_tolerance_mm": 0.05
+        },
+        "edges": [],
+        "rejected_sample": [
+          {
+            "index": 0,
+            "reasons": [
+              "直径未知"
+            ]
+          },
+          {
+            "index": 1,
+            "reasons": [
+              "圆边判定不符（要求 circular=True）",
+              "直径未知"
+            ]
+          },
+          {
+            "index": 2,
+            "reasons": [
+              "直径未知"
+            ]
+          },
+          {
+            "index": 3,
+            "reasons": [
+              "直径未知"
+            ]
+          },
+          {
+            "index": 4,
+            "reasons": [
+              "圆边判定不符（要求 circular=True）",
+              "直径未知"
+            ]
+          },
+          {
+            "index": 5,
+            "reasons": [
+              "直径未知"
+            ]
+          },
+          {
+            "index": 6,
+            "reasons": [
+              "直径 0.0 偏离 16.0±0.05"
+            ]
+          },
+          {
+            "index": 7,
+            "reasons": [
+              "圆边判定不符（要求 circular=True）",
+              "直径未知"
+            ]
+          },
+          {
+            "index": 8,
+            "reasons": [
+              "直径 0.0 偏离 16.0±0.05"
+            ]
+          },
+          {
+            "index": 9,
+            "reasons": [
+              "直径未知"
+            ]
+          }
+        ],
+        "errors": [
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'",
+          "读取边长失败: float() argument must be a string or a real number, not 'NoneType'"
+        ]
+      }
+    }
+  ]
+}

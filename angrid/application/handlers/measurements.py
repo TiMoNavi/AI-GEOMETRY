@@ -86,23 +86,29 @@ class MeasurementHandlers:
     def _prepare_geometry_measure_projection(self, *, entity_id, part_ids=None, component_ids=None, face_ids=None,
                                              plane_point_m=(0, 0, 0),
                                              plane_normal=(0, 0, 1), clip_polygon_uv_m=None,
-                                             branch=_OMITTED, step=_OMITTED):
+                                             branch=_OMITTED, step=_OMITTED, surface_policy="source_mesh"):
         from ...geometry.queries.geometry_footprint import measure_projection
 
+        if surface_policy not in ("indexed_only", "source_mesh"):
+            raise WorldError("surface_policy must be indexed_only or source_mesh")
+        indexed_only = surface_policy == "indexed_only"
         _, entity, context = self._measurement_target(entity_id, branch, step)
         if not entity.get("geometry_ref"):
             raise WorldError("geometry-measure-projection requires an imported or native asset")
         asset = self._store.indexed_asset(entity["geometry_ref"], self._lock, include_surface=True)
 
         def query():
-            with self._lock:
-                source = self._store.surface_bytes(asset)
+            source = None
+            if not indexed_only:
+                with self._lock:
+                    source = self._store.surface_bytes(asset)
             measurement = measure_projection(asset, source, part_ids=part_ids, plane_point_m=plane_point_m,
+                                             indexed_only=indexed_only,
                                              component_ids=component_ids, face_ids=face_ids,
                                              plane_normal=plane_normal, clip_polygon_uv_m=clip_polygon_uv_m,
                                              translation_m=entity["translation_m"],
                                              rotation_axes=entity.get("rotation_axes", (1, 2, 3)))
-            return {**context, **measurement}
+            return {**context, **measurement, "surface_policy": surface_policy}
 
         return query
 

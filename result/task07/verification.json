@@ -1,0 +1,645 @@
+{
+  "run_id": "29f9d4bfc10149f597d7ae9ff231a3fc",
+  "status": "passed",
+  "rounds": [
+    {
+      "status": "passed",
+      "summary": "第 07 题的 22 项要求全部通过。以世界 +Z 为向上方向，正方体底面不动，顶面升高 0.500 m，成品高 3.000 m；球在原最低点上方 0.500 m 处切除下部，保留曲面符合 1 mm 容差，平面封口面积为 2.353572928 m²。两个独立 GLB 均封闭，未发现破洞或重复面。",
+      "checks": [
+        {
+          "evidence": [
+            "input:c69429e0a93f42119652e1ae8ed53e0c:0.glb",
+            "input:c69429e0a93f42119652e1ae8ed53e0c:1.glb",
+            "call:5505",
+            "call:5541",
+            "call:5562",
+            "snapshot:c69429e0a93f42119652e1ae8ed53e0c:main:2"
+          ],
+          "reason": "工作副本从原工程 main 第 2 步建立。第 3 步拉高 A-cube/A002、第 4 步裁切 A-sphere/A001；两次编辑回执中的编辑前资产引用分别与对应附件一致。先编辑正方体没有改变球的起始网格。",
+          "requirement": "核验两个编辑任务各自从对应原始模型的副本开始：拉高使用 A-cube.glb 的正方体网格，切平使用 A-sphere.glb 的球网格；若所选格式不是网格，允许先转换。",
+          "requirement_id": "R1",
+          "status": "passed",
+          "source": "1. 使用球与正方体的网格；所选格式不是网格时，可先转换。两个编辑任务各自从原始模型副本开始。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "call:5453",
+            "call:5454",
+            "call:5541"
+          ],
+          "reason": "原正方体底面为世界 z=0 m 的面，外法向为 −Z；正对的顶面为 z=2.500 m 的面，外法向为 +Z。报告所选的向上方向 +Z 正是从底面垂直指向顶面的方向。",
+          "requirement": "核验结果中说明了实际选用的正方体底面及其正对的顶面，并以从底面垂直指向顶面的方向为向上方向。",
+          "requirement_id": "R2",
+          "status": "passed",
+          "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5541",
+            "call:5668",
+            "call:5669",
+            "call:5411",
+            "call:5562"
+          ],
+          "reason": "长方体以顶、底面的世界 z 坐标差测高；原球截面使用世界法向 (0,0,1)，裁切沿该法向保留正侧。两项采用同一 +Z 基准。",
+          "requirement": "核验正方体高度测量与球的水平切平面定位使用同一记录的向上方向。",
+          "requirement_id": "R3",
+          "status": "passed",
+          "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5541",
+            "call:5562",
+            "call:5660",
+            "call:5661",
+            "call:5663",
+            "call:5664",
+            "call:5666"
+          ],
+          "reason": "按 0.001 m 容差核对索引网格，而非用 0.1 m 占据格估算：正方体顶面升幅、底面位移、宽深和终高与目标的偏差均为 0 mm；球切面相对原最低点的高差偏差也是 0 mm。裁切保留侧的最大顶点编码误差约 0.0000403 mm。",
+          "requirement": "各项长度及长度变化均按 1 mm 的长度容差核验。",
+          "requirement_id": "R4",
+          "status": "passed",
+          "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5453",
+            "call:5454",
+            "call:5541"
+          ],
+          "reason": "编辑前底、顶均为 2.500 m × 2.500 m 的方形，相距 2.500 m，与编辑回执所载的三轴尺寸一致。",
+          "requirement": "核验编辑前正方体的边长为 2.5 m。",
+          "requirement_id": "R5",
+          "status": "passed",
+          "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5454",
+            "call:5541",
+            "call:5669"
+          ],
+          "reason": "顶面的四个顶点实际位移为 (0,0,0.500) m。成品顶面与原顶面的高差为 3.000−2.500=0.500 m。",
+          "requirement": "对照原始副本与成品，核验所选顶面沿记录的向上方向提高了 0.5 m。",
+          "requirement_id": "R6",
+          "status": "passed",
+          "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+          "evidence_kind": "change"
+        },
+        {
+          "evidence": [
+            "call:5541",
+            "call:5668",
+            "call:5669",
+            "export:A-cube-raised.glb"
+          ],
+          "reason": "仅平移原正方体的整个顶面，未改变底面或顶面的水平轮廓，所得为长方体。实测底、顶分别在 z=0 和 3.000 m，导出文件回读高度也是 3.000 m。",
+          "requirement": "核验拉高后的网格为长方体，沿记录的向上方向测得高度为 3.0 m。",
+          "requirement_id": "R7",
+          "status": "passed",
+          "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5453",
+            "call:5541",
+            "call:5668"
+          ],
+          "reason": "原件与成品底面的世界范围均为 x∈[−6.500,−4.000] m、y∈[−1.250,1.250] m、z=0 m。底面四个固定顶点的最大位移为 0 m。",
+          "requirement": "在同一参照系中对照编辑前后的所选底面，核验其位置不变。",
+          "requirement_id": "R8",
+          "status": "passed",
+          "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5541",
+            "call:5660",
+            "call:5661",
+            "export:A-cube-raised.glb"
+          ],
+          "reason": "原网格宽、深均为 2.500 m。成品宽为 −4.000−(−6.500)=2.500 m，深为 1.250−(−1.250)=2.500 m，两项变化均为 0 m。",
+          "requirement": "分别对照编辑前后的宽度和深度，核验两者均保持 2.5 m。",
+          "requirement_id": "R9",
+          "status": "passed",
+          "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "input:c69429e0a93f42119652e1ae8ed53e0c:1.glb",
+            "call:5411",
+            "call:5562",
+            "call:5666"
+          ],
+          "reason": "原球世界包围盒最低点为 z=0 m。原网格求交平面为 z=0.500 m、法向 +Z；成品封口的最低和最高 z 都为 0.500 m，外法向为 −Z。因此实际切平面水平，高出原最低点 0.500 m。",
+          "requirement": "核验球的切平面垂直于记录的向上方向，且沿该方向高出原球最低点 0.5 m。",
+          "requirement_id": "R10",
+          "status": "passed",
+          "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5410",
+            "call:5562",
+            "call:5663",
+            "call:5664",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "裁切回执记录保留 +Z 正侧。成品全网格的 z 范围为 [0.500,2.000] m：球顶仍在原高度 2.000 m，没有网格延伸至切平面以下。",
+          "requirement": "对照原球与成品，核验切平面以下的球体部分已切除，保留的是切平面以上的部分。",
+          "requirement_id": "R11",
+          "status": "passed",
+          "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+          "evidence_kind": "change"
+        },
+        {
+          "evidence": [
+            "call:5411",
+            "call:5562",
+            "call:5666",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "裁切产生一个由 256 条边组成的闭环。成品封口为同一连通面片，含 256 个顶点、254 个三角形，全部位于 z=0.500 m；其面积与原闭环截面积相差不足 0.000000009 m²。文件回读为水密网格，开放边为 0。",
+          "requirement": "核验球的整个切口由位于切平面内的网格面封闭。",
+          "requirement_id": "R12",
+          "status": "passed",
+          "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5562",
+            "call:5411",
+            "call:5670",
+            "call:6077",
+            "call:6075",
+            "call:6121",
+            "call:6124",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "裁切回执将保留侧的曲面片追溯到原球三角面：跨平面的面沿交线裁短，未重建球面；保留侧顶点的最大存储误差为 4.0231×10⁻⁸ m。切口处返回的对应线段端点在容差内吻合；在 z≈1.898472 m 和 1.999699 m 处，编辑前后的完整截面积也分别一致。导出使用的是该保留侧索引网格。",
+          "requirement": "将成品中保留的曲面与原球切平面以上的对应曲面对照，核验其几何形状未变。",
+          "requirement_id": "R13",
+          "status": "passed",
+          "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "snapshot:c4f1b73987be596caa4bd76e211befff:main:4",
+            "export:A-cube-raised.glb"
+          ],
+          "reason": "A-cube-raised.glb 单独来自成品副本 main 第 4 步的 A-cube。文件回读仅含 A002 一个网格、12 个三角形，世界包围盒为 (−6.5,−1.25,0) 至 (−4,1.25,3) m。",
+          "requirement": "核验已单独提交由正方体拉高得到的长方体网格文件。",
+          "requirement_id": "R14",
+          "status": "passed",
+          "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+          "evidence_kind": "model_file"
+        },
+        {
+          "evidence": [
+            "snapshot:c4f1b73987be596caa4bd76e211befff:main:4",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "A-sphere-cut-capped.glb 单独来自同一成品步骤的 A-sphere。文件回读仅含 A001 一个网格、11,262 个三角形，世界 z 范围为 [0.500,2.000] m，与切底成品一致。",
+          "requirement": "核验已单独提交切底并封口后的球网格文件。",
+          "requirement_id": "R15",
+          "status": "passed",
+          "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+          "evidence_kind": "model_file"
+        },
+        {
+          "evidence": [
+            "call:5662",
+            "call:5665",
+            "export:A-cube-raised.glb",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "长方体与切底球各测得 1 个封闭壳体；两个文件分别回读均为水密、面绕序一致，非流形边数均为 0。",
+          "requirement": "核验对长方体和切底球两个成品网格均检查了是否封闭，并分别如实给出结果。",
+          "requirement_id": "R16",
+          "status": "passed",
+          "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "export:A-cube-raised.glb",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "长方体 A002 的开放边为 0，切底球 A001 的开放边也为 0；两件均未发现破洞。",
+          "requirement": "核验对两个成品网格均检查了是否有破洞，并分别如实给出结果。",
+          "requirement_id": "R17",
+          "status": "passed",
+          "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "export:A-cube-raised.glb",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "文件回读的重复面计数分别为长方体 0、切底球 0；两者退化面计数也均为 0。",
+          "requirement": "核验对两个成品网格均检查了是否有重复面，并分别如实给出结果。",
+          "requirement_id": "R18",
+          "status": "passed",
+          "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "call:5541",
+            "input:c69429e0a93f42119652e1ae8ed53e0c:1.glb",
+            "call:5410",
+            "call:5562"
+          ],
+          "reason": "按 X、Y、Z 顺序，原正方体为 2.500 × 2.500 × 2.500 m，体积为 2.500³=15.625 m³。原球世界包围盒尺寸约为 1.99999857 × 1.99999756 × 2.000 m，裁切前网格体积为 4.184582187 m³。报告列出了两组原始值，球体积采用网格值而非理想球公式。",
+          "requirement": "核验分别提交了正方体和球修改前的测量结果，包含各原始网格的尺寸及体积，以供前后对照。",
+          "requirement_id": "R19",
+          "status": "passed",
+          "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5660",
+            "call:5661",
+            "call:5663",
+            "call:5664",
+            "export:A-cube-raised.glb",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "用各轴最大值减最小值，成品宽 × 深 × 高分别为：长方体 2.500 × 2.500 × 3.000 m；切底球 1.99999857 × 1.99999762 × 1.500 m。两组数值与相应文件回读包围盒及报告一致。",
+          "requirement": "核验分别报告了长方体和切底球编辑后的宽、深、高，报告值与对应成品网格的实测尺寸相符。",
+          "requirement_id": "R20",
+          "status": "passed",
+          "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5662",
+            "call:5665",
+            "export:A-cube-raised.glb",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "对与导出文件相同的索引网格作封闭壳体积分：长方体为 18.750 m³，切底球为 3.53097369356 m³，与报告值 18.750 和 3.530973694 m³ 一致。",
+          "requirement": "核验分别报告了长方体和切底球编辑后的体积，报告值与对应成品网格的体积相符。",
+          "requirement_id": "R21",
+          "status": "passed",
+          "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5666",
+            "call:5411",
+            "call:5670",
+            "export:A-sphere-cut-capped.glb"
+          ],
+          "reason": "成品 254 个封口三角形的实测总面积为 2.35357292794 m²，按报告精度为 2.353572928 m²。原球同平面的闭合截面积为 2.35357293648 m²，可作交叉核对。成品截线调用因与封口共面未给出面积，故未将该调用作为面积来源。",
+          "requirement": "核验报告了球的切口面积，且数值与成品网格平面封口的实际面积相符。",
+          "requirement_id": "R22",
+          "status": "passed",
+          "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+          "evidence_kind": "geometry"
+        }
+      ],
+      "feedback": "两份成品均已独立回读，无需返工。下载：[拉高后的长方体 GLB](/api/documents/c69429e0a93f42119652e1ae8ed53e0c/verified-exports/cdae832b47ec4ad093d1d476439c3e97/A-cube-raised.glb)；[切底并封口的球 GLB](/api/documents/c69429e0a93f42119652e1ae8ed53e0c/verified-exports/cdae832b47ec4ad093d1d476439c3e97/A-sphere-cut-capped.glb)。",
+      "artifacts": [
+        {
+          "filename": "A-cube-raised.glb",
+          "document_id": "c4f1b73987be596caa4bd76e211befff",
+          "branch": "main",
+          "step": 4,
+          "world_version": 4,
+          "entity_ids": [
+            "A-cube"
+          ],
+          "part_ids": [],
+          "surface": "indexed",
+          "sources": [
+            {
+              "entity_id": "A-cube",
+              "part_id": "A002",
+              "geometry_basis": "indexed_surface_triangles",
+              "asset_ref": "sha256:ab9b7a204a6c1d0a97d82963d3ceffff9c458b709cbee3b2504aca420acb2be4"
+            }
+          ],
+          "download_url": "/api/documents/c69429e0a93f42119652e1ae8ed53e0c/verified-exports/cdae832b47ec4ad093d1d476439c3e97/A-cube-raised.glb",
+          "sha256": "deb3f5ede47b849a057ffb8438963ffcee47ec1233a096ed1d5e63697b32e2e1",
+          "byte_length": 1688,
+          "triangle_count": 12,
+          "mesh_count": 1,
+          "meshes": [
+            {
+              "node": "A002",
+              "triangle_count": 12,
+              "boundary_edge_count": 0,
+              "nonmanifold_edge_count": 0,
+              "duplicate_face_count": 0,
+              "degenerate_face_count": 0,
+              "watertight": true,
+              "winding_consistent": true,
+              "world_bounds_m": [
+                [
+                  -6.5,
+                  -1.25,
+                  0.0
+                ],
+                [
+                  -4.0,
+                  1.25,
+                  3.0
+                ]
+              ]
+            }
+          ],
+          "unit": "m",
+          "world_up_axis": "Z",
+          "format": "glb"
+        },
+        {
+          "filename": "A-sphere-cut-capped.glb",
+          "document_id": "c4f1b73987be596caa4bd76e211befff",
+          "branch": "main",
+          "step": 4,
+          "world_version": 4,
+          "entity_ids": [
+            "A-sphere"
+          ],
+          "part_ids": [],
+          "surface": "indexed",
+          "sources": [
+            {
+              "entity_id": "A-sphere",
+              "part_id": "A001",
+              "geometry_basis": "indexed_surface_triangles",
+              "asset_ref": "sha256:30a43d3259385f8f5871c97771cdea98c3e9140ec644d7e950b43fdd924fa3f4"
+            }
+          ],
+          "download_url": "/api/documents/c69429e0a93f42119652e1ae8ed53e0c/verified-exports/cdae832b47ec4ad093d1d476439c3e97/A-sphere-cut-capped.glb",
+          "sha256": "f64830f95c66f83a2a9320099b5983c355e000c4eb174803eeee960d5128e80e",
+          "byte_length": 265484,
+          "triangle_count": 11262,
+          "mesh_count": 1,
+          "meshes": [
+            {
+              "node": "A001",
+              "triangle_count": 11262,
+              "boundary_edge_count": 0,
+              "nonmanifold_edge_count": 0,
+              "duplicate_face_count": 0,
+              "degenerate_face_count": 0,
+              "watertight": true,
+              "winding_consistent": true,
+              "world_bounds_m": [
+                [
+                  -9.299999237060547,
+                  -0.9999992549419403,
+                  0.5
+                ],
+                [
+                  -7.3000006675720215,
+                  0.9999983608722687,
+                  2.0
+                ]
+              ]
+            }
+          ],
+          "unit": "m",
+          "world_up_axis": "Z",
+          "format": "glb"
+        }
+      ],
+      "export_run_id": "cdae832b47ec4ad093d1d476439c3e97",
+      "attempt": 1,
+      "trace_id": "29f9d4bfc10149f597d7ae9ff231a3fc"
+    }
+  ],
+  "brief_version": 1,
+  "active_trace_id": "29f9d4bfc10149f597d7ae9ff231a3fc",
+  "requests": [
+    {
+      "context": {
+        "stage": "requirements",
+        "request_id": "0087f85b39fa4e1f9e8c5656bceb9d11"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963386.1059415,
+      "sending_ms": 0,
+      "body_sent_ms": 2343,
+      "headers_ms": 4968,
+      "first_event_ms": 5047,
+      "first_output_ms": 5047,
+      "last_event_ms": 25062,
+      "last_output_ms": 24906,
+      "last_sse_ms": 25062,
+      "max_sse_gap_ms": 735,
+      "heartbeat_count": 0,
+      "event_count": 1036,
+      "output_chars": 2267,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 25078
+    },
+    {
+      "context": {
+        "stage": "review",
+        "request_id": "565e1502081a4b659607919c3e5492a4"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963412.2258878,
+      "sending_ms": 0,
+      "body_sent_ms": 1875,
+      "headers_ms": 14968,
+      "first_event_ms": 14984,
+      "first_output_ms": 14984,
+      "last_event_ms": 25593,
+      "last_output_ms": 25218,
+      "last_sse_ms": 25593,
+      "max_sse_gap_ms": 672,
+      "heartbeat_count": 3,
+      "event_count": 510,
+      "output_chars": 1033,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 25609
+    },
+    {
+      "context": {
+        "stage": "export_review",
+        "request_id": "c8213b1c7c0b4321973f2b742b1c7d0d"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963438.1454415,
+      "sending_ms": 16,
+      "body_sent_ms": 2516,
+      "headers_ms": 12250,
+      "first_event_ms": 12328,
+      "first_output_ms": 12328,
+      "last_event_ms": 83469,
+      "last_output_ms": 83234,
+      "last_sse_ms": 83469,
+      "max_sse_gap_ms": 468,
+      "heartbeat_count": 1,
+      "event_count": 3659,
+      "output_chars": 7619,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 83484
+    }
+  ],
+  "requirements": [
+    {
+      "requirement_id": "R1",
+      "requirement": "核验两个编辑任务各自从对应原始模型的副本开始：拉高使用 A-cube.glb 的正方体网格，切平使用 A-sphere.glb 的球网格；若所选格式不是网格，允许先转换。",
+      "source": "1. 使用球与正方体的网格；所选格式不是网格时，可先转换。两个编辑任务各自从原始模型副本开始。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R2",
+      "requirement": "核验结果中说明了实际选用的正方体底面及其正对的顶面，并以从底面垂直指向顶面的方向为向上方向。",
+      "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R3",
+      "requirement": "核验正方体高度测量与球的水平切平面定位使用同一记录的向上方向。",
+      "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R4",
+      "requirement": "各项长度及长度变化均按 1 mm 的长度容差核验。",
+      "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R5",
+      "requirement": "核验编辑前正方体的边长为 2.5 m。",
+      "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R6",
+      "requirement": "对照原始副本与成品，核验所选顶面沿记录的向上方向提高了 0.5 m。",
+      "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+      "evidence_kind": "change"
+    },
+    {
+      "requirement_id": "R7",
+      "requirement": "核验拉高后的网格为长方体，沿记录的向上方向测得高度为 3.0 m。",
+      "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R8",
+      "requirement": "在同一参照系中对照编辑前后的所选底面，核验其位置不变。",
+      "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R9",
+      "requirement": "分别对照编辑前后的宽度和深度，核验两者均保持 2.5 m。",
+      "source": "2. 将边长 2.5 m 的正方体顶面提高 0.5 m，得到高 3.0 m 的长方体；底面位置、宽度和深度不变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R10",
+      "requirement": "核验球的切平面垂直于记录的向上方向，且沿该方向高出原球最低点 0.5 m。",
+      "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R11",
+      "requirement": "对照原球与成品，核验切平面以下的球体部分已切除，保留的是切平面以上的部分。",
+      "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+      "evidence_kind": "change"
+    },
+    {
+      "requirement_id": "R12",
+      "requirement": "核验球的整个切口由位于切平面内的网格面封闭。",
+      "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R13",
+      "requirement": "将成品中保留的曲面与原球切平面以上的对应曲面对照，核验其几何形状未变。",
+      "source": "3. 沿距球最低点 0.5 m 的水平平面切除球的下部，保留上部，并用平面封闭切口。保留部分的曲面不变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R14",
+      "requirement": "核验已单独提交由正方体拉高得到的长方体网格文件。",
+      "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+      "evidence_kind": "model_file"
+    },
+    {
+      "requirement_id": "R15",
+      "requirement": "核验已单独提交切底并封口后的球网格文件。",
+      "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+      "evidence_kind": "model_file"
+    },
+    {
+      "requirement_id": "R16",
+      "requirement": "核验对长方体和切底球两个成品网格均检查了是否封闭，并分别如实给出结果。",
+      "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R17",
+      "requirement": "核验对两个成品网格均检查了是否有破洞，并分别如实给出结果。",
+      "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R18",
+      "requirement": "核验对两个成品网格均检查了是否有重复面，并分别如实给出结果。",
+      "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R19",
+      "requirement": "核验分别提交了正方体和球修改前的测量结果，包含各原始网格的尺寸及体积，以供前后对照。",
+      "source": "任选正方体的一面作为底面，以正对的另一面为顶面。测高度和确定球的水平切平面时沿用同一向上方向，并在结果中说明。长度容差为 1 mm。分别提交两个编辑网格及修改前后的结果。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R20",
+      "requirement": "核验分别报告了长方体和切底球编辑后的宽、深、高，报告值与对应成品网格的实测尺寸相符。",
+      "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R21",
+      "requirement": "核验分别报告了长方体和切底球编辑后的体积，报告值与对应成品网格的体积相符。",
+      "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R22",
+      "requirement": "核验报告了球的切口面积，且数值与成品网格平面封口的实际面积相符。",
+      "source": "4. 提交编辑后的网格，检查是否封闭、是否有破洞或重复面，并报告编辑后的尺寸、体积和球的切口面积。",
+      "evidence_kind": "geometry"
+    }
+  ],
+  "can_retry": false
+}

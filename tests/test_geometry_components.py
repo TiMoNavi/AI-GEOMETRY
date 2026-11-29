@@ -48,6 +48,7 @@ class GeometryComponentTests(unittest.TestCase):
             self.assertEqual(first["status"], "ok", first.get("error"))
             self.assertFalse(first["result"]["geometry_reads"]["component_index_cache_hit"])
             self.assertEqual(first["result"]["geometry_reads"]["source_mesh_faces_loaded"], 3)
+            self.assertNotIn("next_face_call", first["result"])
             name = first["result"]["components"][0]["component_id"]
             with patch.object(store, "get_asset", side_effect=AssertionError("manifest re-read")):
                 for face_offset, ids in [(0, [0]), (1, [2]), (2, [])]:
@@ -62,6 +63,20 @@ class GeometryComponentTests(unittest.TestCase):
                     self.assertEqual(page["source_triangle_reads"], 0)
                 self.assertIn("exceeds triangle_budget", call(triangle_budget=2)["error"])
                 self.assertIn("unknown component_id", call(component_id="missing")["error"])
+
+                first_args = {"asset_ref": asset["asset_ref"], "part_id": part, "component_id": name + "0",
+                              "component_offset": 1, "component_limit": 1, "face_limit": 1,
+                              "triangle_budget": 3, "include_triangles": True}
+                first_page = call(**first_args)["result"]
+                continuation = first_page["next_face_call"]
+                self.assertEqual(continuation, {
+                    "name": "analyze_geometry_components", "include_diagnostics": True,
+                    "arguments": {**first_args, "component_id": name, "face_offset": 1}})
+                second_page = session.invoke(continuation["name"], continuation["arguments"])["result"]
+                self.assertEqual(second_page["selected_component"]["face_ids"], [2])
+                self.assertEqual(len(second_page["selected_component"]["triangles_m"]), 1)
+                self.assertIsNone(second_page["next_face_call"])
+                self.assertEqual(call(**first_args)["result"]["selected_component"], first_page["selected_component"])
 
     def test_triangles_sharing_indexed_vertices_form_one_component(self):
         asset, source_bytes, part_id = imported_mesh(

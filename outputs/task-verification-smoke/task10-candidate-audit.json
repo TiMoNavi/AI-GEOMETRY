@@ -1,0 +1,58 @@
+{
+  "document_id": "61bca3e8f71a499e9379f50431c98b79",
+  "trace_id": "9f0efe85edd04e8991f90ed412746448",
+  "branch": "branch-1",
+  "step": 5,
+  "export_receipt": 2445,
+  "source": "outputs/61bca3e8f71a499e9379f50431c98b79/B10-docking-candidate.glb",
+  "sha256": "e796628dad11216b6c775c0e60d0001f059da2ba182c0f41f7966fe64da54d79",
+  "surface": "voxel",
+  "triangle_count": 35172,
+  "decision": "failed",
+  "project_evidence": {
+    "continuous_motion_2089": {
+      "status": "unresolved",
+      "end_status": "unresolved",
+      "pair_tests": 48641,
+      "end_face_contact_witness": null
+    },
+    "final_material_2316": {
+      "status": "unresolved",
+      "overlap_volume_interval_m3": [
+        0.0,
+        0.171117
+      ],
+      "stop_reason": "occupancy_resolution_limit",
+      "contact_witness": null
+    }
+  },
+  "file_evidence": {
+    "coordinate_system": "glTF world, Y up; node transforms applied; metres",
+    "section_height_m": 0.405,
+    "intersection_section_area_m2": 0.24640002740311573,
+    "interior_witness_point_m": [
+      -0.20129864907209893,
+      0.405,
+      0.20323740264963464
+    ],
+    "meshes": {
+      "B001": {
+        "watertight": true,
+        "oriented_volume": true,
+        "triangle_count": 9524,
+        "winding_number": 1.0000000000000002,
+        "distance_to_nearest_triangle_m": 0.07176288969876088
+      },
+      "B002": {
+        "watertight": true,
+        "oriented_volume": true,
+        "triangle_count": 25648,
+        "winding_number": 1.0,
+        "distance_to_nearest_triangle_m": 0.07176259735036528
+      }
+    },
+    "common_interior_ball_radius_conservative_m": 0.071762,
+    "method": "用同一平面切两个实际导出网格，对各闭环按奇偶规则重建材料截面，在截面交集内部选点。对两个完整水密网格分别以有向立体角计算绕数，并遍历所有三角面求点到表面最短距离。"
+  },
+  "finding": "交付的体素外壳在终态有正体积重叠，违反无穿入要求。工程对源形状在该位姿上的承托和穿入仍缺乏确定证据；体素外壳上的重叠不能直接用于给原始精确曲面下相同结论。"
+}

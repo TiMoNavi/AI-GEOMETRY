@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { TraversalTrace } from "../../model/visualization.ts";
-import { eventPageCovers, pageSize, playbackAdvance, playbackPrefetchOffsets, readEventPage, samplePositions } from "./playbackEvents.ts";
+import { eventPageCovers, pageSize, playbackAdvance, playbackPrefetchOffsets, readEventPage, recordedKeyframes, samplePositions } from "./playbackEvents.ts";
 
 const trace: TraversalTrace = {
   operation: "geometry-select-cells", entity_id: "wall", part_id: "panel", asset_ref: "asset",
@@ -35,6 +35,19 @@ test("playback waits at a growing event tail and finishes at the sealed tail", (
   assert.equal(playbackAdvance(127, 130, true), 128);
   assert.equal(playbackAdvance(20, 100, true, [0, 25, 50, 99]), 25);
   assert.equal(playbackAdvance(20, 100, true, []), 21);
+});
+
+test("long playback retains off-grid decisions in chronological order and fills gaps within the sample budget", () => {
+  const keyframes = recordedKeyframes(101, {stop: 100, select: 27, witness: 27, bulk_prune: 72,
+    deepest: 38, clip: -1, prune: 101, expand: 1.5, unknown: 10});
+  assert.deepEqual(keyframes.map(frame => frame.index), [100, 27, 27, 72, 38]);
+  const samples = samplePositions(101, trace.atoms, keyframes);
+  assert.deepEqual(samples, [...new Set(samples)].sort((a, b) => a - b));
+  assert.equal(samples.length, 12);
+  for (const expected of [0, 27, 38, 49, 50, 72, 100]) assert.ok(samples.includes(expected));
+  for (const invalid of [-1, 101, 1.5]) assert.ok(!samples.includes(invalid));
+  assert.deepEqual(samplePositions(101, trace.atoms, recordedKeyframes(101, {stop: 156})),
+    samplePositions(101, trace.atoms));
 });
 
 test("sampled playback prefetches the page containing its long jump", () => {

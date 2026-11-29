@@ -1,0 +1,27 @@
+#stage { position:absolute; left:0; top:0; width:1280px; height:720px; transform-origin:top left; overflow:hidden; pointer-events:none; font-family:"PingFang SC","Microsoft YaHei",sans-serif; color:#f7f6f2 }
+#stage[data-shot="cube"] { background:#050607 }
+#stage #house { position:absolute; inset:0; width:100%; height:100%; border:0 }
+#stage [hidden] { display:none }
+    #grass-stage{position:absolute;inset:0;z-index:2;opacity:0;pointer-events:none;perspective:900px}
+    #grass-cube{position:absolute;left:50%;top:69%;width:190px;height:190px;transform-style:preserve-3d;will-change:transform}
+    .grass-face{position:absolute;inset:0;background-size:100% 100%;background-repeat:no-repeat;image-rendering:pixelated;backface-visibility:hidden;outline:1px solid #0c100c88}
+    .grass-front{background-image:url('./grass-side.png');transform:translateZ(95px)}
+    .grass-back{background-image:url('./grass-side.png');transform:rotateY(180deg) translateZ(95px)}
+    .grass-left{background-image:url('./grass-side.png');transform:rotateY(-90deg) translateZ(95px);filter:brightness(.76)}
+    .grass-right{background-image:url('./grass-side.png');transform:rotateY(90deg) translateZ(95px);filter:brightness(.84)}
+    .grass-top{background-image:url('./grass-top.png');transform:rotateX(90deg) translateZ(95px);filter:none}
+    .grass-bottom{background-image:url('./grass-side.png');transform:rotateX(-90deg) translateZ(95px);filter:brightness(.55)}
+    #copy{position:absolute;z-index:5;left:5.5%;top:13%;width:32%;opacity:0;pointer-events:none}
+    #eyebrow{font-size:19px;letter-spacing:.02em;color:#f7f6f2;margin-bottom:22px;line-height:1.45}
+    #headline{margin:0;font-size:clamp(54px,5.3vw,76px);line-height:1.15;letter-spacing:-.055em;font-weight:600;white-space:pre-line}
+    #subline{margin-top:23px;max-width:420px;font-size:18px;line-height:1.5;color:#bbc5c1;white-space:pre-line}
+    #sourceTag{position:absolute;z-index:5;right:5%;bottom:6%;font-size:12px;letter-spacing:.11em;color:#d5d6d2;opacity:0}
+    #copy.cube{left:0;top:6%;width:100%;text-align:center}#copy.cube #headline{font-size:83px}
+    #copy.house{top:7.5%;width:36%}#copy.house #headline{font-size:61px}
+    #titleCard{position:absolute;z-index:8;inset:0;background:#050607;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none}
+    #titleCard h1{margin:0;font-size:clamp(82px,9vw,130px);font-weight:600;letter-spacing:-.075em;line-height:1.05}
+    #titleCard small{font-size:.46em;font-weight:500;letter-spacing:-.04em;margin-left:28px}
+    #titleCard p{margin:25px 0 0;font-size:25px;letter-spacing:.2em;color:#c7cac8}
+    #line{position:absolute;z-index:9;left:4.5%;right:4.5%;bottom:3.2%;height:1px;background:#69757555;opacity:0}
+    #line i{display:block;width:0;height:2px;background:#f4f4ef}
+  

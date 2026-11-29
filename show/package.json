@@ -1,0 +1,20 @@
+{
+  "name": "geometry-explainer-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "watch:opening": "npm run build -- opening-film && python -m http.server 18286 --bind 127.0.0.1 --directory compositions/opening-film",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/studio.mjs preview",
+    "check": "node scripts/studio.mjs check",
+    "render": "node scripts/studio.mjs render"
+  },
+  "dependencies": {
+    "gsap": "3.15.1",
+    "hyperframes": "0.9.104",
+    "three": "0.187.0"
+  },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

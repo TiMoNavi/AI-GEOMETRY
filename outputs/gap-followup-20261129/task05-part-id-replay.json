@@ -1,0 +1,453 @@
+{
+  "method": "Replay of all ten failed requests on an isolated SQLite backup of the original branch-1 step 2. For the second call in each pair, only the selection entity_id and part_id were corrected.",
+  "document_id": "5208e5367ca8406eb654c52d8b7f4972",
+  "tests": [
+    {
+      "origin_call": 42,
+      "tool": "geometry-locate-cell-anchor",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "axes": {
+          "x": {
+            "selection": {
+              "entity_id": "room",
+              "part_id": "chair"
+            },
+            "side": "center",
+            "basis": "indexed_surface"
+          },
+          "y": {
+            "selection": {
+              "entity_id": "room",
+              "part_id": "chair"
+            },
+            "side": "center",
+            "basis": "indexed_surface"
+          },
+          "z": {
+            "selection": {
+              "entity_id": "room",
+              "part_id": "chair"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          }
+        },
+        "tolerance_m": 0.001
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "axes": {
+          "x": {
+            "selection": {
+              "entity_id": "chair",
+              "part_id": "C040"
+            },
+            "side": "center",
+            "basis": "indexed_surface"
+          },
+          "y": {
+            "selection": {
+              "entity_id": "chair",
+              "part_id": "C040"
+            },
+            "side": "center",
+            "basis": "indexed_surface"
+          },
+          "z": {
+            "selection": {
+              "entity_id": "chair",
+              "part_id": "C040"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          }
+        },
+        "tolerance_m": 0.001
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "point_world_m": [
+          6.199999904632568,
+          -0.3799999952316284,
+          0.0
+        ],
+        "status": "within_tolerance"
+      }
+    },
+    {
+      "origin_call": 43,
+      "tool": "geometry-compare-cell-material",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "left": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "right": {
+          "entity_id": "room",
+          "part_id": "C002"
+        },
+        "max_nodes": 65536,
+        "max_pairs": 65536
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "left": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "right": {
+          "entity_id": "room",
+          "part_id": "C002"
+        },
+        "max_nodes": 65536,
+        "max_pairs": 65536
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "separated"
+      }
+    },
+    {
+      "origin_call": 44,
+      "tool": "geometry-measure-cells",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "selection": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "scan_scope": "whole_projection",
+        "axis": "z"
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "selection": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "scan_scope": "whole_projection",
+        "axis": "z"
+      },
+      "valid_status": "ok",
+      "geometric_result": {}
+    },
+    {
+      "origin_call": 45,
+      "tool": "geometry-compare-cell-footprints",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "subject": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "container": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "axis": "z",
+        "max_nodes": 65536
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "subject": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "container": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "axis": "z",
+        "max_nodes": 65536
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "unresolved"
+      }
+    },
+    {
+      "origin_call": 46,
+      "tool": "geometry-measure-cell-support-contact",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "first": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "second": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "axis": "z",
+        "first_side": "min",
+        "second_side": "max"
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "first": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "second": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "axis": "z",
+        "first_side": "min",
+        "second_side": "max"
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "face_contact"
+      }
+    },
+    {
+      "origin_call": 47,
+      "tool": "geometry-compare-cell-material",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "left": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "right": {
+          "entity_id": "room",
+          "part_id": "C003"
+        },
+        "max_nodes": 65536,
+        "max_pairs": 65536
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "left": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "right": {
+          "entity_id": "room",
+          "part_id": "C003"
+        },
+        "max_nodes": 65536,
+        "max_pairs": 65536
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "separated"
+      }
+    },
+    {
+      "origin_call": 48,
+      "tool": "geometry-measure-cell-opening-distance",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "wall": {
+          "entity_id": "room",
+          "part_id": "C002"
+        },
+        "floor": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "subject": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "normal_axis": "x",
+        "side": "max",
+        "tolerance_m": 0.001,
+        "threshold_m": 1
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "wall": {
+          "entity_id": "room",
+          "part_id": "C002"
+        },
+        "floor": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "subject": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "normal_axis": "x",
+        "side": "max",
+        "tolerance_m": 0.001,
+        "threshold_m": 1
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "complete"
+      }
+    },
+    {
+      "origin_call": 49,
+      "tool": "geometry-compare-cell-material",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "left": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "right": {
+          "entity_id": "room",
+          "part_id": "C004"
+        },
+        "max_nodes": 65536,
+        "max_pairs": 65536
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "left": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "right": {
+          "entity_id": "room",
+          "part_id": "C004"
+        },
+        "max_nodes": 65536,
+        "max_pairs": 65536
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "separated"
+      }
+    },
+    {
+      "origin_call": 50,
+      "tool": "geometry-measure-cell-opening-distance",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "wall": {
+          "entity_id": "room",
+          "part_id": "C003"
+        },
+        "floor": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "subject": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "normal_axis": "y",
+        "side": "min",
+        "tolerance_m": 0.001,
+        "threshold_m": 1
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "wall": {
+          "entity_id": "room",
+          "part_id": "C003"
+        },
+        "floor": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "subject": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "normal_axis": "y",
+        "side": "min",
+        "tolerance_m": 0.001,
+        "threshold_m": 1
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "complete"
+      }
+    },
+    {
+      "origin_call": 51,
+      "tool": "geometry-measure-cell-opening-distance",
+      "original_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "wall": {
+          "entity_id": "room",
+          "part_id": "C004"
+        },
+        "floor": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "subject": {
+          "entity_id": "room",
+          "part_id": "chair"
+        },
+        "normal_axis": "x",
+        "side": "min",
+        "tolerance_m": 0.001,
+        "threshold_m": 1
+      },
+      "original_error": "unknown geometry part_id: chair",
+      "same_snapshot_error_after": "unknown geometry part_id 'chair' for entity_id='room'. Select the placed instance with entity_id and a part of its asset with part_id. entity_id='room' has part_id values 'C001', 'C002', 'C003', 'C004', 'C005', 'C006' (first 6 of 13, see list_geometry_parts(asset_ref='sha256:2d6a04778db261385734cfd0f2ddd20df8ad6387b782c0e25fda4da7a935d647')). The supplied part_id matches another instance. entity_id='chair' has part_id values 'C040'.",
+      "valid_arguments": {
+        "branch": "branch-1",
+        "step": 2,
+        "wall": {
+          "entity_id": "room",
+          "part_id": "C004"
+        },
+        "floor": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "subject": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "normal_axis": "x",
+        "side": "min",
+        "tolerance_m": 0.001,
+        "threshold_m": 1
+      },
+      "valid_status": "ok",
+      "geometric_result": {
+        "status": "complete"
+      }
+    }
+  ]
+}

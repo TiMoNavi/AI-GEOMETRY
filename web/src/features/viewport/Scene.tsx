@@ -1,10 +1,11 @@
-import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Focus, Layers, ZoomIn, ZoomOut } from "lucide-react";
+import { useContext, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { Focus, Layers, SlidersHorizontal, ZoomIn, ZoomOut } from "lucide-react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import type { Cube, Ghost, Vec3 } from "../../model/replay";
 import { cubeBounds, matrix, worldPoint, type Pose } from "../../geometry/pose";
-import { subdivisionLines, type Bounds } from "../../geometry/regionPicking";
+import { parentCellBounds, subdivisionLines, type Bounds } from "../../geometry/regionPicking";
 import { maxProxyLevel, surfaceDisplayLevel } from "../../geometry/lod";
 import { buildDisplayTree, pickDisplayLeaf, storedResolution, visibleProxies } from "../../geometry/visibleLod";
 import { partKey, useSurfaceCut, type DisplayFocus, type DisplaySnapshot, type SurfaceCut } from "./displaySurface";
@@ -12,6 +13,10 @@ import { pickSurfaceCut, surfaceCutMeshes } from "./surfaceCutMeshes";
 import type { VoxelPart } from "../../geometry/surfaceVoxels";
 import type { VisualizationReceipt } from "../../model/visualization";
 import { ReviewCubeIndex, reviewStyle, reviewTargets as makeReviewTargets, type ReviewStyle } from "./reviewTargets";
+import { actionNames, reasonNames } from "../history/operationEventText";
+import { ViewportControlsHost } from "./ViewportControlsHost";
+import { SidebarSection } from "../../components/ui/sidebar-section";
+import "./viewportControls.css";
 
 export interface ReviewTarget {
   entityId: string;
@@ -39,12 +44,6 @@ export interface ReviewEvidence {
 
 const lodThresholds = [12, 160, 16, 4];
 const lodLabels = ["自动", "粗", "标准", "细"];
-const actionLabels: Record<string, string> = {
-  visit: "比较候选格对", read: "读取格", expand: "展开候选", search: "搜索候选",
-  measure: "计算距离界", select: "选中", accept: "保留候选", reject: "排除候选",
-  prune: "剪枝", defer: "留待续查", stop: "停止", accumulate: "累计测量",
-};
-
 interface SceneProps {
   cubes: Cube[];
   cellSize: number;
@@ -52,6 +51,7 @@ interface SceneProps {
   onInspect: (id: string | null) => void;
   onPickRegion?: (cube: Cube) => void;
   onPickSurface?: (entityId: string) => void;
+  onPickLeaf?: (id: string) => void;
   hoverRegion?: (cube: Cube) => Bounds | null;
   regionBounds?: Bounds | null;
   ghosts?: Ghost[];
@@ -64,6 +64,7 @@ interface SceneProps {
   onReviewReady?: (receipt: VisualizationReceipt, issue?: string) => void;
   mixedSurface?: boolean;
   onMixedSurfaceChange?: (value: boolean) => void;
+  regionControls?: ReactNode;
 }
 
 interface SceneView {
@@ -130,13 +131,14 @@ function OrientationCube({ quaternion, setView }: { quaternion: number[]; setVie
   </div>;
 }
 
-export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, onPickRegion, onPickSurface, hoverRegion,
-  regionBounds, surface, surfaceAngle, displaySnapshot, displayFocus, mixedSurface, onMixedSurfaceChange,
+export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, onPickRegion, onPickSurface, onPickLeaf, hoverRegion,
+  regionBounds, surface, surfaceAngle, displaySnapshot, displayFocus, mixedSurface, onMixedSurfaceChange, regionControls,
   visualization = null, targetLabel, onReviewReady }: SceneProps) {
   const surfaceRef = useRef<HTMLDivElement>(null);
-  const gridInfoRef = useRef<HTMLSpanElement>(null);
+  const controlsHost = useContext(ViewportControlsHost);
+  const [gridSpacing, setGridSpacing] = useState(cellSize);
   const viewRef = useRef<SceneView | null>(null);
-  const callbacks = useRef({ onInspect, onPickRegion, onPickSurface, hoverRegion });
+  const callbacks = useRef({ onInspect, onPickRegion, onPickSurface, onPickLeaf, hoverRegion });
   const [unavailable, setUnavailable] = useState(false);
   const [cameraOrientation, setCameraOrientation] = useState([0, 0, 0, 1]);
   const [localMixed, setLocalMixed] = useState(() => new URLSearchParams(location.search).get("surface") === "mixed");
@@ -145,7 +147,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
   const opacityId = useId();
   const [skinOpacity, setSkinOpacity] = useState(.69);
   const [isolatePart, setIsolatePart] = useState(false);
-  const trace = visualization?.operation_trace;
+  const trace = visualization?.decision && !visualization.traversal_event ? undefined : visualization?.operation_trace;
   const reviewPart = trace?.part_id;
   const reviewEntity = trace?.entity_id;
   const partCubes = useMemo(() => reviewPart ? cubes.filter(c => c.entityId === reviewEntity && c.partId === reviewPart) : [],
@@ -194,6 +196,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
   useEffect(() => {
     const surface = surfaceRef.current;
     if (!surface) return;
+    const darkViewport = Boolean(surface.closest('.editor-shell-flat[data-theme="dark"]'));
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -206,6 +209,8 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     canvas.setAttribute("role", "img");
     canvas.setAttribute("aria-label", "三维方块场景，Z 轴向上");
     canvas.style.display = "block";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
     canvas.style.touchAction = "none";
     surface.appendChild(canvas);
     renderer.setClearColor(0xffffff, 0);
@@ -235,6 +240,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     scene.add(fill, sun);
 
     const gridMaterial = new THREE.ShaderMaterial({
+      defines: darkViewport ? { DARK_WORKBENCH_GRID: 1 } : {},
       uniforms: {
         inverseProjectionMatrix: { value: camera.projectionMatrixInverse.clone() },
         cameraWorld: { value: camera.matrixWorld.clone() },
@@ -290,6 +296,14 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
             abs(pointOnGrid.y));
           float yAxis = 1.0 - smoothstep(fwidth(pointOnGrid.x) * 0.65, fwidth(pointOnGrid.x) * 1.35,
             abs(pointOnGrid.x));
+          #ifdef DARK_WORKBENCH_GRID
+          vec3 color = mix(vec3(0.10, 0.16, 0.25), vec3(0.23, 0.34, 0.49), major);
+          float alpha = max(minor * 0.23, major * 0.41);
+          color = mix(color, vec3(0.80, 0.26, 0.19), xAxis);
+          alpha = max(alpha, xAxis * 0.78);
+          color = mix(color, vec3(0.15, 0.60, 0.37), yAxis);
+          alpha = max(alpha, yAxis * 0.78);
+          #else
           vec3 color = vec3(0.67, 0.74, 0.71);
           float alpha = minor * 0.20;
           color = mix(color, vec3(0.43, 0.54, 0.51), major);
@@ -298,6 +312,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
           alpha = max(alpha, xAxis * 0.75);
           color = mix(color, vec3(0.24, 0.55, 0.40), yAxis);
           alpha = max(alpha, yAxis * 0.75);
+          #endif
           if (minor + major + xAxis + yAxis < 0.005 || alpha * fade < 0.012) discard;
           gl_FragColor = vec4(color, alpha * fade);
           #include <tonemapping_fragment>
@@ -314,7 +329,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     grid.renderOrder = 1;
     scene.add(grid);
     const floorGeometry = new THREE.PlaneGeometry(24, 24);
-    const floorMaterial = new THREE.ShadowMaterial({ opacity: 0.13, depthWrite: false });
+    const floorMaterial = new THREE.ShadowMaterial({ opacity: darkViewport ? 0.37 : 0.13, depthWrite: false });
     const floor = new THREE.Mesh(floorGeometry, floorMaterial);
     floor.receiveShadow = true;
     floor.position.z = -0.0025;
@@ -322,11 +337,11 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
 
     const geometry = new THREE.BoxGeometry(1, 1, 1);
     const edges = new THREE.EdgesGeometry(geometry);
-    const neutral = new THREE.MeshLambertMaterial({ color: 0xafbfbe });
+    const neutral = new THREE.MeshLambertMaterial({ color: darkViewport ? 0x9eafbf : 0xafbfbe });
     const replayContext = new THREE.MeshLambertMaterial({color: 0xd6dddc, transparent: true, opacity: 0.38,
       depthWrite: false});
     const selected = new THREE.MeshLambertMaterial({ color: 0x59ccaa });
-    const edge = new THREE.LineBasicMaterial({ color: 0x668380 });
+    const edge = new THREE.LineBasicMaterial({ color: darkViewport ? 0x576a7c : 0x668380 });
     const selectedEdge = new THREE.LineBasicMaterial({ color: 0x328b73 });
     const inspectedEdge = new THREE.LineBasicMaterial({ color: 0x164c44 });
     const reviewEdge = new THREE.LineBasicMaterial({ vertexColors: true, depthTest: false, depthWrite: false });
@@ -339,21 +354,21 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     const datumPlaneOutlineGeometry = new THREE.BufferGeometry();
     const reviewBoxLines = new THREE.LineSegments(reviewBoxGeometry, reviewEdge);
     const reviewWitnessLines = new THREE.LineSegments(reviewWitnessGeometry,
-      new THREE.LineBasicMaterial({ color: 0x087f8c, depthTest: false, depthWrite: false }));
+      new THREE.LineBasicMaterial({ color: darkViewport ? 0x6dd4e0 : 0x087f8c, depthTest: false, depthWrite: false }));
     const reviewWitnessPoints = new THREE.Points(reviewPointGeometry,
-      new THREE.PointsMaterial({ color: 0x24215c, size: 13, sizeAttenuation: false,
+      new THREE.PointsMaterial({ color: darkViewport ? 0xbcbafb : 0x24215c, size: 13, sizeAttenuation: false,
         depthTest: false, depthWrite: false }));
     const reviewGuideLines = new THREE.LineSegments(reviewGuideGeometry,
-      new THREE.LineDashedMaterial({ color: 0x6a4c93, dashSize: 0.075, gapSize: 0.045,
+      new THREE.LineDashedMaterial({ color: darkViewport ? 0xc49cf0 : 0x6a4c93, dashSize: 0.075, gapSize: 0.045,
         depthTest: false, depthWrite: false }));
     const datumDirectionLines = new THREE.LineSegments(datumDirectionGeometry,
-      new THREE.LineDashedMaterial({ color: 0x293c9b, dashSize: 0.075, gapSize: 0.045,
+      new THREE.LineDashedMaterial({ color: darkViewport ? 0x839fff : 0x293c9b, dashSize: 0.075, gapSize: 0.045,
         depthTest: false, depthWrite: false }));
     const datumPlaneMesh = new THREE.Mesh(datumPlaneGeometry,
       new THREE.MeshBasicMaterial({color: 0xd8f04a, transparent: true, opacity: 0.54,
         side: THREE.DoubleSide, depthTest: false, depthWrite: false}));
     const datumPlaneOutline = new THREE.LineSegments(datumPlaneOutlineGeometry,
-      new THREE.LineDashedMaterial({color: 0x54268a, dashSize: 0.075, gapSize: 0.035,
+      new THREE.LineDashedMaterial({color: darkViewport ? 0xc197fb : 0x54268a, dashSize: 0.075, gapSize: 0.035,
         depthTest: false, depthWrite: false}));
     reviewBoxLines.renderOrder = 7;
     reviewWitnessLines.renderOrder = 8;
@@ -364,8 +379,8 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     datumPlaneOutline.renderOrder = 9;
     scene.add(reviewBoxLines, datumPlaneMesh, reviewWitnessLines, reviewWitnessPoints, reviewGuideLines,
       datumDirectionLines, datumPlaneOutline);
-    const hoverEdge = new THREE.LineBasicMaterial({ color: 0x925805, depthTest: false, depthWrite: false });
-    const focusEdge = new THREE.LineBasicMaterial({ color: 0x1840a6, depthTest: false, depthWrite: false });
+    const hoverEdge = new THREE.LineBasicMaterial({ color: darkViewport ? 0xffba68 : 0x925805, depthTest: false, depthWrite: false });
+    const focusEdge = new THREE.LineBasicMaterial({ color: darkViewport ? 0x739cff : 0x1840a6, depthTest: false, depthWrite: false });
     const hoverOutline = new THREE.LineSegments(edges, hoverEdge);
     const focusOutline = new THREE.LineSegments(edges, focusEdge);
     hoverOutline.renderOrder = 2;
@@ -472,34 +487,33 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     let cutMeshes: ReturnType<typeof surfaceCutMeshes> | undefined;
     let skinAlpha = .69;
     let drawHandle = 0;
+    let orbitHandle = 0;
     let afterDraw: (() => void) | null = null;
+    const drawFrame = () => {
+      drawHandle = 0;
+      camera.updateMatrixWorld();
+      gridMaterial.uniforms.inverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
+      gridMaterial.uniforms.cameraWorld.value.copy(camera.matrixWorld);
+      gridMaterial.uniforms.gridProjection.value.copy(camera.projectionMatrix);
+      gridMaterial.uniforms.gridView.value.copy(camera.matrixWorldInverse);
+      gridMaterial.uniforms.gridTarget.value.set(controls.target.x, controls.target.y);
+      const height = surface.getBoundingClientRect().height;
+      const pixelsPerMetre = height * camera.zoom / (camera.top - camera.bottom);
+      const smallestReadable = Math.max(1, 3 / Math.max(1e-12, cell * pixelsPerMetre));
+      const level = THREE.MathUtils.clamp(Math.ceil(Math.log2(smallestReadable)), 0, 30);
+      const spacing = cell * 2 ** level;
+      gridMaterial.uniforms.gridSpacing.value = spacing;
+      if (spacing !== shownGridSpacing) {
+        shownGridSpacing = spacing;
+        setGridSpacing(spacing);
+      }
+      renderer.render(scene, camera);
+      const complete = afterDraw;
+      afterDraw = null;
+      complete?.();
+    };
     const draw = () => {
-      if (drawHandle) return;
-      drawHandle = requestAnimationFrame(() => {
-        drawHandle = 0;
-        camera.updateMatrixWorld();
-        gridMaterial.uniforms.inverseProjectionMatrix.value.copy(camera.projectionMatrixInverse);
-        gridMaterial.uniforms.cameraWorld.value.copy(camera.matrixWorld);
-        gridMaterial.uniforms.gridProjection.value.copy(camera.projectionMatrix);
-        gridMaterial.uniforms.gridView.value.copy(camera.matrixWorldInverse);
-        gridMaterial.uniforms.gridTarget.value.set(controls.target.x, controls.target.y);
-        const height = surface.getBoundingClientRect().height;
-        const pixelsPerMetre = height * camera.zoom / (camera.top - camera.bottom);
-        const smallestReadable = Math.max(1, 3 / Math.max(1e-12, cell * pixelsPerMetre));
-        const level = THREE.MathUtils.clamp(Math.ceil(Math.log2(smallestReadable)), 0, 30);
-        const spacing = cell * 2 ** level;
-        gridMaterial.uniforms.gridSpacing.value = spacing;
-        if (spacing !== shownGridSpacing) {
-          shownGridSpacing = spacing;
-          const metres = (value: number) => Number(value.toPrecision(4)).toString();
-          if (gridInfoRef.current) gridInfoRef.current.textContent =
-            `场景参考格 ${metres(spacing)} m · 主线 ${metres(spacing * 10)} m`;
-        }
-        renderer.render(scene, camera);
-        const complete = afterDraw;
-        afterDraw = null;
-        complete?.();
-      });
+      if (!drawHandle) drawHandle = requestAnimationFrame(drawFrame);
     };
     function setOutline(line: typeof focusOutline, box?: Bounds | null) {
       line.visible = Boolean(box);
@@ -668,10 +682,16 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
       camera.top = halfHeight;
       camera.bottom = -halfHeight;
       camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setSize(width, height);
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      const changed = canvas.width !== Math.floor(width * ratio) || canvas.height !== Math.floor(height * ratio) ||
+        renderer.getPixelRatio() !== ratio;
+      if (changed) renderer.setDrawingBufferSize(width, height, ratio);
       updateDisplay();
-      draw();
+      // Resizing clears the WebGL canvas. Paint this size before the browser composites the page.
+      if (changed) {
+        cancelAnimationFrame(drawHandle);
+        drawFrame();
+      }
     };
     const zoom = (factor: number) => {
       camera.zoom = THREE.MathUtils.clamp(camera.zoom * factor, controls.minZoom, controls.maxZoom);
@@ -725,6 +745,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     }
     let tap: { id: number; x: number; y: number } | null = null;
     const down = (event: PointerEvent) => {
+      cancelAnimationFrame(orbitHandle);
       tap = event.button === 0 && event.isPrimary ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
       updateHover(null);
     };
@@ -738,7 +759,12 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
     };
     const up = (event: PointerEvent) => {
       if (tap?.id === event.pointerId && Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 5) {
-        if (sourceGroup && callbacks.current.onPickSurface) {
+        if (sourceGroup && callbacks.current.onPickLeaf) {
+          pointRay(event);
+          const proxies = sourceGroup.getObjectsByProperty("isInstancedMesh", true).filter(o => o.userData.cellIds);
+          const hit = ray.intersectObjects(proxies, false)[0];
+          if (hit?.instanceId != null) callbacks.current.onPickLeaf(hit.object.userData.cellIds[hit.instanceId]);
+        } else if (sourceGroup && callbacks.current.onPickSurface) {
           pointRay(event);
           const hit = ray.intersectObject(sourceGroup, true).find(({object}) =>
             object.visible && object instanceof THREE.Mesh && typeof object.userData.entityId === "string");
@@ -766,10 +792,12 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
       afterDraw(callback) { afterDraw = callback; if (callback) draw(); },
       setSurface(group) {
         if (sourceGroup === group) return;
+        cancelAnimationFrame(orbitHandle);
         const fit = !group || !sourceGroup || group.userData.framingKey !== sourceGroup.userData.framingKey;
         if (sourceGroup) scene.remove(sourceGroup);
         sourceGroup = group;
         if (group) scene.add(group);
+        grid.visible = floor.visible = !group?.userData.hideGround;
         controls.maxPolarAngle = Math.PI;
         canvas.setAttribute("aria-label", group ? "三维源曲面场景，Z 轴向上" : "三维方块场景，Z 轴向上");
         if (fit) reset();
@@ -779,6 +807,18 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
             new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
           if (group && !frustum.intersectsBox(new THREE.Box3().setFromObject(group))) reset();
           else draw();
+        }
+        if (group?.userData.orbitTo) {
+          const from = camera.position.clone().sub(controls.target).normalize();
+          const to = new THREE.Vector3().fromArray(group.userData.orbitTo).normalize();
+          const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          const start = performance.now();
+          const orbit = (now: number) => {
+            const t = reduced ? 1 : Math.min(1, (now - start) / 1500);
+            setView(from.clone().lerp(to,t*t*(3-2*t)).normalize().toArray());
+            if (t < 1) orbitHandle = requestAnimationFrame(orbit);
+          };
+          orbitHandle = requestAnimationFrame(orbit);
         }
       },
       showRegion(box) {
@@ -815,15 +855,28 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
         let matchedTargets = 0;
         let matchedCell = "";
         let subdivisionLineCount = 0;
+        const parentBoxes = new Set<string>();
         const boxEdges = [[0, 1], [1, 2], [2, 3], [3, 0], [4, 5], [5, 6], [6, 7], [7, 4],
           [0, 4], [1, 5], [2, 6], [3, 7]] as const;
+        function appendOutline({min, max}: Bounds, pose: Pose | undefined, color: THREE.Color) {
+          let corners: Vec3[] = [
+            [min[0], min[1], min[2]], [max[0], min[1], min[2]], [max[0], max[1], min[2]], [min[0], max[1], min[2]],
+            [min[0], min[1], max[2]], [max[0], min[1], max[2]], [max[0], max[1], max[2]], [min[0], max[1], max[2]],
+          ];
+          if (pose) corners = corners.map(point => worldPoint(pose, point));
+          for (const [start, end] of boxEdges) {
+            boxPositions.push(...corners[start], ...corners[end]);
+            boxColors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+          }
+          return Math.min(...corners.map(point => point[2]));
+        }
         let projectionHeight = 0;
         for (const target of targets) {
           const targetBounds = new THREE.Box3();
           const style = reviewStyle(target);
-          const {matches, pose} = reviewIndex!.resolve(target);
+          const {matches, pose, bounds: addressBox} = reviewIndex!.resolve(target);
           const sample = matches[0];
-          const posedBox = target.localBounds && (sample || pose || target.worldPose) ? target.localBounds : undefined;
+          const posedBox = (sample || pose) ? target.localBounds ?? addressBox : undefined;
           const needsBox = target.depth !== undefined || target.traversal || target.localBounds;
           if (target.traversal && target.partId) {
             const context = reviewIndex!.resolve({...target, depth: undefined, morton: undefined,
@@ -846,20 +899,19 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
             if (!needsBox) continue;
             if (targets.length === 1 && target.depth !== undefined && target.morton !== undefined)
               matchedCell = target.depth + ":" + target.morton;
-            const min = posedBox ? new THREE.Vector3(...posedBox.min) : targetBounds.min;
-            const max = posedBox ? new THREE.Vector3(...posedBox.max) : targetBounds.max;
-            let corners: Vec3[] = [
-              [min.x, min.y, min.z], [max.x, min.y, min.z], [max.x, max.y, min.z], [min.x, max.y, min.z],
-              [min.x, min.y, max.z], [max.x, min.y, max.z], [max.x, max.y, max.z], [min.x, max.y, max.z],
-            ];
-            const targetPose = target.worldPose ?? pose ?? sample?.worldPose;
-            if (posedBox && targetPose) corners = corners.map(point => worldPoint(targetPose, point));
-            projectionHeight = Math.min(...corners.map(point => point[2]));
             const color = colorForReview(style.edge);
-            for (const [start, end] of boxEdges) {
-              boxPositions.push(...corners[start], ...corners[end]);
-              boxColors.push(color.r, color.g, color.b, color.r, color.g, color.b);
+            if (posedBox && pose && target.traversal) {
+              const parent = parentCellBounds(posedBox, target.depth, target.morton);
+              if (parent) {
+                const key = JSON.stringify([target.entityId, target.partId, parent, pose]);
+                if (!parentBoxes.has(key)) {
+                  appendOutline(parent, pose, colorForReview(0xa1aeb8));
+                  parentBoxes.add(key);
+                }
+              }
             }
+            const bounds = posedBox ?? {min: targetBounds.min.toArray() as Vec3, max: targetBounds.max.toArray() as Vec3};
+            projectionHeight = appendOutline(bounds, posedBox ? pose : undefined, color);
             if (posedBox) {
               for (const [a, b] of subdivisionLines(posedBox, target.state, target.reason)) {
                 boxPositions.push(...(pose ? worldPoint(pose, a) : a), ...(pose ? worldPoint(pose, b) : b));
@@ -985,11 +1037,13 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
       canvas.dataset.reviewObstacleTargets = String(targets.filter(target => target.role === "obstacle").length);
       canvas.dataset.reviewHighlightedCells = String(currentReviewStyles.size);
         canvas.dataset.reviewCell = matchedCell;
+        canvas.dataset.reviewParentBoxes = String(parentBoxes.size);
         canvas.dataset.reviewSubdivisionLines = String(subdivisionLineCount);
         canvas.dataset.reviewSegments = String(evidence?.segments?.length ?? 0);
         canvas.dataset.reviewGuideSegments = String(evidence?.guideSegments?.length ?? 0);
         canvas.dataset.reviewDatumDirections = String(evidence?.datumDirections?.length ?? 0);
         canvas.dataset.reviewDatumPlanes = String(evidence?.datumPlanes?.length ?? 0);
+        canvas.dataset.reviewPolygons = String(evidence?.polygons?.length ?? 0);
         canvas.dataset.reviewPoints = String(witnessPoints.length);
         return matchedTargets;
       },
@@ -1005,6 +1059,7 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
       canvas.removeEventListener("pointercancel", cancel);
       canvas.removeEventListener("pointerleave", leave);
       cancelAnimationFrame(drawHandle);
+      cancelAnimationFrame(orbitHandle);
       voxelMesh?.dispose();
       reviewVoxelMesh?.dispose();
       hiddenPartMesh?.dispose();
@@ -1033,9 +1088,9 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
   }, []);
 
   useEffect(() => {
-    callbacks.current = { onInspect, onPickRegion, onPickSurface, hoverRegion };
+    callbacks.current = { onInspect, onPickRegion, onPickSurface, onPickLeaf, hoverRegion };
     viewRef.current?.showRegion(regionBounds ?? null);
-  }, [onInspect, onPickRegion, onPickSurface, hoverRegion, regionBounds]);
+  }, [onInspect, onPickRegion, onPickSurface, onPickLeaf, hoverRegion, regionBounds]);
 
   useEffect(() => {
     const view = viewRef.current;
@@ -1067,31 +1122,81 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
   }[visualization?.review_tool ?? ""] ?? (calculationTargets.length ? "本步检查对象" : "本步计算结果");
   useEffect(() => { if (traceView) viewRef.current?.reset(); }, [traceView, displaySnapshot?.branch, displaySnapshot?.step]);
 
+  const orientation = <OrientationCube quaternion={cameraOrientation} setView={axis => viewRef.current?.setView(axis)}/>;
+  const overlayToggle = displaySnapshot && !surface && !visualization && <button className="camera-overlay-toggle" type="button" aria-label="叠加源曲面" title="叠加源曲面"
+        aria-pressed={mixed} onClick={toggleMixed}><Layers size={17}/>{controlsHost && <span>叠加源曲面</span>}</button>;
+  const cameraTools = <div className="scene-tools" role="group" aria-label="场景视角">
+      {!controlsHost && overlayToggle}
+      <button type="button" title="放大" aria-label="放大" disabled={unavailable}
+        onClick={() => viewRef.current?.zoom(1.25)}><ZoomIn size={17} /></button>
+      <button type="button" title="缩小" aria-label="缩小" disabled={unavailable}
+        onClick={() => viewRef.current?.zoom(0.8)}><ZoomOut size={17} /></button>
+      <button type="button" title="复位视角" aria-label="复位视角" disabled={unavailable}
+        onClick={() => viewRef.current?.reset()}><Focus size={17} /></button>
+    </div>;
+  const detailControls = !surface && visualization && recordedLayers.length > 0 ? <div className="lod-control"><label>递归记录
+      <select aria-label="回放递归层级" value={visibleLayer} onChange={event => setChosenLayer({receipt: visualization, depth: Number(event.target.value)})}>
+        {recordedLayers.map(depth => <option key={depth} value={depth}>D{depth}</option>)}
+      </select></label><output>D{visibleLayer} · {visibleCells.length} 个记录格</output>
+      {!!visualization.omitted_cells && <small>另有 {visualization.omitted_cells} 个格未留存</small>}</div>
+    : !surface && !visualization ? <div className="lod-control"><label htmlFor={detailId}>显示细节</label>
+      <input id={detailId} aria-label="渲染细节" type="range" min="0" max={maxQuality} step="1" value={activeQuality} aria-valuetext={qualityLabel}
+        onChange={event => setQuality(Number(event.target.value))}/>
+      <output>{qualityLabel}</output>
+      {level && <small>目标格宽 {widthRange(level.min, level.max)}</small>}
+      {focusedCut?.detail && <small title={`部件局部坐标范围（m） ${focusedCut.detail.min.map(metres).join(", ")} 至 ${focusedCut.detail.max.map(metres).join(", ")}`}>
+        选区邻域 {metres(focusedCut.detail.width)} m · 外围 {metres(focusedCut.width)} m</small>}
+      {resolution && <small>已存最深 D{resolution.depth} · 最细 {metres(resolution.finest)} m</small>}
+      {displaySnapshot && <small role="status">{preview.error ? `当前精度计算失败 · ${preview.error}` : preview.pending
+        ? (preview.result ? "正在计算 · 保持上一档" : "正在计算曲面格…") : preview.result
+        ? (preview.result.budgetLimited ? `预算内局部细化 · 实际 ${widthRange(preview.result.actualMin, preview.result.actualMax)}` : "按源曲面显示")
+        : "正在计算曲面格…"}</small>}
+      {displaySnapshot && mixed && <><label htmlFor={opacityId}>曲面不透明度</label>
+        <input id={opacityId} aria-label="曲面不透明度" type="range" min="0" max="100" step="1"
+          value={Math.round(skinOpacity * 100)} onChange={e => setSkinOpacity(Number(e.target.value) / 100)}/>
+        <output>{Math.round(skinOpacity * 100)}%</output></>}
+      </div> : null;
+
   return <div className="viewport-scene">
     <div className="scene-surface" ref={surfaceRef} style={{ position: "absolute", inset: 0 }} />
-    <div className="scene-origin"><strong>世界原点</strong><code>(0, 0, 0) m</code>
-      <span ref={gridInfoRef}>场景参考格 {cellSize} m · 主线 {cellSize * 10} m</span></div>
-    <OrientationCube quaternion={cameraOrientation} setView={axis => viewRef.current?.setView(axis)}/>
+    {orientation}{cameraTools}
+    {controlsHost ? createPortal(<SidebarSection title="显示设置" icon={<SlidersHorizontal/>} className="viewport-settings">
+        <dl className="camera-measures">
+          <div><dt>{visualization?.asset_geometry ? "资产原点" : "世界原点"}</dt><dd>(0, 0, 0) m</dd></div>
+          <div><dt>场景参考格</dt><dd>{metres(gridSpacing)} m</dd></div>
+          <div><dt>主网格线间距</dt><dd>{metres(gridSpacing * 10)} m</dd></div>
+        </dl>
+        {detailControls}{overlayToggle}{regionControls}
+    </SidebarSection>, controlsHost) : <>
+      <div className="scene-origin"><strong>{visualization?.asset_geometry ? "资产原点" : "世界原点"}</strong><code>(0, 0, 0) m</code>
+        <span>场景参考格 {metres(gridSpacing)} m · 主线 {metres(gridSpacing * 10)} m</span></div>
+      {detailControls}
+    </>}
     {visualization && !trace && !surface && <div className="trace-subject calculation-subject" aria-label="当前计算对象">
       <strong>{calculationTitle}</strong>
       {visualization.traversal_event && <span aria-label="当前算法动作">
-        {actionLabels[visualization.traversal_event.action] ?? visualization.traversal_event.action}
-        {visualization.traversal_event.reason && " · " + visualization.traversal_event.reason}</span>}
+        {actionNames[visualization.traversal_event.action] ?? visualization.traversal_event.action}
+        {visualization.traversal_event.reason && " · " + (reasonNames[visualization.traversal_event.reason] ?? visualization.traversal_event.reason)}</span>}
       {calculationTargets.map((target, index) => <span key={target.entity_id + "/" + target.part_id + "/" + index}>
         <i className={target.role === "moving" ? "moving-swatch" : target.role === "obstacle" ? "obstacle-swatch" :
-          target.role === "surface" ? "plane-swatch" : "part-swatch"}/>
+          target.role === "surface" ? "plane-swatch" : "part-swatch"}
+          style={target.state && {backgroundColor: "#" + reviewStyle({entityId: target.entity_id,
+            role: target.role, state: target.state}).fill.toString(16).padStart(6, "0")}}/>
+        {target.candidate_id && (target.state === "select" ? "已入选 " : "查看候选 ") + target.candidate_id + " · "}
         {targetLabel?.split(" ↔ ")[index] || target.part_id || target.entity_id}
         {target.depth !== undefined && ` · D${target.depth} 候选格`}
         {target.depth !== undefined && target.local_bounds_m &&
           ` · 边长 ${metres(target.local_bounds_m.max[0] - target.local_bounds_m.min[0])} m`}
       </span>)}
       {visualization.evidence?.guide_segments?.length ? <span><i className="guide-swatch"/>虚线表示外包格间距下界</span> : null}
-      {visualization.evidence?.segments?.length ? <span><i className="witness-swatch"/>实线表示实格材料点见证</span> : null}
+      {visualization.evidence?.segments?.length ? <span><i className="witness-swatch"/>{visualization.review_tool === "geometry-measure-cell-clearance"
+        ? "实线表示实格材料点见证" : "实线表示回执记录的几何线段"}</span> : null}
       {visualization.evidence?.datum_directions?.length ? <span><i className="datum-direction-swatch"/>蓝色虚线表示拟合候选方向</span> : null}
       {visualization.evidence?.datum_planes?.length ? <span><i className="candidate-plane-swatch"/>黄面与紫色轮廓表示拟合候选范围</span> : null}
       {calculationTargets.some(target => target.role === "moving") &&
         <span><i className="moving-swatch"/>移动侧　<i className="obstacle-swatch"/>固定侧</span>}
-      {visualization.traversal_event && <span><i className="witness-swatch"/>青色实线与端点表示本步记录的几何见证</span>}
+      {reviewTargets.some(t => t.traversal && t.worldPose && t.localBounds && (t.depth ?? 0) > 0) &&
+        <small>浅灰线框标出当前格所属的父格。</small>}
       {calculationTargets.some(target => target.depth !== undefined) &&
         <small>候选格尺度取自本步回执；周围场景按视口细节显示。</small>}
       {visualization.review_tool === "geometry-measure-cell-datum-angle" &&
@@ -1111,42 +1216,12 @@ export default function Scene({ cubes, cellSize, inspected, onInspect, ghosts, o
         {visualization.targets[0].depth === 0 ? "D0 根格" : "D" + visualization.targets[0].depth + " 子格"}
         {" · 边长 " + metres(trace.tree.root_size_m / 2 ** visualization.targets[0].depth) + " m"}</span>}
       {visualization?.targets[0]?.depth === 0 && <small>根格包住整个部件，包含周围空域。</small>}
-      {visualization?.traversal_event && <small>高亮格取自当前事件；未访问区域保持场景显示细节。</small>}
+      {reviewTargets.some(t => t.traversal && t.worldPose && t.localBounds && (t.depth ?? 0) > 0) &&
+        <small>浅灰线框标出当前格所属的父格。</small>}
       <button type="button" aria-pressed={isolated} disabled={!partCubes.length} onClick={() => setIsolatePart(!isolated)}>
         {isolated ? "显示整个房间" : "单看此部件"}</button>
     </div>}
     {unavailable && <p className="scene-error" role="status">三维视图需要浏览器支持 WebGL 2。</p>}
-    {!surface && visualization && recordedLayers.length > 0 && <div className="lod-control"><label>递归记录
-      <select aria-label="回放递归层级" value={visibleLayer} onChange={event => setChosenLayer({receipt: visualization, depth: Number(event.target.value)})}>
-        {recordedLayers.map(depth => <option key={depth} value={depth}>D{depth}</option>)}
-      </select></label><output>D{visibleLayer} · {visibleCells.length} 个记录格</output>
-      {!!visualization.omitted_cells && <small>另有 {visualization.omitted_cells} 个格未留存</small>}</div>}
-    {!surface && !visualization && <div className="lod-control"><label htmlFor={detailId}>显示细节</label>
-      <input id={detailId} aria-label="渲染细节" type="range" min="0" max={maxQuality} step="1" value={activeQuality} aria-valuetext={qualityLabel}
-        onChange={event => setQuality(Number(event.target.value))}/>
-      <output>{qualityLabel}</output>
-      {level && <small>目标格宽 {widthRange(level.min, level.max)}</small>}
-      {focusedCut?.detail && <small title={`部件局部坐标范围（m） ${focusedCut.detail.min.map(metres).join(", ")} 至 ${focusedCut.detail.max.map(metres).join(", ")}`}>
-        选区邻域 {metres(focusedCut.detail.width)} m · 外围 {metres(focusedCut.width)} m</small>}
-      {resolution && <small>已存最深 D{resolution.depth} · 最细 {metres(resolution.finest)} m</small>}
-      {displaySnapshot && <small role="status">{preview.error ? `当前精度计算失败 · ${preview.error}` : preview.pending
-        ? (preview.result ? "正在计算 · 保持上一档" : "正在计算曲面格…") : preview.result
-        ? (preview.result.budgetLimited ? `预算内局部细化 · 实际 ${widthRange(preview.result.actualMin, preview.result.actualMax)}` : "按源曲面显示")
-        : "正在计算曲面格…"}</small>}
-      {displaySnapshot && mixed && <><label htmlFor={opacityId}>曲面不透明度</label>
-        <input id={opacityId} aria-label="曲面不透明度" type="range" min="0" max="100" step="1"
-          value={Math.round(skinOpacity * 100)} onChange={e => setSkinOpacity(Number(e.target.value) / 100)}/>
-        <output>{Math.round(skinOpacity * 100)}%</output></>}
-      </div>}
-    <div className="scene-tools" role="toolbar" aria-label="场景视角">
-      {displaySnapshot && !surface && !visualization && <button type="button" aria-label="叠加源曲面" title="叠加源曲面"
-        aria-pressed={mixed} onClick={toggleMixed}><Layers size={17}/></button>}
-      <button type="button" title="放大" aria-label="放大" disabled={unavailable}
-        onClick={() => viewRef.current?.zoom(1.25)}><ZoomIn size={17} /></button>
-      <button type="button" title="缩小" aria-label="缩小" disabled={unavailable}
-        onClick={() => viewRef.current?.zoom(0.8)}><ZoomOut size={17} /></button>
-      <button type="button" title="复位视角" aria-label="复位视角" disabled={unavailable}
-        onClick={() => viewRef.current?.reset()}><Focus size={17} /></button>
-    </div>
+
   </div>;
 }

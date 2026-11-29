@@ -1,12 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Activity, ChevronLeft, ChevronRight, ListTree, Play } from "lucide-react";
-import { documentAgentUrl, documentId } from "../../api/documents";
+import { Badge, type BadgeTone } from "../../components/ui/badge-clean";
+import { CodeBlock } from "../../components/ui/code-block-clean";
+import { useAgentSession, type AgentTurn } from "../agent/agentSession";
+import { documentId } from "../../api/documents";
 import { operationTitle, operationTitles, useToolCatalog } from "../tools/toolCatalog";
 import { LeafSurfaceButton } from "../viewport/LeafSurfaceView";
 import { callTool } from "../../api/session";
 import type { VisualizationReceipt } from "../../model/visualization";
 import OperationEventPlayback from "./OperationEventPlayback";
+import DecisionDetails from "./DecisionDetails";
+import SelectionSources from "./SelectionSources";
+import type { RecordedCall } from "./RecentCallHistory";
 import { enrichSpatialCall } from "./spatialReview";
+import "./executionLog.css";
 
 export interface ExecutionPosition {
   branch: string;
@@ -38,6 +45,7 @@ interface Execution {
   visualization?: VisualizationReceipt;
   progress?: Record<string, unknown>;
   progress_event_count?: number;
+  event_keyframes?: Record<string, number>;
   progress_lost_events?: number;
   error: string | null;
   error_code: string | null;
@@ -55,42 +63,27 @@ interface LogPageCursor {
   previous: LogPageCursor | null;
 }
 
-interface AgentTurnSummary {
-  trace_id: string;
-  status: "running" | "completed" | "failed" | "cancelled" | "interrupted";
-  started_at: number;
-  duration_ms: number | null;
-  model: string | null;
-  token_usage: {
-    input_tokens?: number;
-    cached_input_tokens?: number;
-    output_tokens?: number;
-    reasoning_output_tokens?: number;
-    total_tokens?: number;
-    source?: string;
-  } | null;
-}
-
 const timeFormatter = new Intl.DateTimeFormat("zh-CN", {
   hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
 });
 const sources = { mcp: "MCP", browser: "网页", http: "HTTP" };
 const statuses = { running: "运行中", ok: "成功", failed: "失败" };
+const statusTones = { running: "info", ok: "success", failed: "danger" } satisfies Record<Execution["status"], BadgeTone>;
 const methodLabels = { direct: "直接计算", octree: "八叉树", mixed: "混合计算" };
 const stages: Record<string, string> = {
   received: "收到请求", session: "进入会话", dispatch: "分派工具",
   compute: "执行计算", receipt: "复用回执", committed: "提交事务", reply: "返回结果",
   failed: "执行失败", interrupted: "执行中断",
 };
-const turnStatuses: Record<AgentTurnSummary["status"], string> = {
-  running: "运行中", completed: "已完成", failed: "失败", cancelled: "已取消", interrupted: "中断",
+const turnStatuses: Record<AgentTurn["status"], string> = {
+  running: "运行中", completed: "解题执行已结束", failed: "执行失败", cancelled: "已取消", interrupted: "执行中断",
 };
 
 function elapsedLabel(milliseconds: number) {
   return milliseconds < 1000 ? `${Math.round(milliseconds)} ms` : `${(milliseconds / 1000).toFixed(2)} 秒`;
 }
 
-function TurnSummary({ turn }: { turn: AgentTurnSummary | null }) {
+function TurnSummary({ turn }: { turn: AgentTurn | null }) {
   if (!turn) return null;
   const elapsed = turn.duration_ms ?? (turn.status === "running"
     ? Math.max(0, Date.now() - turn.started_at * 1000) : null);
@@ -256,8 +249,17 @@ function PlaneWitnesses({ call, branch, step }: {call: Execution; branch: string
   </div>;
 }
 
-function ExecutionDetails({ call, onPosition, onChain, onVisualization, showTraversal }: {
+function JsonDetails({ label, value }: { label: string; value: unknown }) {
+  const [open, setOpen] = useState(false);
+  return <details className="log-json" onToggle={event => setOpen(event.currentTarget.open)}>
+    <summary>{label}</summary>
+    {open && <CodeBlock language="json" code={JSON.stringify(value, null, 2) ?? ""} maxHeight={210}/>}
+  </details>;
+}
+
+function ExecutionDetails({ call, journal, onPosition, onChain, onVisualization, showTraversal }: {
   call: Execution; onPosition?: (p: ExecutionPosition) => void; onChain?: (id: string) => void;
+  journal?: RecordedCall[];
   onVisualization?: Props["onVisualization"];
   showTraversal: boolean;
 }) {
@@ -269,8 +271,12 @@ function ExecutionDetails({ call, onPosition, onChain, onVisualization, showTrav
   const cursor = call.after ?? call.before;
   const reviewAt = reviewPosition(call);
   const visualization = call.visualization;
+  const [traceCall, setTraceCall] = useState<number | null>(null);
+  const hasEvents = showTraversal && !!visualization?.snapshot &&
+    (!!visualization.operation_trace || (call.progress_event_count ?? 0) > 0);
+  const choosing = !!visualization?.decision && traceCall !== call.id;
   const canVisualize = !!visualization && (!!visualization.targets.length || !!visualization.cells?.length ||
-    !!visualization.motion || !!visualization.evidence || !!visualization.region_m);
+    !!visualization.motion || !!visualization.evidence || !!visualization.asset_geometry || !!visualization.region_m);
   const turn = call.tool === "geometry-rotate" && call.args && typeof call.args === "object"
     ? call.args as { angle_deg?: number; pivot_m?: number[]; axis?: string | number[] } : null;
   return <section aria-label="执行详情" className="execution-detail" data-tool={call.tool} data-status={call.status}>
@@ -278,15 +284,24 @@ function ExecutionDetails({ call, onPosition, onChain, onVisualization, showTrav
     <strong className="execution-name">{operationTitle(tools, call.tool, call.title)}</strong>
     <a className="log-link" href={"/project/" + encodeURIComponent(documentId) + "/?call=" + call.id}>
       调用记录 #{call.id} 的链接</a>
+    {journal && <SelectionSources calls={journal} trace={call.trace_id} id={call.id}/>}
     {visualization?.result_summary && <p className="review-result">{visualization.result_summary}</p>}
     {visualization?.evidence_summary && <p className="review-evidence">{visualization.evidence_summary}</p>}
-    {showTraversal && visualization?.snapshot && (visualization.operation_trace || (call.progress_event_count ?? 0) > 0) &&
-      <OperationEventPlayback key={call.id} call={call}
+    {hasEvents && visualization?.decision && <button type="button" className="log-link"
+      onClick={() => {
+        setTraceCall(choosing ? call.id : null);
+        if (!choosing) void onVisualization?.({...visualization, review_call_id: call.id, review_tool: call.tool});
+      }}>{choosing ? "查看选择前的计算过程" : "返回选择结果"}</button>}
+    {choosing && visualization && <DecisionDetails key={`decision-${call.id}`} receipt={visualization}
+      onInspect={showTraversal && onVisualization ? frame => void onVisualization({...frame,
+        review_call_id: call.id, review_tool: call.tool}) : undefined}/>}
+    {hasEvents && !choosing && visualization &&
+      <OperationEventPlayback key={`events-${call.id}`} call={call}
         receipt={{...visualization, review_call_id: call.id, review_tool: call.tool}}
         onVisualization={onVisualization}/>}
     {canVisualize && !visualization?.operation_trace && reviewAt && onVisualization && <button type="button" className="log-link"
       onClick={() => void onVisualization({...visualization!, review_call_id: call.id, review_tool: call.tool})}>
-      {visualization?.kind === "rotation_sweep" ? "显示碰撞过程" :
+      {visualization?.translation_path ? "查看平移路径" : visualization?.kind === "rotation_sweep" ? "显示碰撞过程" :
         visualization?.kind.startsWith("octree_") ? "显示递归与格层级" : "显示几何证据"}</button>}
     {call.tool === "motion-check-rotation" && call.status === "ok" &&
       <a className="log-link" href={"?rotation_call=" + call.id}>在三维场景回放转动</a>}
@@ -332,10 +347,10 @@ function ExecutionDetails({ call, onPosition, onChain, onVisualization, showTrav
         </div>;
       })}
     </dl>
-    <details className="log-json"><summary>输入参数</summary><pre>{JSON.stringify(call.args, null, 2)}</pre></details>
+    <JsonDetails label="输入参数" value={call.args}/>
     {call.request && Object.keys(call.request).length > 0 &&
-      <details className="log-json"><summary>请求上下文</summary><pre>{JSON.stringify(call.request, null, 2)}</pre></details>}
-    {call.result != null && <details className="log-json"><summary>结果摘要</summary><pre>{JSON.stringify(call.result, null, 2)}</pre></details>}
+      <JsonDetails label="请求上下文" value={call.request}/>}
+    {call.result != null && <JsonDetails label="结果摘要" value={call.result}/>}
     {call.error && <p className="trace-error">{call.error_code && <code>{call.error_code} · </code>}{call.error}</p>}
   </section>;
 }
@@ -361,6 +376,7 @@ function recordedLeaf(call: Execution) {
 }
 
 interface Props {
+  journal?: RecordedCall[];
   onPlayTrace?: (trace: string) => void;
   externalPlayback?: boolean;
   visible: boolean;
@@ -381,7 +397,7 @@ function reviewPosition(call: Execution): ExecutionPosition | null {
     world_version: snapshot.world_version ?? base.world_version};
 }
 
-function CallPage({ trace, linkedId, onTrace, visible, onPosition, onLinkedSnapshot, onVisualization, onPlayTrace, externalPlayback }: Props & {
+function CallPage({ trace, linkedId, onTrace, visible, onPosition, onLinkedSnapshot, onVisualization, onPlayTrace, externalPlayback, journal }: Props & {
   trace: string | null; linkedId: string | null; onTrace: (id: string | null) => void;
 }) {
   const { tools } = useToolCatalog();
@@ -389,11 +405,12 @@ function CallPage({ trace, linkedId, onTrace, visible, onPosition, onLinkedSnaps
   const cursor = navigation.cursor;
   const [page, setPage] = useState<LogPage | null>(null);
   const [selected, setSelected] = useState<Execution | null>(null);
-  const [agentTurn, setAgentTurn] = useState<AgentTurnSummary | null>(null);
+  const {state: agentSession} = useAgentSession();
   const [error, setError] = useState("");
   const runningId = selected?.status === "running" ? selected.id : null;
   const linked = linkedId === null ? null : page?.calls[0];
-  const turnTraceId = trace ?? linked?.trace_id ?? null;
+  const turnTraceId = trace ?? linked?.trace_id;
+  const agentTurn = turnTraceId ? agentSession?.turns?.find(turn => turn.trace_id === turnTraceId) ?? null : null;
   const previewed = useRef<number | null>(null);
   useEffect(() => {
     if (externalPlayback || !linked || linked.status === "running" || !onLinkedSnapshot || previewed.current === linked.id) return;
@@ -447,31 +464,6 @@ function CallPage({ trace, linkedId, onTrace, visible, onPosition, onLinkedSnaps
     return () => { controller.abort(); window.clearTimeout(timer); };
   }, [cursor, trace, linkedId, visible, runningId]);
 
-  useEffect(() => {
-    setAgentTurn(null);
-    if (!visible || !turnTraceId) return;
-    const controller = new AbortController();
-    let timer: number | undefined;
-    async function refreshTurn() {
-      try {
-        const response = await fetch(documentAgentUrl(), {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
-          cache: "no-store",
-        });
-        if (!response.ok) return;
-        const state = await response.json() as { turns?: AgentTurnSummary[] };
-        if (controller.signal.aborted) return;
-        const turn = state.turns?.find(item => item.trace_id === turnTraceId) ?? null;
-        setAgentTurn(turn);
-        if (turn?.status === "running") timer = window.setTimeout(refreshTurn, 1000);
-      } catch {
-        // Keep call evidence available if agent telemetry cannot be read.
-      }
-    }
-    void refreshTurn();
-    return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [visible, turnTraceId]);
-
   function inspect(call: Execution) {
     if (selected?.id === call.id) { setSelected(null); return; }
     setSelected(call);
@@ -496,7 +488,7 @@ function CallPage({ trace, linkedId, onTrace, visible, onPosition, onLinkedSnaps
       <button className="log-link" onClick={() => onTrace(null)}>全部调用</button></div>
     {agentTurn && linked && <TurnSummary turn={agentTurn}/>}
     {error ? <p className="trace-error" role="alert">{error}</p>
-      : linked ? <ExecutionDetails call={linked} onPosition={onPosition} onChain={onTrace} showTraversal={visible && !externalPlayback}
+      : linked ? <ExecutionDetails call={linked} journal={journal} onPosition={onPosition} onChain={onTrace} showTraversal={visible && !externalPlayback}
         onVisualization={onVisualization}/>
       : page ? <p role="alert">当前工作区的此工程没有调用记录 #{linkedId}。导入工程文件后，可从原工作区打开证据链接。</p>
       : <p role="status">正在读取调用记录…</p>}
@@ -519,7 +511,7 @@ function CallPage({ trace, linkedId, onTrace, visible, onPosition, onLinkedSnaps
         <span className="execution-name">{operationTitle(tools, call.tool, call.title)}</span>
         <span className="execution-line"><span>{sources[call.source]}</span><time dateTime={call.started_at}>
           {timeFormatter.format(new Date(call.started_at))}</time>{call.duration_ms != null &&
-          <span>{elapsedLabel(call.duration_ms)}</span>}<span className="execution-status">{statuses[call.status]}</span></span>
+          <span>{elapsedLabel(call.duration_ms)}</span>}<span className="execution-status"><Badge tone={statusTones[call.status]}>{statuses[call.status]}</Badge></span></span>
         {executionIntent(call) && <small className="execution-intent">{executionIntent(call)}</small>}
       </button></li>)}
     </ol> : !error && <p className="log-empty">{page ? "暂无工具执行记录。" : "正在读取调用日志…"}</p>}
@@ -533,7 +525,7 @@ function CallPage({ trace, linkedId, onTrace, visible, onPosition, onLinkedSnaps
       }}>下一页<ChevronRight size={13}/></button>
       {cursor != null && !trace && <button onClick={() => movePage({ previous: null })}>回到最新</button>}
     </nav>}
-    {selected && <ExecutionDetails key={selected.id} call={selected} onPosition={onPosition} showTraversal={visible && !externalPlayback}
+    {selected && <ExecutionDetails key={selected.id} call={selected} journal={journal} onPosition={onPosition} showTraversal={visible && !externalPlayback}
       onChain={trace ? undefined : onTrace} onVisualization={onVisualization}/>}
   </section>;
 }

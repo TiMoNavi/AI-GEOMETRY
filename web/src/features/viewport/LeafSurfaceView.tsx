@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import * as THREE from "three";
+import { disposeSection, leafDetail } from "./materialSection";
+import type { SurfacePatch } from "../../model/visualization";
 import Scene from "./Scene";
+import { ViewportControlsHost } from "./ViewportControlsHost";
 import { callTool } from "../../api/session";
 import type { Cube, Vec3 } from "../../model/replay";
 
@@ -9,54 +11,18 @@ interface Leaf {
   entityId: string; partId: string; branch: string; step: number;
   depth: number; morton: number; faceId?: number; sessionId?: string;
 }
-interface Patch { dimension: number; face_id: number; vertices_m: Vec3[] }
 interface Page {
   address: { lower_m: Vec3; upper_m: Vec3 };
   evidence: { patch_coverage: string }; candidate_count: number;
-  patches: Patch[]; next_offset: number | null;
+  patches: SurfacePatch[]; next_offset: number | null;
 }
 const noCubes: Cube[] = [];
 const ignorePick = () => {};
 
-function drawLeaf(bounds: Page["address"], patches: Patch[]) {
-  const group = new THREE.Group();
-  const low = bounds.lower_m;
-  const width = bounds.upper_m[0] - low[0];
-  // Render in a leaf-local frame. This preserves small patches far from the scene origin.
-  const local = (p: Vec3) => p.map((v, i) => v - low[i]);
-  const geometry = new THREE.BoxGeometry(width, width, width);
-  const fill = new THREE.MeshBasicMaterial({color: 0x8fb0be, transparent: true, opacity: .075,
-    depthWrite: false, side: THREE.FrontSide});
-  const box = new THREE.Mesh(geometry, fill);
-  box.position.setScalar(width / 2);
-  const edges = new THREE.EdgesGeometry(geometry);
-  const edgeMaterial = new THREE.LineBasicMaterial({color: 0x586f82});
-  box.add(new THREE.LineSegments(edges, edgeMaterial));
-  group.add(box);
-  const triangles: number[] = [], segments: number[] = [], points: number[] = [];
-  for (const patch of patches) {
-    const vertices = patch.vertices_m.map(local);
-    if (patch.dimension === 2) {
-      // A plane triangle clipped to a cube is convex, including when it has more than three corners.
-      for (let j = 2; j < vertices.length; j++) triangles.push(...vertices[0], ...vertices[j - 1], ...vertices[j]);
-    } else if (patch.dimension === 1 && vertices.length >= 2) {
-      segments.push(...vertices[0], ...vertices[vertices.length - 1]);
-    } else if (vertices.length) points.push(...vertices[0]);
-  }
-  function buffer(coords: number[]) {
-    return new THREE.BufferGeometry().setAttribute("position", new THREE.Float32BufferAttribute(coords, 3));
-  }
-  const surface = buffer(triangles);
-  surface.computeVertexNormals();
-  const material = new THREE.MeshStandardMaterial({color: 0x359982, side: THREE.DoubleSide, roughness: .8});
-  const line = buffer(segments), dots = buffer(points);
-  const lineMaterial = new THREE.LineBasicMaterial({color: 0x9b4c14});
-  const dotMaterial = new THREE.PointsMaterial({color: 0xa34712, size: 4, sizeAttenuation: false});
-  group.add(new THREE.Mesh(surface, material), new THREE.LineSegments(line, lineMaterial), new THREE.Points(dots, dotMaterial));
-  return { group, width, release() {
-    for (const resource of [geometry, fill, edges, edgeMaterial, surface, material, line, dots, lineMaterial, dotMaterial])
-      resource.dispose();
-  }};
+function drawLeaf(bounds: Page["address"], patches: SurfacePatch[]) {
+  const width = bounds.upper_m[0] - bounds.lower_m[0];
+  const group = leafDetail({localCorner: bounds.lower_m, size: width}, patches);
+  return {group, width, release: () => disposeSection(group)};
 }
 
 function LeafDialog({ leaf, close }: { leaf: Leaf; close: () => void }) {
@@ -70,7 +36,7 @@ function LeafDialog({ leaf, close }: { leaf: Leaf; close: () => void }) {
     let active = true;
     let rendered: ReturnType<typeof drawLeaf> | undefined;
     async function load() {
-      const patches: Patch[] = [];
+      const patches: SurfacePatch[] = [];
       let offset = 0;
       const traceId = crypto.randomUUID();
       for (;;) {
@@ -97,8 +63,9 @@ function LeafDialog({ leaf, close }: { leaf: Leaf; close: () => void }) {
     <header><div><strong>格内曲面</strong><small>{branch} · 第 {step} 步 · {entityId} / {partId} · 第 {depth} 层 · Morton {morton}
       {faceId !== undefined && ` · 源面 #${faceId}`}</small></div>
       <button type="button" onClick={() => dialog.current?.close()}>关闭</button></header>
-    <div className="leaf-view-scene">{model && <Scene cubes={noCubes} inspected={null} onInspect={ignorePick}
-      cellSize={model.width} surface={model.group}/>}</div>
+    <div className="leaf-view-scene"><ViewportControlsHost.Provider value={null}>
+      {model && <Scene cubes={noCubes} inspected={null} onInspect={ignorePick} cellSize={model.width} surface={model.group}/>}
+    </ViewportControlsHost.Provider></div>
     <output role={error ? "alert" : "status"}>{error || status}</output>
   </dialog>, document.body);
 }

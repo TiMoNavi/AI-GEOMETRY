@@ -4,6 +4,7 @@ from hashlib import sha256
 from time import perf_counter
 
 from ...core.errors import WorldError
+from ...core.operation_events import operation_event_buffer
 from ...core.rotation import rotation_matrix
 from ...geometry.assets.voxel_assets import _cell_bounds, _decode_morton
 from ...geometry.queries.cell_selection import normalize_regions
@@ -11,6 +12,7 @@ from ..sentinels import _OMITTED
 
 
 _MAX_CANDIDATES = 64
+MAX_REGION_BUDGET = 8
 _VIEWS = {"xy": (0, 1), "xz": (0, 2), "yz": (1, 2)}
 # When states share a projection ray, an observed boundary/solid carries more
 # information than possible occupancy. These are ray observations, not slices.
@@ -23,6 +25,18 @@ _LEGEND = (
     "mixed node, : a coarser boundary somewhere in the covering cell, ? unknown, . entirely known empty. "
     "A projected mark is not an occupied 3D point."
 )
+
+
+def priority_hint(cells, max_depth):
+    """Point shape searches at the ranking tool before a broad frontier is expanded."""
+    mixed_count = sum(cell["state"] == "mixed" and cell["depth"] < max_depth for cell in cells)
+    if mixed_count > MAX_REGION_BUDGET:
+        return {"tool": "geometry-prioritize-cell-regions", "refinable_mixed_cells": mixed_count,
+                "max_candidates": _MAX_CANDIDATES, "max_region_budget": MAX_REGION_BUDGET,
+                "guidance": "For a local shape search, rank relevant returned mixed addresses on this snapshot "
+                            "with a shape goal and a fine-inspection budget. When the candidate limit is exceeded, "
+                            "rank the previous parent selection at a coarser candidate_depth or narrow the scope. "
+                            "Inspect the proposed selection and keep deferred regions unresolved."}
 
 
 def _group_observed(cells, candidate_depth):
@@ -67,14 +81,14 @@ def _describe_region(tree, address, cells, levels):
 
 
 class CellPriorityHandlers:
-    def _prioritize_cell_regions(self, *, selection, goal, region_budget, strategy="local", candidate_depth=2,
+    def _prioritize_cell_regions(self, *, selection, goal, region_budget, strategy="auto", candidate_depth=2,
                                  observation_levels=1, max_nodes=4096, branch=_OMITTED, step=_OMITTED):
         if not isinstance(goal, str) or not 1 <= len(goal.strip()) <= 500:
             raise WorldError("goal requires a target description of 1 to 500 characters")
-        if strategy not in ("local", "jev"):
-            raise WorldError("strategy must be local or jev")
-        if type(region_budget) is not int or not 1 <= region_budget <= 8:
-            raise WorldError("region_budget must be 1 to 8")
+        if strategy not in ("auto", "local", "jev"):
+            raise WorldError("strategy must be auto, local or jev")
+        if type(region_budget) is not int or not 1 <= region_budget <= MAX_REGION_BUDGET:
+            raise WorldError(f"region_budget must be 1 to {MAX_REGION_BUDGET}")
         if type(candidate_depth) is not int or not 1 <= candidate_depth <= 17:
             raise WorldError("candidate_depth must be 1 to 17")
         if type(observation_levels) is not int or not 0 <= observation_levels <= 3:
@@ -91,11 +105,16 @@ class CellPriorityHandlers:
 
         def query():
             started = perf_counter()
+            operation = "geometry-prioritize-cell-regions"
+            events = operation_event_buffer({**context, "operation": operation, "targets": [target.progress_target()]})
             # A completed walk covers the domain. Omitted empty cells then give known-empty rays.
-            walk = target.walk(max_nodes, regions=regions, stop_depth=observation_depth, accepted_states=set(_STATES))
+            walk = target.walk(max_nodes, regions=regions, stop_depth=observation_depth,
+                               accepted_states=set(_STATES), events=events)
+            atoms = [{"label": "粗查候选区域", "operation": operation, "start": 0, "count": len(events)}]
             receipt = target.receipt(walk)
             observation = _LEGEND + f" World +Z in these local axes: {list(rotation_matrix(target.pose[0])[2])}."
             result = {**context, **receipt, "measurement_target": "candidate_regions_for_followup",
+                      "operation_trace": target.operation_trace(operation, context, walk, events, atoms),
                       "coordinate_space": "asset_local", "observation": observation, "candidate_depth": depth,
                       "observation_depth": observation_depth, "region_budget": region_budget,
                       "strategy_requested": strategy, "strategy_used": "none", "fallback_reason": None,

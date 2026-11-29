@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>椅子藏在哪一格？</title><link rel="stylesheet" href="assets/style.css"><script src="assets/gsap.min.js"></script></head>
+<body><main id="chair-search" data-composition-id="chair-search" data-start="0" data-duration="13" data-width="1920" data-height="1080" data-fps="30">
+  <div id="world" aria-label="从等轴房间逐层放大至木椅的三维视图"></div>
+  <header><div class="brand"><i class="cross"></i>ANGRID <span>/</span> FIELD RECORD</div><div class="series">空间表示研究 <b>04</b></div></header>
+  <section id="notes"><div class="eyebrow"><i></i><span id="stage-label">空间检索</span></div>
+  <h1 id="title">椅子藏在<br>哪一格？</h1>
+  <p id="detail">从整间客厅<br>开始定位。</p>
+  <div id="index-box"><div class="row"><span>检索层级</span><strong id="level">L0</strong></div><div class="row"><span>单元边长</span><strong id="edge">8.00 m</strong></div><div class="row"><span>单元索引</span><strong id="address">(0, 0, 0)</strong></div></div>
+  </section>
+  <div class="figure-caption"><i></i><span id="figure-caption">房间剖视</span></div>
+  <footer><div class="caption" id="sub">关键在下一步。</div><div class="path" aria-label="检索层级进度"><span>L0</span><i></i><span>L1</span><i></i><span>L2</span><i></i><span>L3</span></div></footer>
+  <audio id="field-audio" class="clip" data-start="0" data-duration="13" data-track-index="1" src="assets/field-audio.wav"></audio>
+</main><script src="assets/bundle.js"></script><script>
+  const timeline = gsap.timeline({paused:true});
+  const clock = {get seconds(){return 0;},set seconds(t){window.drawFrame(t);}};
+  timeline.fromTo(clock,{seconds:0},{seconds:13,duration:13,ease:'none'},0);
+  window.__timelines=window.__timelines||{};
+  window.__timelines['chair-search']=timeline;
+</script></body></html>

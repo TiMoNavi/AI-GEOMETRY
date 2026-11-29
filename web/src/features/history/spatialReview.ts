@@ -1,7 +1,10 @@
 import { decodeMorton, type Vec3 } from "../../model/replay.ts";
 import { lowerBoundGuide } from "./clearanceReview.ts";
-import type { VisualizationReceipt, VisualizationTarget } from "../../model/visualization";
+import type { SurfacePatch, VisualizationReceipt, VisualizationTarget } from "../../model/visualization";
 import { addFitEvidence } from "./datumEvidence.ts";
+import { sourceSurfaceDistanceSummary } from "./callNarrative.ts";
+import { decisionFrame } from "./decisionReview.ts";
+import { translationPath } from "./translationReview.ts";
 
 export const fields = (v: unknown): Record<string, unknown> =>
   v && typeof v === "object" && !Array.isArray(v) ? v as Record<string, unknown> : {};
@@ -38,7 +41,8 @@ export function recordedTargetLabels(events: readonly {role: string; event_type:
 }
 
 export function callTargetLabel(call: {trace_id?: string | null; visualization?: {
-  targets?: {part_id?: string; entity_id: string}[]}}, labels?: ReportedPartLabels): string {
+  targets?: {part_id?: string; entity_id: string}[]; asset_geometry?: {part_id?: string}}}, labels?: ReportedPartLabels): string {
+  if (call.visualization?.asset_geometry?.part_id) return call.visualization.asset_geometry.part_id + "（资产）";
   const ids = [...new Set(call.visualization?.targets?.map(t => t.part_id || t.entity_id))];
   const names = call.trace_id && labels ? labels[call.trace_id] : undefined;
   const named = ids.some(id => names && Object.hasOwn(names, id) && names[id]);
@@ -91,13 +95,130 @@ const reasons: Record<string, string> = {
 
 export function enrichSpatialCall<T extends {tool: string; args: unknown; result: unknown; status: string;
   visualization?: VisualizationReceipt; stages?: {name: string}[];
+  progress_event_count?: number;
   after?: {branch: string; head: number; world_version: number} | null}>(call: T): T {
-  const receipt = call.visualization;
-  if (!receipt || call.status !== "ok") return call;
+  if (!call.visualization || call.status !== "ok") return call;
+  const receipt = decisionFrame(call.visualization);
+  if (receipt !== call.visualization) call = {...call, visualization: receipt};
   const args = fields(call.args), r = fields(call.result);
   const update = (change: Partial<VisualizationReceipt>) => ({...call, visualization: {...receipt, ...change}});
+  const subject = receipt.targets.find(t => typeof t.part_id === "string" &&
+    t.entity_id === (r.entity_id ?? args.entity_id) && t.part_id === (r.part_id ?? args.part_id));
+  const member = subject?.part_id ? {entity: subject.entity_id, part: subject.part_id} : undefined;
+  if (member && call.tool === "geometry-measure-volume" && finite(r.volume_m3))
+    return update({material_view: {...member, kind: "volume"}});
+  if (member && call.tool === "geometry-read-cell-surface") {
+    const {depth, morton} = fields(r.address);
+    if (finite(depth) && Number.isInteger(depth) && depth >= 0 && depth <= 17 && finite(morton) &&
+        Number.isSafeInteger(morton) && morton >= 0 && morton < 8 ** depth) {
+      const patches = r.coordinate_space === "asset_local" && Array.isArray(r.patches) &&
+        r.patches.every(p => p && Number.isSafeInteger(p.face_id) && p.face_id >= 0 && [0,1,2].includes(p.dimension) &&
+          Array.isArray(p.vertices_m) && p.vertices_m.length >= p.dimension + 1 && p.vertices_m.every(vector))
+        ? r.patches as SurfacePatch[] : undefined;
+      return update({material_view: {...member, kind: "leaf", depth, morton, patches}});
+    }
+  }
+  if (receipt.kind === "octree_observation" && Array.isArray(receipt.cells)) {
+    const cells = receipt.cells.filter(cell => cell && Number.isSafeInteger(cell.depth) && cell.depth >= 0 &&
+      cell.depth <= 17 && Number.isSafeInteger(cell.morton) && cell.morton >= 0 && cell.morton < 8 ** cell.depth &&
+      ["mixed", "solid", "boundary", "unknown", "empty"].includes(cell.state));
+    const observation = {...fields(receipt.recursion), ...r};
+    const total = observation.returned_nodes, start = fields(observation.requested).depth;
+    const targetDepth = observation.target_depth;
+    const facts = [finite(start) && finite(targetDepth) && "请求 D" + start + " → D" + targetDepth,
+      finite(observation.node_reads) && "读取 " + observation.node_reads + " 个存储节点",
+      observation.complete === false && "选区仍有未查区域",
+      !receipt.operation_trace && !call.progress_event_count && "逐格访问顺序未记录"];
+    return update({cells, ...(finite(total) && {omitted_cells: Math.max(0, total - cells.length)}),
+      result_summary: [finite(total) && "返回 " + total + " 格", "回放留存 " + cells.length + " 格"].filter(Boolean).join(" · "),
+      evidence_summary: facts.filter(Boolean).join(" · ")});
+  }
+  if (call.tool === "geometry-measure-section" && r.metric === "triangle_mesh_plane_section") {
+    const method = ({octree: "八叉树筛选切平面候选", direct: "直接检查三角面",
+      axis_face_ranges: "按轴向范围筛选三角面", prismatic_profile: "按棱柱轮廓筛选候选面"})[String(r.search_method)];
+    const source = ({source_triangles: "源三角面", indexed_surface_triangles: "已存索引三角面"})[String(r.geometry_basis)];
+    const cause = ({open_mesh_section: "输入网格开放", open_or_branched_section: "交线开放或存在分叉",
+      triangle_budget_reached: "达到三角面预算", plane_coplanar_with_surface: "切平面与表面共面",
+      unknown_volume: "材料体积未判定", section_topology_unresolved: "截面拓扑未判定"})[String(r.stop_reason)];
+    const geometry = receipt.evidence;
+    const result = [finite(r.section_area_m2) && "截面积 " + dimension(r.section_area_m2) + " m²",
+      r.complete_for_section === false && "截面未完整确定", r.area_status === "unknown" && "面积未定"];
+    const basis = [method, finite(r.visited_nodes) && "访问 " + r.visited_nodes + " 个节点",
+      source, finite(r.source_triangle_count) && "部件共 " + r.source_triangle_count + " 面",
+      finite(r.candidate_triangle_count) && "候选 " + r.candidate_triangle_count + " 面",
+      finite(r.triangles_tested) && "实际检查 " + r.triangles_tested + " 面", cause,
+      geometry?.segments?.length && "回放留存 " + geometry.segments.length + " 条交线段",
+      geometry?.polygons?.length && "回放留存 " + geometry.polygons.length + " 条轮廓",
+      !receipt.operation_trace && !call.progress_event_count && "逐节点访问顺序未记录"];
+    return update({outcome: r.complete_for_section === false ? "unresolved" : receipt.outcome,
+      ...(member && vector(r.plane_point_m) && vector(r.plane_normal) && Math.hypot(...r.plane_normal) > 0 &&
+        (r.coordinate_space === "asset_local" || r.coordinate_space === "world") && {material_view: {
+          ...member, kind: "section", point: r.plane_point_m, normal: r.plane_normal, space: r.coordinate_space}}),
+      result_summary: result.filter(Boolean).join(" · ") || receipt.result_summary,
+      evidence_summary: basis.filter(Boolean).join(" · ") || receipt.evidence_summary});
+  }
+  const distance = sourceSurfaceDistanceSummary(r);
+  const path = translationPath(r);
+  if (path) {
+    const facts = [path.complete ? "检查覆盖全程" : "路径检查未完成",
+      path.penetration === false ? "无实体穿入" : path.penetration === true ? "发现实体穿入" : "穿入判定未决",
+      path.end_support_contact === true && "终点支承接触", path.end_support_contact === false && "终点无支承接触"];
+    return update({translation_path: path, targets: [path.moving, path.fixed], evidence: undefined,
+      result_summary: "检查直线平移 " + dimension(Math.hypot(...path.displacement_m)) + " m · " + facts.filter(Boolean).join(" · "),
+      evidence_summary: receipt.evidence_summary?.split(" · ").filter(item => !/^回放几何 .*条空间轮廓$/.test(item)).join(" · ")});
+  }
+  if (distance && !receipt.result_summary) return update({result_summary: distance});
   // A forked edit can carry its parent's pre-edit snapshot in an older receipt.
   const edit = fields(r.step);
+  const topology = fields(edit.geometry_edit);
+  if (edit.tool === call.tool && (topology.operation === "split_part" || topology.operation === "detach_surface_region")) {
+    const split = topology.operation === "split_part";
+    const newId = topology.new_entity_id;
+    const side = topology.keep_side ?? args.keep_side;
+    const kept = {positive: "保留正侧", negative: "保留负侧", both: "保留两侧"}[String(side)];
+    const roots = topology.root_loop_vertex_ids;
+    const oldRoot = !split && Array.isArray(roots) && roots.length >= 3 && roots.every(Number.isSafeInteger);
+    const loops = topology.loop_count ?? (oldRoot ? 1 : undefined);
+    const edges = topology.seam_edge_count ?? (oldRoot ? roots.length : undefined);
+    const result = [split ? "平面切割" : "面区拆分", split && (kept || (newId && "保留两侧")),
+      typeof newId === "string" && "分出 " + newId,
+      finite(loops) && loops + " 条闭环",
+      finite(edges) && edges + " 条接缝边",
+      finite(topology.cap_area_m2) && "封盖面积 " + dimension(topology.cap_area_m2) + " m²"];
+    const targets = [...receipt.targets];
+    if (typeof newId === "string" && !targets.some(t => t.entity_id === newId)) {
+      targets.push(...target({entity_id: newId, part_id: topology.part_id}, "subject"));
+    }
+    const count = receipt.evidence?.polygons?.length ?? 0;
+    const pieceNames = split ? [["negative", "负侧"], ["positive", "正侧"]] : [["retained", "保留件"], ["detached", "拆出件"]];
+    const volumes = pieceNames.flatMap(([key, label]) => {
+      const volume = fields(topology[key]).stored_volume_m3;
+      return finite(volume) ? [label + "成品体积 " + dimension(volume) + " m³"] : [];
+    });
+    const details = [
+      finite(edit.version_before) && finite(edit.version_after) && "世界 v" + edit.version_before + " → v" + edit.version_after,
+      topology.coordinate_space === "asset_local" && vector(topology.plane_point_m) && vector(topology.plane_normal) &&
+        "局部切平面过 " + coordinates(topology.plane_point_m) + " m，法向 " + coordinates(topology.plane_normal),
+      topology.interface_basis === "explicit_triangle_disk" && "沿已指定的三角面接口分离",
+      topology.interface_basis === "planar_root_loop" && "沿平面根环封口",
+      topology.partition_certificate === "outward_embedded_shells_with_complementary_exteriors_and_shared_disk" &&
+        "已验证两件均为朝外闭壳且共用接口",
+      ...volumes,
+      finite(topology.visited_nodes) && topology.visited_nodes > 0 && "读取 " + topology.visited_nodes + " 个八叉树节点",
+      finite(topology.candidate_triangle_count) && finite(topology.source_triangle_count) &&
+        "裁切候选面 " + topology.candidate_triangle_count + " / " + topology.source_triangle_count,
+      count > 0 && "图中标出 " + count + " 条已记录接缝轮廓",
+      !receipt.operation_trace && !call.progress_event_count && "本次编辑的内部访问顺序未记录",
+    ];
+    const snapshot = call.after && edit.step === call.after.head && !call.stages?.some(s => s.name === "receipt")
+      ? {branch: call.after.branch, step: call.after.head, world_version: call.after.world_version} : receipt.snapshot;
+    return update({snapshot, targets,
+      ...(split && member && (side === "positive" || side === "negative") && topology.coordinate_space === "asset_local" &&
+        vector(topology.plane_normal) && Math.hypot(...topology.plane_normal) > 0 && finite(topology.cap_area_m2) &&
+        topology.cap_area_m2 > 0 && {material_view: {...member, kind: "cut", normal: topology.plane_normal, side}}),
+      result_summary: result.filter(Boolean).join(" · "),
+      evidence_summary: details.filter(Boolean).join(" · ")});
+  }
   if (edit.tool === call.tool && edit.step === call.after?.head && call.after &&
       !call.stages?.some(s => s.name === "receipt")) {
     const snapshot = {branch: call.after.branch, step: call.after.head, world_version: call.after.world_version};

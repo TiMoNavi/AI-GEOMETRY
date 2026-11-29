@@ -68,19 +68,25 @@ def project_codex_home(document_id: str) -> Path:
     return PROJECT_ROOT / ".angrid" / "agent-workspaces" / document_id
 
 
-def write_codex_config(document_id: str, config: AgentConfig, port: int, trace_id: str | None = None) -> Path:
+def write_codex_config(document_id: str, config: AgentConfig, port: int, trace_id: str | None = None,
+                       task_brief: bool = False) -> Path:
     """Create isolated Codex state and pin its AnGrid MCP server to one project."""
     home = project_codex_home(document_id)
     home.mkdir(parents=True, exist_ok=True)
     mcp_url = f"http://127.0.0.1:{port}/project/{document_id}/"
     python_path = str(Path(sys.executable).resolve())
+    adapter_args = ["-m", "angrid.transport.mcp", "--url", mcp_url, "--tool-profile", config.tool_profile]
+    if task_brief:
+        adapter_args.append("--task-brief")
 
     contents = "\n".join((
         f'model = {json.dumps(config.model)}',
         'model_provider = "angrid"',
         f'model_reasoning_effort = {json.dumps(config.reasoning_effort)}',
         'approval_policy = "never"',
-        'sandbox_mode = "danger-full-access"',
+        'sandbox_mode = "workspace-write"' if task_brief else 'sandbox_mode = "danger-full-access"',
+        *(['project_doc_max_bytes = 0', 'features.plugins = false', 'features.apps = false',
+           'features.skill_search = false'] if task_brief else []),
         '',
         '[model_providers.angrid]',
         'name = "AnGrid project provider"',
@@ -91,7 +97,9 @@ def write_codex_config(document_id: str, config: AgentConfig, port: int, trace_i
         '',
         '[mcp_servers.angrid]',
         f'command = {json.dumps(python_path)}',
-        'args = ' + json.dumps(["-m", "angrid.transport.mcp", "--url", mcp_url, "--tool-profile", config.tool_profile]),
+        'args = ' + json.dumps(adapter_args),
+        'cwd = ' + json.dumps(str(PROJECT_ROOT)),
+        *(['tools.call_tool.approval_mode = "approve"'] if task_brief else []),
         *([f'env = {{ "ANGRID_TRACE_ID" = {json.dumps(trace_id)} }}'] if trace_id else []),
         'startup_timeout_sec = 30',
         'tool_timeout_sec = 360',

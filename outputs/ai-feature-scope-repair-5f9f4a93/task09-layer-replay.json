@@ -1,0 +1,416 @@
+{
+  "kind": "Recorded Q09 operation replay on a disposable copy of the saved document, using the repaired Session entry point and the MCP default scan_scope=local.",
+  "baseline_calls": "outputs/ai-local-scope-contest-20261129-ff4de16b/task09-calls.json",
+  "document_id": "1210665d0bd04937af7bd05376179a20",
+  "baseline_document_sha256": "0b76483dfc4933b79e3f3186c84934ed3265fcac774227b56fb7739a9f229f84",
+  "input_model_sha256": "68d9889ad242137ea76d81cd9767cb1d577e381e62a4844d7f0464dbe79e8e62",
+  "code_sha256": {
+    "angrid/application/handlers/cell_tools.py": "1ee5e994023d79d6a04b14f246a74a9426683fb1e6bc1aa69999e2777011ca75",
+    "angrid/application/handlers/cell_evidence.py": "fb5c45c193018035d7e2d1b3521012f63d21ea8412db2ce3c9b9bdfd9e2e5cd8",
+    "angrid/geometry/queries/cell_layer_tracking.py": "8434286b99a52e6ce8f2fd7eed945139f558c20a09adbac3b8020c181568eba4",
+    "angrid/geometry/queries/cell_selection.py": "ae0ec0467b81f0a360278d2e904765eeb2dfcdf272c3a390e6673b85315f62e8",
+    "angrid/protocol/tools.py": "f1f6cb6b0171d1b46cd87c9ede59075f92d508051ac9fcef86d942a2d0a2f10c",
+    "angrid/transport/mcp.py": "6622b905ed7378295d2a32c0db0c2a988767988103e799a867164cb26974383c"
+  },
+  "scope_heuristic": {
+    "near_full_axis_fraction": 0.9,
+    "finest_sample_positions_above": 4096,
+    "automatic_scope_applies_to": "root selection; poses and source geometry are not used to choose an object, axes use asset-local metres"
+  },
+  "replays": [
+    {
+      "id": 97,
+      "operation": "geometry-select-cells",
+      "replayed_arguments": {
+        "branch": "main",
+        "step": 1,
+        "selection": {
+          "entity_id": "G09-00",
+          "part_id": "surface",
+          "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854"
+        },
+        "depth": 6,
+        "local_box_m": [
+          [
+            -0.1,
+            -0.03,
+            -0.01
+          ],
+          [
+            5.3,
+            4.27,
+            3.2
+          ]
+        ],
+        "states": [
+          "solid",
+          "boundary",
+          "mixed"
+        ],
+        "format": "cells",
+        "scan_scope": "local"
+      },
+      "baseline": {
+        "status": "failed",
+        "error": "local_box_m covers too many coarse cells; lower depth or narrow the box",
+        "traversal": null,
+        "indexed_node_lookups": null
+      },
+      "replay": {
+        "status": "failed",
+        "error": "local_box_m covers 78408 cells at depth 6 (limit 65536). Narrow local_box_m, or first locate candidates at depth 3 (210 cells) and refine only their regions.",
+        "traversal": null,
+        "instrumented_indexed_node_lookups": 0
+      }
+    },
+    {
+      "id": 97,
+      "operation": "geometry-select-cells",
+      "replayed_arguments": {
+        "branch": "main",
+        "step": 1,
+        "selection": {
+          "entity_id": "G09-00",
+          "part_id": "surface",
+          "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854"
+        },
+        "depth": 3,
+        "local_box_m": [
+          [
+            -0.1,
+            -0.03,
+            -0.01
+          ],
+          [
+            5.3,
+            4.27,
+            3.2
+          ]
+        ],
+        "states": [
+          "solid",
+          "boundary",
+          "mixed"
+        ],
+        "format": "cells",
+        "scan_scope": "local"
+      },
+      "baseline": {
+        "status": "failed",
+        "error": "local_box_m covers too many coarse cells; lower depth or narrow the box",
+        "traversal": null,
+        "indexed_node_lookups": null
+      },
+      "replay": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 122,
+          "visited_nodes": 219,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "instrumented_indexed_node_lookups": 122
+      }
+    },
+    {
+      "id": 147,
+      "operation": "geometry-track-cell-layers",
+      "replayed_arguments": {
+        "branch": "main",
+        "step": 1,
+        "selection": {
+          "entity_id": "G09-00",
+          "part_id": "surface",
+          "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854"
+        },
+        "axis": "z",
+        "positions_m": [
+          0.055,
+          0.365,
+          1.45,
+          2.75
+        ],
+        "local_box_m": [
+          [
+            -0.09,
+            -0.025,
+            -0.004
+          ],
+          [
+            5.29,
+            4.26,
+            3.19
+          ]
+        ],
+        "state": "boundary",
+        "detail": "summary",
+        "max_nodes": 12000,
+        "scan_scope": "local"
+      },
+      "baseline": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 4197,
+          "visited_nodes": 6121,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "indexed_node_lookups": 4197
+      },
+      "replay": {
+        "status": "failed",
+        "error": "These planes span almost the entire part (9288 finest grid positions across the sampled sections). Use a candidate's local_box_m or selection.regions. For an overview start with geometry-select-cells at depth 2 or 3. For complete sections across the part, use scan_scope=whole_layer_sections.",
+        "traversal": null,
+        "instrumented_indexed_node_lookups": 0
+      }
+    },
+    {
+      "id": 147,
+      "operation": "geometry-track-cell-layers",
+      "replayed_arguments": {
+        "branch": "main",
+        "step": 1,
+        "selection": {
+          "entity_id": "G09-00",
+          "part_id": "surface",
+          "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854"
+        },
+        "axis": "z",
+        "positions_m": [
+          0.055,
+          0.365,
+          1.45,
+          2.75
+        ],
+        "local_box_m": [
+          [
+            -0.09,
+            -0.025,
+            -0.004
+          ],
+          [
+            5.29,
+            4.26,
+            3.19
+          ]
+        ],
+        "state": "boundary",
+        "detail": "summary",
+        "max_nodes": 12000,
+        "scan_scope": "whole_layer_sections"
+      },
+      "baseline": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 4197,
+          "visited_nodes": 6121,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "indexed_node_lookups": 4197
+      },
+      "replay": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 4197,
+          "visited_nodes": 6121,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "instrumented_indexed_node_lookups": 4197
+      }
+    },
+    {
+      "id": 148,
+      "operation": "geometry-track-cell-layers",
+      "replayed_arguments": {
+        "branch": "main",
+        "step": 1,
+        "selection": {
+          "entity_id": "G09-00",
+          "part_id": "surface",
+          "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854"
+        },
+        "axis": "z",
+        "positions_m": [
+          0.85,
+          1.25,
+          1.75,
+          2.15,
+          2.65
+        ],
+        "local_box_m": [
+          [
+            0.75,
+            -0.029,
+            0.75
+          ],
+          [
+            4.35,
+            0.38,
+            2.85
+          ]
+        ],
+        "state": "boundary",
+        "detail": "summary",
+        "max_nodes": 12000,
+        "scan_scope": "local"
+      },
+      "baseline": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 589,
+          "visited_nodes": 1274,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "indexed_node_lookups": 589
+      },
+      "replay": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 589,
+          "visited_nodes": 1274,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "instrumented_indexed_node_lookups": 589
+      }
+    },
+    {
+      "id": 150,
+      "operation": "geometry-track-cell-layers",
+      "replayed_arguments": {
+        "branch": "main",
+        "step": 1,
+        "selection": {
+          "entity_id": "G09-00",
+          "part_id": "surface",
+          "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854"
+        },
+        "axis": "z",
+        "positions_m": [
+          1.16,
+          1.46,
+          1.76,
+          2.06,
+          2.46
+        ],
+        "local_box_m": [
+          [
+            -0.09,
+            1.04,
+            1.1
+          ],
+          [
+            0.43,
+            3.16,
+            2.55
+          ]
+        ],
+        "state": "boundary",
+        "detail": "summary",
+        "max_nodes": 12000,
+        "scan_scope": "local"
+      },
+      "baseline": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 396,
+          "visited_nodes": 724,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "indexed_node_lookups": 396
+      },
+      "replay": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 396,
+          "visited_nodes": 724,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "instrumented_indexed_node_lookups": 396
+      }
+    },
+    {
+      "id": 151,
+      "operation": "geometry-track-cell-layers",
+      "replayed_arguments": {
+        "branch": "main",
+        "step": 1,
+        "selection": {
+          "entity_id": "G09-00",
+          "part_id": "surface",
+          "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854"
+        },
+        "axis": "z",
+        "positions_m": [
+          0.3,
+          0.8,
+          1.15,
+          1.75,
+          2.25,
+          2.55
+        ],
+        "local_box_m": [
+          [
+            3.95,
+            2.25,
+            0.21
+          ],
+          [
+            5.29,
+            4.18,
+            2.66
+          ]
+        ],
+        "state": "boundary",
+        "detail": "summary",
+        "max_nodes": 12000,
+        "scan_scope": "local"
+      },
+      "baseline": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 575,
+          "visited_nodes": 1213,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "indexed_node_lookups": 575
+      },
+      "replay": {
+        "status": "ok",
+        "error": null,
+        "traversal": {
+          "node_reads": 575,
+          "visited_nodes": 1213,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        "instrumented_indexed_node_lookups": 575
+      }
+    }
+  ],
+  "tests": [
+    {
+      "command": "python -m pytest -q tests/test_cell_passage_layers.py tests/test_cell_selection.py",
+      "passed": 26
+    },
+    {
+      "command": "python -m pytest -q tests/test_mcp.py tests/test_mcp_voxel_evidence.py",
+      "passed": 15
+    }
+  ]
+}

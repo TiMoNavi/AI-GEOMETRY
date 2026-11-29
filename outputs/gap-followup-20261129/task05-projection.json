@@ -1,0 +1,1708 @@
+{
+  "verdict": "pass_5_cases",
+  "scope": "Complete projected chair set contained in the projected floor set. No other task 05 criteria evaluated by this report.",
+  "fixed_prompt": "competition/比赛制作题目和文件路径描述/题05.md",
+  "prompt_sha256": "73162936e2e1c9d0182dae2ca96718eea2ecff53262e0e078054b9cf8109ccdc",
+  "fixed_input_sha256": {
+    "competition/比赛制作题目和文件路径描述/模型/C-room-without-chair.glb": "3d7826e99e6890b76fd1f501c56c0ffccffa8867c7a5683b53deb448770618fb",
+    "competition/比赛制作题目和文件路径描述/模型/C-chair.glb": "625ce1ca8f664704448fe86b1259c77bac68545b43a9e2d6ebaa2f711620d280"
+  },
+  "voxel_size_m": 0.1,
+  "assets": {
+    "room": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+    "chair": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+  },
+  "initial_instance_translations_m": {
+    "room": [
+      4.369999885559082,
+      -2.0,
+      -0.11999999731779099
+    ],
+    "chair": [
+      5.069999694824219,
+      -0.6299999952316284,
+      0.0
+    ]
+  },
+  "shared_initial_step": 1,
+  "initial_center_world_xy_m": [
+    5.299999713897705,
+    -0.3799999952316284
+  ],
+  "full_triangle_counts": {
+    "C040": 176,
+    "C001": 12
+  },
+  "room_left_inner_plane_x_m": 4.599999904632568,
+  "floor_front_world_y_m": -2.0,
+  "floor_top_world_z_m": 0.0,
+  "chair_floor_bottom_z_m": 0.0,
+  "independent_method": "Decode both supplied GLBs with scene node transforms; convert glTF Y-up to world Z-up; project every C040 and C001 triangle including collapsed lines and points, and form each full union without a spatial index. Compare each public tool result in the actual snapshot and check any outside witness against these two independent complete sets.",
+  "negative_control": "Chair center 30 mm inside the left edge of the floor, with a positive footprint area crossing outside.",
+  "cases": {
+    "position_1": {
+      "parent": "shared_initial",
+      "parent_step": 1,
+      "queried_step": 2,
+      "target_offsets_from_inner_left_and_floor_front_m": [
+        0.7,
+        1.62
+      ],
+      "target_world_center_xy_m": [
+        5.2999999046325685,
+        -0.3799999999999999
+      ],
+      "applied_delta_from_parent_m": [
+        1.9073486345888568e-07,
+        -4.76837147544984e-09,
+        0
+      ],
+      "actual_instance_translations_m": {
+        "room": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "chair": [
+          5.069999885559082,
+          -0.6299999999999999,
+          0.0
+        ]
+      },
+      "independent_full_world_triangle_unions": {
+        "contained": true,
+        "outside_area_m2": 0.0,
+        "chair_footprint_area_m2": 0.23000001907348633,
+        "floor_covers_chair_center": true
+      },
+      "tools": {
+        "indexed_only": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.069999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.069999885559082,
+              -0.6299999999999999,
+              5.529999923706055,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 12,
+              "zero_area_projected_triangles": 8
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_part_mesh_loads": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0,
+            "indexed_node_db_reads": 0,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 0,
+            "planar_block_directory_db_reads": 0,
+            "planar_block_profile_db_reads": 0,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 188,
+            "indexed_surface_face_bytes": 13536,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.015750600025057793
+        },
+        "source_mesh": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.069999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.069999885559082,
+              -0.6299999999999999,
+              5.529999923706055,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 121,
+              "octree_cells_pruned": 40,
+              "surface_leaves_visited": 60,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 2,
+              "zero_area_projected_triangles": 0
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 2,
+            "source_blob_bytes": 66216,
+            "source_scene_decodes": 2,
+            "source_scene_faces_decoded": 924,
+            "source_part_mesh_loads": 2,
+            "source_mesh_faces_loaded": 188,
+            "indexed_node_lookups": 81,
+            "indexed_node_db_reads": 7,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 74,
+            "planar_block_directory_db_reads": 1,
+            "planar_block_profile_db_reads": 4,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.0215087000397034
+        }
+      }
+    },
+    "position_2": {
+      "parent": "shared_initial",
+      "parent_step": 1,
+      "queried_step": 2,
+      "target_offsets_from_inner_left_and_floor_front_m": [
+        1.6,
+        1.62
+      ],
+      "target_world_center_xy_m": [
+        6.199999904632568,
+        -0.3799999999999999
+      ],
+      "applied_delta_from_parent_m": [
+        0.9000001907348629,
+        -4.76837147544984e-09,
+        0
+      ],
+      "actual_instance_translations_m": {
+        "room": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "chair": [
+          5.969999885559082,
+          -0.6299999999999999,
+          0.0
+        ]
+      },
+      "independent_full_world_triangle_unions": {
+        "contained": true,
+        "outside_area_m2": 0.0,
+        "chair_footprint_area_m2": 0.23000001907348633,
+        "floor_covers_chair_center": true
+      },
+      "tools": {
+        "indexed_only": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.969999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.969999885559082,
+              -0.6299999999999999,
+              6.429999923706054,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 12,
+              "zero_area_projected_triangles": 8
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_part_mesh_loads": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0,
+            "indexed_node_db_reads": 0,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 0,
+            "planar_block_directory_db_reads": 0,
+            "planar_block_profile_db_reads": 0,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 188,
+            "indexed_surface_face_bytes": 13536,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.007974400010425597
+        },
+        "source_mesh": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.969999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.969999885559082,
+              -0.6299999999999999,
+              6.429999923706054,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 129,
+              "octree_cells_pruned": 46,
+              "surface_leaves_visited": 60,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 4,
+              "zero_area_projected_triangles": 0
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 2,
+            "source_blob_bytes": 66216,
+            "source_scene_decodes": 2,
+            "source_scene_faces_decoded": 924,
+            "source_part_mesh_loads": 2,
+            "source_mesh_faces_loaded": 188,
+            "indexed_node_lookups": 83,
+            "indexed_node_db_reads": 31,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 52,
+            "planar_block_directory_db_reads": 1,
+            "planar_block_profile_db_reads": 5,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.01452699996298179
+        }
+      }
+    },
+    "position_3": {
+      "parent": "shared_initial",
+      "parent_step": 1,
+      "queried_step": 2,
+      "target_offsets_from_inner_left_and_floor_front_m": [
+        1.2,
+        2.4
+      ],
+      "target_world_center_xy_m": [
+        5.7999999046325685,
+        0.3999999999999999
+      ],
+      "applied_delta_from_parent_m": [
+        0.5000001907348635,
+        0.7799999952316283,
+        0
+      ],
+      "actual_instance_translations_m": {
+        "room": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "chair": [
+          5.569999885559082,
+          0.1499999999999999,
+          0.0
+        ]
+      },
+      "independent_full_world_triangle_unions": {
+        "contained": true,
+        "outside_area_m2": 0.0,
+        "chair_footprint_area_m2": 0.23000001907348633,
+        "floor_covers_chair_center": true
+      },
+      "tools": {
+        "indexed_only": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.569999885559082,
+              0.1499999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.569999885559082,
+              0.1499999999999999,
+              6.029999923706055,
+              0.6499999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 12,
+              "zero_area_projected_triangles": 8
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_part_mesh_loads": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0,
+            "indexed_node_db_reads": 0,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 0,
+            "planar_block_directory_db_reads": 0,
+            "planar_block_profile_db_reads": 0,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 188,
+            "indexed_surface_face_bytes": 13536,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.010765100014396012
+        },
+        "source_mesh": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.569999885559082,
+              0.1499999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.569999885559082,
+              0.1499999999999999,
+              6.029999923706055,
+              0.6499999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 133,
+              "octree_cells_pruned": 42,
+              "surface_leaves_visited": 70,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 2,
+              "zero_area_projected_triangles": 0
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 2,
+            "source_blob_bytes": 66216,
+            "source_scene_decodes": 2,
+            "source_scene_faces_decoded": 924,
+            "source_part_mesh_loads": 2,
+            "source_mesh_faces_loaded": 188,
+            "indexed_node_lookups": 91,
+            "indexed_node_db_reads": 3,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 88,
+            "planar_block_directory_db_reads": 1,
+            "planar_block_profile_db_reads": 2,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.016913599974941462
+        }
+      }
+    },
+    "position_1_repaired": {
+      "parent": "position_1",
+      "parent_step": 2,
+      "queried_step": 3,
+      "target_offsets_from_inner_left_and_floor_front_m": [
+        1.3,
+        1.62
+      ],
+      "target_world_center_xy_m": [
+        5.899999904632568,
+        -0.3799999999999999
+      ],
+      "applied_delta_from_parent_m": [
+        0.6,
+        0,
+        0
+      ],
+      "actual_instance_translations_m": {
+        "room": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "chair": [
+          5.669999885559082,
+          -0.6299999999999999,
+          0.0
+        ]
+      },
+      "independent_full_world_triangle_unions": {
+        "contained": true,
+        "outside_area_m2": 0.0,
+        "chair_footprint_area_m2": 0.23000001907348633,
+        "floor_covers_chair_center": true
+      },
+      "tools": {
+        "indexed_only": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.669999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.669999885559082,
+              -0.6299999999999999,
+              6.1299999237060545,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 12,
+              "zero_area_projected_triangles": 8
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_part_mesh_loads": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0,
+            "indexed_node_db_reads": 0,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 0,
+            "planar_block_directory_db_reads": 0,
+            "planar_block_profile_db_reads": 0,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 188,
+            "indexed_surface_face_bytes": 13536,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.009691299987025559
+        },
+        "source_mesh": {
+          "contained": true,
+          "outside_area_m2": 0.0,
+          "outside_witness_uv_m": null,
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              5.669999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              5.669999885559082,
+              -0.6299999999999999,
+              6.1299999237060545,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 113,
+              "octree_cells_pruned": 34,
+              "surface_leaves_visited": 60,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 2,
+              "zero_area_projected_triangles": 0
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 2,
+            "source_blob_bytes": 66216,
+            "source_scene_decodes": 2,
+            "source_scene_faces_decoded": 924,
+            "source_part_mesh_loads": 2,
+            "source_mesh_faces_loaded": 188,
+            "indexed_node_lookups": 79,
+            "indexed_node_db_reads": 6,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 73,
+            "planar_block_directory_db_reads": 1,
+            "planar_block_profile_db_reads": 4,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": null,
+          "local_query_elapsed_s": 0.017760899965651333
+        }
+      }
+    },
+    "outside_control": {
+      "parent": "shared_initial",
+      "parent_step": 1,
+      "queried_step": 2,
+      "target_offsets_from_inner_left_and_floor_front_m": [
+        0.03,
+        1.62
+      ],
+      "target_world_center_xy_m": [
+        4.629999904632569,
+        -0.3799999999999999
+      ],
+      "applied_delta_from_parent_m": [
+        -0.6699998092651365,
+        -4.76837147544984e-09,
+        0
+      ],
+      "actual_instance_translations_m": {
+        "room": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "chair": [
+          4.399999885559082,
+          -0.6299999999999999,
+          0.0
+        ]
+      },
+      "independent_full_world_triangle_unions": {
+        "contained": false,
+        "outside_area_m2": 0.10000000953674304,
+        "chair_footprint_area_m2": 0.23000001907348633,
+        "floor_covers_chair_center": true
+      },
+      "tools": {
+        "indexed_only": {
+          "contained": false,
+          "outside_area_m2": 0.10000000953674304,
+          "outside_witness_uv_m": [
+            4.499999895095826,
+            -0.42375000298023213
+          ],
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.399999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              4.399999885559082,
+              -0.6299999999999999,
+              4.859999923706055,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "indexed_surface_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 12,
+              "zero_area_projected_triangles": 8
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 0,
+            "source_blob_bytes": 0,
+            "source_scene_decodes": 0,
+            "source_scene_faces_decoded": 0,
+            "source_part_mesh_loads": 0,
+            "source_mesh_faces_loaded": 0,
+            "indexed_node_lookups": 0,
+            "indexed_node_db_reads": 0,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 0,
+            "planar_block_directory_db_reads": 0,
+            "planar_block_profile_db_reads": 0,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 188,
+            "indexed_surface_face_bytes": 13536,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": [
+            4.499999895095826,
+            -0.42375000298023213,
+            0.0
+          ],
+          "local_query_elapsed_s": 0.007813600008375943
+        },
+        "source_mesh": {
+          "contained": false,
+          "outside_area_m2": 0.10000000953674304,
+          "outside_witness_uv_m": [
+            4.499999895095826,
+            -0.42375000298023213
+          ],
+          "boundary_included": true,
+          "subject": {
+            "coverage_window_uv_m": null,
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "part_ids": [
+              "C040"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.399999885559082,
+              -0.6299999999999999,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 176,
+            "traversal": {
+              "octree_cells_considered": 0,
+              "octree_cells_pruned": 0,
+              "surface_leaves_visited": 0,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 176,
+              "zero_area_projected_triangles": 102
+            }
+          },
+          "container": {
+            "coverage_window_uv_m": [
+              4.399999885559082,
+              -0.6299999999999999,
+              4.859999923706055,
+              -0.1299999999999999
+            ],
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "part_ids": [
+              "C001"
+            ],
+            "geometry_basis": "hash_verified_source_triangles",
+            "measure": "orthographic_surface_projection_union",
+            "unit": "m^2",
+            "calculation": "GEOS_binary64_polygon_overlay",
+            "coordinate_space": "world",
+            "plane_point_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "plane_normal": [
+              0.0,
+              0.0,
+              1.0
+            ],
+            "axis_u": [
+              1.0,
+              0.0,
+              0.0
+            ],
+            "axis_v": [
+              0.0,
+              1.0,
+              0.0
+            ],
+            "translation_m": [
+              4.369999885559082,
+              -2.0,
+              -0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "source_complete": true,
+            "source_triangle_count": 12,
+            "traversal": {
+              "octree_cells_considered": 81,
+              "octree_cells_pruned": 19,
+              "surface_leaves_visited": 48,
+              "parts_using_source_fallback": 0,
+              "source_triangles_projected": 4,
+              "zero_area_projected_triangles": 2
+            }
+          },
+          "geometry_reads": {
+            "source_blob_reads": 2,
+            "source_blob_bytes": 66216,
+            "source_scene_decodes": 2,
+            "source_scene_faces_decoded": 924,
+            "source_part_mesh_loads": 2,
+            "source_mesh_faces_loaded": 188,
+            "indexed_node_lookups": 62,
+            "indexed_node_db_reads": 35,
+            "stored_octree_node_rows": 0,
+            "stored_planar_blocks": 0,
+            "planar_block_node_reads": 27,
+            "planar_block_directory_db_reads": 1,
+            "planar_block_profile_db_reads": 3,
+            "import_clear_runs": 0,
+            "import_solid_runs": 0,
+            "import_solid_leaves": 0,
+            "cell_measurement_cache_hits": 0,
+            "component_index_cache_hit": null,
+            "indexed_surface_face_reads": 0,
+            "indexed_surface_face_bytes": 0,
+            "manifest_node_records_loaded": 0,
+            "source_fallbacks": [],
+            "surface_area_cache_hit": null,
+            "volume_cache_hit": null,
+            "scope": "this_invocation",
+            "kernel_work": {},
+            "requested_source_policy": null
+          },
+          "independently_verified_world_witness_m": [
+            4.499999895095826,
+            -0.42375000298023213,
+            0.0
+          ],
+          "local_query_elapsed_s": 0.014080000051762909
+        }
+      }
+    }
+  }
+}

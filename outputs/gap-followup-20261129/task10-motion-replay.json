@@ -1,0 +1,180 @@
+{
+  "method": "Reissue three previously observed AI calls through Session.invoke on a disposable copy of the closed original document, with their exact original arguments and branch/steps. Elapsed time covers local replay only and is not directly comparable to the earlier live AI run.",
+  "fixed_input": "competition/比赛制作题目和文件路径描述/题10.md",
+  "ai_trace": "29847a3d0dae4725ab71887595c2dfa6",
+  "results": [
+    {
+      "id": 15,
+      "tool": "motion-check-cell-rotation",
+      "original_args": {
+        "branch": "main",
+        "step": 1,
+        "moving": [
+          {
+            "entity_id": "rocket",
+            "part_id": "B001"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "platform",
+            "part_id": "B002",
+            "asset_ref": "sha256:e175da8b32c4f52cd3ad86f526bd5a8cd704dba2d1620749ae27bc6be1eff857"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "pivot_m": [
+          0.6499999761581421,
+          0.24999999999999994,
+          1.5
+        ],
+        "axis": "z",
+        "angle_range_deg": [
+          0,
+          40.00000083287413
+        ]
+      },
+      "before_status": "clear",
+      "after_status": "clear",
+      "before_node_lookups": 10915,
+      "after_node_lookups": 2,
+      "before_pair_tests": 1465,
+      "after_pair_tests": 0,
+      "actual_traversal": [
+        {
+          "node_reads": 1,
+          "visited_nodes": 1,
+          "complete": true,
+          "stop_reason": "disjoint_swept_occupied_envelopes",
+          "stop_depth": 0
+        },
+        {
+          "node_reads": 1,
+          "visited_nodes": 1,
+          "complete": true,
+          "stop_reason": "disjoint_swept_occupied_envelopes",
+          "stop_depth": 0
+        }
+      ],
+      "after_source_reads": 0,
+      "stop_reason": "disjoint_swept_occupied_envelopes",
+      "separation_proof": {
+        "basis": "stored_occupied_voxel_envelope",
+        "world_axis": "z",
+        "gap_lower_m_exact": "3602879701896333/9007199254740992"
+      },
+      "replay_elapsed_s_local_session": 0.0254111000103876
+    },
+    {
+      "id": 18,
+      "tool": "motion-check-cell-translation",
+      "original_args": {
+        "branch": "main",
+        "step": 2,
+        "moving": [
+          {
+            "entity_id": "rocket",
+            "part_id": "B001"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "platform",
+            "part_id": "B002",
+            "asset_ref": "sha256:e175da8b32c4f52cd3ad86f526bd5a8cd704dba2d1620749ae27bc6be1eff857"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "delta_m": [
+          -0.6499999852503325,
+          -0.2500000008505264,
+          0
+        ]
+      },
+      "before_status": "clear",
+      "after_status": "clear",
+      "before_node_lookups": 10915,
+      "after_node_lookups": 2,
+      "before_pair_tests": 213,
+      "after_pair_tests": 0,
+      "actual_traversal": [
+        {
+          "node_reads": 1,
+          "visited_nodes": 1,
+          "complete": true,
+          "stop_reason": "disjoint_swept_occupied_envelopes",
+          "stop_depth": 0
+        },
+        {
+          "node_reads": 1,
+          "visited_nodes": 1,
+          "complete": true,
+          "stop_reason": "disjoint_swept_occupied_envelopes",
+          "stop_depth": 0
+        }
+      ],
+      "after_source_reads": 0,
+      "stop_reason": "disjoint_swept_occupied_envelopes",
+      "separation_proof": {
+        "basis": "stored_occupied_voxel_envelope",
+        "world_axis": "z",
+        "gap_lower_m_exact": "3602879701896333/9007199254740992"
+      },
+      "replay_elapsed_s_local_session": 0.019304399960674345
+    },
+    {
+      "id": 20,
+      "tool": "motion-check-cell-translation",
+      "original_args": {
+        "branch": "main",
+        "step": 3,
+        "moving": [
+          {
+            "entity_id": "rocket",
+            "part_id": "B001"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "platform",
+            "part_id": "B002",
+            "asset_ref": "sha256:e175da8b32c4f52cd3ad86f526bd5a8cd704dba2d1620749ae27bc6be1eff857"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "delta_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ]
+      },
+      "before_status": "unresolved",
+      "after_status": "unresolved",
+      "before_node_lookups": 10915,
+      "after_node_lookups": 10915,
+      "before_pair_tests": 17316,
+      "after_pair_tests": 17316,
+      "actual_traversal": [
+        {
+          "node_reads": 5045,
+          "visited_nodes": 7409,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        },
+        {
+          "node_reads": 5870,
+          "visited_nodes": 7689,
+          "complete": true,
+          "stop_reason": "selection_covered"
+        }
+      ],
+      "after_source_reads": 0,
+      "stop_reason": "occupancy_resolution_limit",
+      "separation_proof": null,
+      "replay_elapsed_s_local_session": 0.6993638999992982
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "source": {
+    "number": 6,
+    "path": "competition/比赛制作题目和文件路径描述/题06.md",
+    "sha256": "d7a5c16cf0c52468e636d5ead044050c03279d49f832937ea89c387aa799c293",
+    "statement": "# 第 06 题　加宽房间，并让窗户保持居中\r\n\r\n## 输入附件\r\n\r\n- 左墙、门和椅子 [C-room-fixed-left.glb](模型/C-room-fixed-left.glb)\r\n- 地板 [C-floor.glb](模型/C-floor.glb)\r\n- 后墙 [C-wall-back.glb](模型/C-wall-back.glb)\r\n- 右墙 [C-wall-right.glb](模型/C-wall-right.glb)\r\n- 画框与画芯 [C-art.glb](模型/C-art.glb)\r\n- 窗框 [C-window-frame.glb](模型/C-window-frame.glb)\r\n- 玻璃 [C-window-pane.glb](模型/C-window-pane.glb)\r\n\r\n七个文件共同组成原始房间，保留它们在文件中的相对位置。左侧固定组中的 C002 是左墙，C011 是门扇，C040 是整椅。其余附件可按文件名选取。\r\n\r\n## 任务\r\n\r\n1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。\r\n2. 接着，将正方形窗洞改为面积相同的圆形窗洞，中心位置不变。同步调整窗框和玻璃，使它们与新开口匹配。\r\n3. 继续将房间净宽改为 5.4 m，验证圆窗仍能自动居中。可自行建立参数和联动关系；提交可继续修改参数的模型或生成程序，以及验证结果。\r\n\r\n## 测量与提交\r\n\r\n从房间敞开侧向内看定左右。净宽取左右墙内表面之间的距离，门洞处沿左墙内侧平面延伸。窗洞面积按后墙开口计算。\r\n\r\n在同一份原始房间副本上连续完成三次修改。展示各次修改前后的结果，用开口面积及窗中心至左右内墙的距离说明等面积和自动居中是否成立。长度容差为 1 mm。\r\n",
+    "attachments": [
+      {
+        "name": "C-room-fixed-left.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/C-room-fixed-left.glb",
+        "sha256": "5e98787d094fa56215d0c0a79484a6f56b0c630551f1ed81f12333bb93f1b67d",
+        "bytes": 54328
+      },
+      {
+        "name": "C-floor.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/C-floor.glb",
+        "sha256": "c5c40f0ade2aadf89a866cf3886d9c990d81c208925c6fecc62a1684c8e35cfd",
+        "bytes": 1692
+      },
+      {
+        "name": "C-wall-back.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/C-wall-back.glb",
+        "sha256": "c5f4813c1ba9c9a6b74471fefbcd6407436e01e690937f30bc0e7a2433a6ae8b",
+        "bytes": 2420
+      },
+      {
+        "name": "C-wall-right.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/C-wall-right.glb",
+        "sha256": "a2aa7f0be753097e7a6fa59a23fa114f167d1abb5769169d0d41f05051d45f80",
+        "bytes": 1688
+      },
+      {
+        "name": "C-art.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/C-art.glb",
+        "sha256": "659fe052eba05b93c59b5b46d6c1377b2743e1a8d6ce229e9fc817259b18d09c",
+        "bytes": 3932
+      },
+      {
+        "name": "C-window-frame.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/C-window-frame.glb",
+        "sha256": "6c0bb7d91d918005acb7c558c780887cb2d1a8c9b7db5510b031d4de957f605f",
+        "bytes": 2452
+      },
+      {
+        "name": "C-window-pane.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/C-window-pane.glb",
+        "sha256": "58b326797695cbb36f2671965695839651b74a097acc5e09c7430b74616202ba",
+        "bytes": 1840
+      }
+    ]
+  },
+  "execution_request": "请根据本工程的原始题面、补充说明和第 1 版拆题清单开始解题。",
+  "task_constraints": "",
+  "solution_guidance": "上轮验收未能复核两次调宽时后墙的跨度和它与两侧墙的位置关系。请在本工程中逐次注明支持该结论的快照和原始测量回执。"
+}

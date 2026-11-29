@@ -38,12 +38,21 @@ class EntityQueryHandlers:
         world_box = placed_bounds(bounds, axes, shift)
         if not all(finite_number(v) for corner in world_box.values() for v in corner):
             raise WorldError("location envelope exceeds finite world coordinates")
-        return {"branch": branch, "step": step, "world_version": world["version"],
+        result = {"branch": branch, "step": step, "world_version": world["version"],
                 "geometry_version": entity["geometry_version"], "entity_id": entity_id, "asset_ref": ref,
                 "part_id": selected["part_id"] if selected else None, "selection": selected,
                 "unit": "m", "geometry_basis": basis, "measurement_target": "conservative_location_envelope",
                 "local_bounds_m": bounds, "world_bounds_m": world_box,
                 "translation_m": list(shift), "rotation_axes": list(axes)}
+        if selected:
+            result["placement_measurement"] = {
+                "tool": "geometry-locate-cell-anchor", "basis": "indexed_surface",
+                "selection": selected,
+                "usage": "For precision placement, measure the reference surface and moving part in world axes. "
+                         "Use min/max for a support plane and center for the midpoint of two extrema. "
+                         "Repeat the measurements at the edited step to verify the requested offsets.",
+            }
+        return result
 
     def _prepare_query_cube_clearance(self, *, entity_id, point_m, query_options=None,
                                       branch=_OMITTED, step=_OMITTED):

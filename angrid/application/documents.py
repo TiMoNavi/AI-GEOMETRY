@@ -14,11 +14,12 @@ from uuid import NAMESPACE_URL, uuid4, uuid5
 
 from .session import Session
 from ..persistence.document_format import (
-    DOCUMENT_ID, default_document, document_metadata, identify_copy, valid_name,
+    DOCUMENT_ID, archive_finding_evidence, default_document, document_metadata, identify_copy, valid_name,
     validate_file, validate_geometry, validate_history,
 )
 from ..core.errors import WorldError
 from ..core.world import new_world
+from ..persistence.project_data import create_task, migrate_workspace_data, validate_project_data
 
 
 EMPTY_WORLD = Path(__file__).resolve().parents[2] / "examples" / "m1" / "empty.json"
@@ -42,6 +43,7 @@ class Document:
 
 class Documents:
     def __init__(self, default_session, db_path):
+        self.evidence_lookup = None
         self._temporary = None
         if db_path is None or str(db_path) == ":memory:":
             self._temporary = tempfile.TemporaryDirectory(prefix="angrid-docs-")
@@ -56,6 +58,7 @@ class Documents:
         self._documents = {}
         self._editor_leases = {}
         with default_session.locked_store() as store:
+            migrate_workspace_data(store, self.directory, "default")
             self._schema, name = default_document(store)
         self._documents["default"] = Document("default", name, None, default_session)
         for path in sorted(self.directory.glob("*.angrid")):
@@ -131,8 +134,15 @@ class Documents:
         try:
             with doc.opening:
                 if doc.session is None:
-                    doc.session = Session.from_record(None, db_path=doc.path)
-                    doc.session.session_id = doc.session_id
+                    session = Session.from_record(None, db_path=doc.path)
+                    try:
+                        with session.locked_store() as store:
+                            migrate_workspace_data(store, self.directory, doc_id)
+                    except BaseException:
+                        session.close()
+                        raise
+                    session.session_id = doc.session_id
+                    doc.session = session
             yield doc.session
         finally:
             with self._lock:
@@ -162,13 +172,16 @@ class Documents:
             self._documents[doc.id] = doc
         return doc.descriptor()
 
-    def create(self, name, *, doc_id=None, operation=None):
+    def create(self, name, *, doc_id=None, operation=None, task=None, solution_guidance=""):
         name = valid_name(name)
         doc_id = doc_id or uuid4().hex
         with self.staging_file() as path:
             with closing(Session(new_world(), db_path=path)) as session:
                 with session.locked_store() as store:
                     identify_copy(store, doc_id, name, operation=operation)
+                    if task is not None:
+                        with store.atomic():
+                            create_task(store.db, *task, solution_guidance=solution_guidance)
             return self._publish(path, doc_id, name)
 
     def workspace_tool(self, source_id, source_session, tool, args, call_id, request_key):
@@ -213,6 +226,7 @@ class Documents:
             with source_session.locked_store() as source:
                 source.backup_to(path)
             with closing(Session.from_record(None, db_path=path)) as forked, forked.locked_store() as store:
+                archive_finding_evidence(store.db, source_id, self.evidence_lookup)
                 identify_copy(store, doc_id, name, operation=receipt, position=(source_branch, step))
             self._publish(path, doc_id, name)
         return result
@@ -228,10 +242,13 @@ class Documents:
                     output.write(chunk)
                     length -= len(chunk)
             try:
-                name = validate_file(path, self._schema)["name"]
+                metadata = validate_file(path, self._schema)
+                name = metadata["name"]
                 with closing(Session.from_record(None, db_path=path)) as session, session.locked_store() as store:
                     validate_history(session, store)
                     validate_geometry(store)
+                    validate_project_data(store.db)
+                    archive_finding_evidence(store.db, metadata.get("id"))
                     identify_copy(store, doc_id, name)
             except (sqlite3.DatabaseError, ValueError, KeyError, IndexError, TypeError, StopIteration) as exc:
                 raise WorldError(f"invalid AnGrid document: {exc}") from exc
@@ -242,6 +259,8 @@ class Documents:
         with self.staging_file() as path:
             with self.use(doc_id) as session, session.locked_store() as store:
                 store.backup_to(path)
+            with closing(sqlite3.connect(path)) as db, db:
+                archive_finding_evidence(db, doc_id, self.evidence_lookup)
             yield path
 
     def close(self):

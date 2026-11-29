@@ -1,0 +1,1684 @@
+{
+  "source_workbench": "http://127.0.0.1:5181/project/07ef68e135654caab13989af682e6606/",
+  "source_file_sha256_at_import": "81e0263f4dcb9f985e726afb649a53e0275865de4adf16f15317c1dc4ca1ba69",
+  "document_id": "9cf5aa172d0a4bc3aa374d76c5de1731",
+  "workbench": "http://127.0.0.1:5199/project/9cf5aa172d0a4bc3aa374d76c5de1731/",
+  "task_statement": "将火箭与发射台对接\n\n使用模型 B · 火箭与发射台\n\n1. 根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系，计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。\n2. 将火箭所有部件作为一个整体移动和转动，保持火箭中轴线垂直于平台上表面。先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。不得缩放、修改接口或移动发射台。\n3. 对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。\n4. 检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。",
+  "planner_status": "ready",
+  "solver_turns": [
+    {
+      "trace_id": "0d1edee1db8f46bba12938f5ed97b03a",
+      "status": "completed",
+      "duration_ms": 260157,
+      "model": "gpt-6.2-astra"
+    },
+    {
+      "trace_id": "c04106b6645e46418807e001a118d50d",
+      "status": "completed",
+      "duration_ms": 119047,
+      "model": "gpt-6.2-astra"
+    }
+  ],
+  "solver_reports": [
+    "**交付快照为工程 `9cf5aa172d0a4bc3aa374d76c5de1731` 的 `branch-1`，步骤 `4`，世界版本 `4`。** 三个插脚均已入槽，火箭底部承托面与平台上表面接触。连续碰撞检查覆盖整个下降行程，首次接触恰在终点，全程无实体穿入。核验记录 `model_B_final_dock` 已保存并回读，回执 `89、90`。\n\n旧工程的火箭和平台实例都引用了整份 18 部件资产。本次从原工程记录的同一模型中分别恢复完整火箭 `ent_B001/B001` 和平台 `ent_B002/B002`，在步骤 `1` 复原初始世界位置。交付快照只含这两个对象，平台固定，所有运动均施加于整枚火箭。回执 `57、58、63、77`。\n\n### 可复现的运动\n\n采用 AnGrid 世界坐标，单位为米，平台上表面朝上的法线为 `+Z`。旋转参照点取初始三个插脚截面形心的平均水平位置，轴上点为 `P = (9.9640178682, 2.2197578250, 1.22) m`。\n\n| 步骤 | 实际运动 |\n|---|---|\n| `2` | 在平台上方，绕经过 `P`、指向 `+Z` 的轴，按右手定则旋转 `+40.00000083196641°`。 |\n| `3` | 水平平移 `(-0.6338404319, -0.2339136578, 0) m`，距离 `0.6756251123 m`，方向为从 `−X` 向 `−Y` 偏 `20.256172°`。 |\n| `4` | 保持水平位置和朝向，沿 `−Z` 下降 **`7549747/8388608 m`**，即 `0.8999999761581421 m`。 |\n\n步骤 `2、3` 复用了原工程的转角和水平位移。终态箭身在 `Z=2.5 m` 和 `3.0 m` 两处的截面中心，水平坐标均为 `(9.29999922, 2.00000000) m`，与中轴竖直一致。回执 `64、65、69、76、78`。\n\n### 三组配合\n\n初态截面检查遍历了全部 6 种配对，只有 1 种通过。下表保留初始和终态两套轮廓号，便于在旋转前后定位同一插脚。终态测量截面为世界 `Z=0.500 m`，位于平台上表面以下约 `220 mm`。回执 `66、70、72、73`。\n\n| 初始插脚轮廓 | 终态插脚轮廓 | 槽轮廓 | 终态插脚中心 `(X, Y)`，m | 截面最小侧隙 |\n|---:|---:|---:|---|---:|\n| 0 | 1 | 2 | `(9.753447, 1.935309)` | 3.999951 mm |\n| 1 | 0 | 1 | `(9.027750, 1.617403)` | 3.999980 mm |\n| 2 | 2 | 3 | `(9.209335, 2.404821)` | 3.999968 mm |\n\n三脚实际插入深度均约 **400.000 mm**，脚底至对应槽底均余 **30.000 mm**。火箭底面 `99` 与平台顶面 `18` 在世界 `Z=0.7200000212 m` 处形成正面积接触，仅这对三角面的接触见证面积就有 `0.00193039 m²`。回执 `71、74、75、79–84`。\n\n### 下降全程与验收\n\n旧步骤提交的 `0.9 m` 比首次接触行程多约 `23.84 nm`，索引面扫掠检出了穿入，回执 `49`。修正后，步骤 `3` 的连续扫掠给出精确接触位移，步骤 `4` 原值提交，历史回读确认两者一致。再从**最终快照**重建同一行程，索引三角面检查返回 `complete=true`、`penetration=false`、`first_boundary_contact_t_exact=1`、`end_support_contact=true`。对应回执依次为 `67、69、85、75`。\n\n工程内的对接与碰撞检查均已完成。剩余交付项为验证 AI 从 `branch-1/4` 导出最终 GLB、回读并发布。",
+    "**R19 的独立位移测量已补入交付快照 `branch-1` 步骤 `4`，世界版本 `4`。** 工程记录为 `R19_actual_translation`，保存回执 `100`，回读回执 `101`。\n\n从步骤 `2、3、4` 的索引几何中，分别读取了火箭 `ent_B001/B001` 上同一实物点——三角面 `1253` 的顶点 `1`。三次世界坐标测量的回执依次为 `91、93、94`。以平台上表面朝上的法线为 `+Z`，相邻快照的坐标差与两次实际提交逐分量一致。\n\n| 运动区间 | 实测世界位移 `(ΔX, ΔY, ΔZ)`，m | 实际方向与距离 | 测距 / 提交回执 |\n|---|---|---|---|\n| 步骤 `2→3`，平台上方水平定位 | `(-0.6338404319037245, -0.2339136578064669, 0)` | 从 `−X` 朝 `−Y` 偏 `20.256172°`，移动 `0.6756251123398989 m` | `95` / `65` |\n| 步骤 `3→4`，法向下降 | `(0, 0, -0.8999999761581421)` | 沿 `−Z` 下降，精确行程为 `7549747/8388608 m` | `96` / `69` |\n\n按上述实测向量复查，水平段全程分离（回执 `99`）。从步骤 `3` 正向扫掠及从最终快照重放下降，两次均确认全程无穿入，首次接触恰在 `t=1`，终点形成承托面接触（回执 `98、97`）。三组配合按初始插脚编号为 `0→槽2`、`1→槽1`、`2→槽3`，对应截面回执 `66、70`。\n\n剩余项仅为独立验收对新增 R19 证据的复核。交付对象为验证阶段已导出的火箭与发射台对接模型。[下载最终对接模型 GLB](/api/documents/9cf5aa172d0a4bc3aa374d76c5de1731/verified-exports/48c598e1f9594f54ad7be06ab2c86363/Model_B_Docked_branch-1_step-4.glb)"
+  ],
+  "call_counts": {
+    "history_read": 6,
+    "project-list-findings": 4,
+    "geometry-list-children": 2,
+    "motion-check-translation": 8,
+    "state_read": 1,
+    "geometry-measure-volume": 2,
+    "list_geometry_parts": 1,
+    "import_model": 2,
+    "history_undo": 4,
+    "model-instantiate-geometry-assets": 1,
+    "geometry-rotate": 1,
+    "translate": 2,
+    "geometry-match-section-contours": 3,
+    "geometry-inspect-planar-patch": 8,
+    "geometry-measure-section": 4,
+    "geometry-locate-bounds": 2,
+    "project-save-finding": 2,
+    "geometry-locate-cell-anchor": 3,
+    "geometry-measure-constraint": 2
+  },
+  "actual_edit_calls": [
+    {
+      "id": 59,
+      "tool": "history_undo",
+      "args": {},
+      "status": "ok",
+      "before": {
+        "branch": "main",
+        "head": 4,
+        "tip": 4,
+        "revision": 11,
+        "world_version": 4
+      },
+      "after": {
+        "branch": "main",
+        "head": 3,
+        "tip": 4,
+        "revision": 12,
+        "world_version": 3
+      }
+    },
+    {
+      "id": 60,
+      "tool": "history_undo",
+      "args": {},
+      "status": "ok",
+      "before": {
+        "branch": "main",
+        "head": 3,
+        "tip": 4,
+        "revision": 12,
+        "world_version": 3
+      },
+      "after": {
+        "branch": "main",
+        "head": 2,
+        "tip": 4,
+        "revision": 13,
+        "world_version": 2
+      }
+    },
+    {
+      "id": 61,
+      "tool": "history_undo",
+      "args": {},
+      "status": "ok",
+      "before": {
+        "branch": "main",
+        "head": 2,
+        "tip": 4,
+        "revision": 13,
+        "world_version": 2
+      },
+      "after": {
+        "branch": "main",
+        "head": 1,
+        "tip": 4,
+        "revision": 14,
+        "world_version": 1
+      }
+    },
+    {
+      "id": 62,
+      "tool": "history_undo",
+      "args": {},
+      "status": "ok",
+      "before": {
+        "branch": "main",
+        "head": 1,
+        "tip": 4,
+        "revision": 14,
+        "world_version": 1
+      },
+      "after": {
+        "branch": "main",
+        "head": 0,
+        "tip": 4,
+        "revision": 15,
+        "world_version": 0
+      }
+    },
+    {
+      "id": 64,
+      "tool": "geometry-rotate",
+      "args": {
+        "base_version": 1,
+        "ids": [
+          "ent_B001"
+        ],
+        "pivot_m": [
+          9.964017868204378,
+          2.2197578250250425,
+          1.22
+        ],
+        "axis": "z",
+        "angle_deg": 40.00000083196641
+      },
+      "status": "ok",
+      "before": {
+        "branch": "branch-1",
+        "head": 1,
+        "tip": 1,
+        "revision": 16,
+        "world_version": 1
+      },
+      "after": {
+        "branch": "branch-1",
+        "head": 2,
+        "tip": 2,
+        "revision": 17,
+        "world_version": 2
+      }
+    },
+    {
+      "id": 65,
+      "tool": "translate",
+      "args": {
+        "base_version": 2,
+        "ids": [
+          "ent_B001"
+        ],
+        "unit": "m",
+        "delta": [
+          -0.6338404319037245,
+          -0.2339136578064669,
+          0
+        ]
+      },
+      "status": "ok",
+      "before": {
+        "branch": "branch-1",
+        "head": 2,
+        "tip": 2,
+        "revision": 17,
+        "world_version": 2
+      },
+      "after": {
+        "branch": "branch-1",
+        "head": 3,
+        "tip": 3,
+        "revision": 18,
+        "world_version": 3
+      }
+    },
+    {
+      "id": 69,
+      "tool": "translate",
+      "args": {
+        "base_version": 3,
+        "ids": [
+          "ent_B001"
+        ],
+        "unit": "m",
+        "delta": [
+          0,
+          0,
+          -0.8999999761581421
+        ]
+      },
+      "status": "ok",
+      "before": {
+        "branch": "branch-1",
+        "head": 3,
+        "tip": 3,
+        "revision": 18,
+        "world_version": 3
+      },
+      "after": {
+        "branch": "branch-1",
+        "head": 4,
+        "tip": 4,
+        "revision": 19,
+        "world_version": 4
+      }
+    }
+  ],
+  "sweep_receipts": {
+    "49": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": true,
+        "end_support_contact": false,
+        "first_boundary_contact_t_exact": "8106479114518528/8106479329266893",
+        "start_offset_m": [
+          0,
+          0,
+          0
+        ],
+        "displacement_m": [
+          0,
+          0,
+          -0.9
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": null,
+        "penetration_witness": {
+          "moving_part_id": "B001",
+          "moving_face_id": 151,
+          "fixed_part_id": "B002",
+          "fixed_face_id": 18,
+          "contact_t": 0.9999999867545234,
+          "reason": "transverse_boundary_crossing",
+          "points_m": [
+            [
+              9.147032515638095,
+              2.6625716481427104,
+              0.7200000211596489
+            ],
+            [
+              9.19069424496715,
+              2.6711575856752527,
+              0.7200000211596489
+            ]
+          ]
+        },
+        "stop_reason": "penetration_witness",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 2287
+      }
+    },
+    "52": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "main",
+        "step": 3,
+        "world_version": 3,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": null,
+        "end_support_contact": null,
+        "first_boundary_contact_t_exact": "1",
+        "start_offset_m": [
+          0,
+          0,
+          0
+        ],
+        "displacement_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": null,
+        "penetration_witness": null,
+        "stop_reason": "initial_interiors_undetermined",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 2185
+      }
+    },
+    "67": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "branch-1",
+        "step": 3,
+        "world_version": 3,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": true,
+        "first_boundary_contact_t_exact": "1",
+        "start_offset_m": [
+          0,
+          0,
+          0
+        ],
+        "displacement_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": {
+          "moving_part_id": "B001",
+          "moving_face_id": 99,
+          "fixed_part_id": "B002",
+          "fixed_face_id": 18,
+          "polygon_m": [
+            [
+              9.122572116347964,
+              2.6249230944385578,
+              0.7200000211596489
+            ],
+            [
+              9.10402575008617,
+              2.6511485287886285,
+              0.7200000211596489
+            ],
+            [
+              9.147032515638095,
+              2.6625716481427104,
+              0.7200000211596489
+            ],
+            [
+              9.17215975376691,
+              2.5981797671367026,
+              0.7200000211596489
+            ]
+          ]
+        },
+        "penetration_witness": null,
+        "stop_reason": "separated_until_end",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 2185
+      }
+    },
+    "75": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "branch-1",
+        "step": 4,
+        "world_version": 4,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": true,
+        "first_boundary_contact_t_exact": "1",
+        "start_offset_m": [
+          0,
+          0,
+          0.8999999761581421
+        ],
+        "displacement_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": {
+          "moving_part_id": "B001",
+          "moving_face_id": 99,
+          "fixed_part_id": "B002",
+          "fixed_face_id": 18,
+          "polygon_m": [
+            [
+              9.122572116347964,
+              2.6249230944385578,
+              0.7200000211596489
+            ],
+            [
+              9.10402575008617,
+              2.6511485287886285,
+              0.7200000211596489
+            ],
+            [
+              9.147032515638095,
+              2.6625716481427104,
+              0.7200000211596489
+            ],
+            [
+              9.17215975376691,
+              2.5981797671367026,
+              0.7200000211596489
+            ]
+          ]
+        },
+        "penetration_witness": null,
+        "stop_reason": "separated_until_end",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 2185
+      }
+    },
+    "86": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "branch-1",
+        "step": 2,
+        "world_version": 2,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": false,
+        "first_boundary_contact_t_exact": null,
+        "start_offset_m": [
+          0,
+          0,
+          0
+        ],
+        "displacement_m": [
+          -0.6338404319037245,
+          -0.2339136578064669,
+          0
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": null,
+        "penetration_witness": null,
+        "stop_reason": "disjoint_swept_occupied_envelopes",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 0
+      }
+    },
+    "97": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "branch-1",
+        "step": 4,
+        "world_version": 4,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": true,
+        "first_boundary_contact_t_exact": "1",
+        "start_offset_m": [
+          0,
+          0,
+          0.8999999761581421
+        ],
+        "displacement_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": {
+          "moving_part_id": "B001",
+          "moving_face_id": 99,
+          "fixed_part_id": "B002",
+          "fixed_face_id": 18,
+          "polygon_m": [
+            [
+              9.122572116347964,
+              2.6249230944385578,
+              0.7200000211596489
+            ],
+            [
+              9.10402575008617,
+              2.6511485287886285,
+              0.7200000211596489
+            ],
+            [
+              9.147032515638095,
+              2.6625716481427104,
+              0.7200000211596489
+            ],
+            [
+              9.17215975376691,
+              2.5981797671367026,
+              0.7200000211596489
+            ]
+          ]
+        },
+        "penetration_witness": null,
+        "stop_reason": "separated_until_end",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 2185
+      }
+    },
+    "98": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "branch-1",
+        "step": 3,
+        "world_version": 3,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": true,
+        "first_boundary_contact_t_exact": "1",
+        "start_offset_m": [
+          0,
+          0,
+          0
+        ],
+        "displacement_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": {
+          "moving_part_id": "B001",
+          "moving_face_id": 99,
+          "fixed_part_id": "B002",
+          "fixed_face_id": 18,
+          "polygon_m": [
+            [
+              9.122572116347964,
+              2.6249230944385578,
+              0.7200000211596489
+            ],
+            [
+              9.10402575008617,
+              2.6511485287886285,
+              0.7200000211596489
+            ],
+            [
+              9.147032515638095,
+              2.6625716481427104,
+              0.7200000211596489
+            ],
+            [
+              9.17215975376691,
+              2.5981797671367026,
+              0.7200000211596489
+            ]
+          ]
+        },
+        "penetration_witness": null,
+        "stop_reason": "separated_until_end",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 2185
+      }
+    },
+    "99": {
+      "tool": "motion-check-translation",
+      "status": "ok",
+      "result": {
+        "branch": "branch-1",
+        "step": 2,
+        "world_version": 2,
+        "moving_entity_id": "ent_B001",
+        "fixed_entity_id": "ent_B002",
+        "moving_part_id": "B001",
+        "fixed_part_id": "B002",
+        "complete": true,
+        "penetration": false,
+        "end_support_contact": false,
+        "first_boundary_contact_t_exact": null,
+        "start_offset_m": [
+          0,
+          0,
+          0
+        ],
+        "displacement_m": [
+          -0.6338404319037245,
+          -0.2339136578064669,
+          0
+        ],
+        "parameter_interval": [
+          0,
+          1
+        ],
+        "support_witness": null,
+        "penetration_witness": null,
+        "stop_reason": "disjoint_swept_occupied_envelopes",
+        "geometry_basis": "continuous_translation_indexed_triangles",
+        "triangle_pairs_tested": 0
+      }
+    }
+  },
+  "verification": {
+    "run_id": "0d1edee1db8f46bba12938f5ed97b03a",
+    "status": "passed",
+    "rounds": [
+      {
+        "status": "needs_revision",
+        "summary": "验收未通过。核验报告给出最终实际移动的方向和距离，能辨明平台上方的水平移动和随后的法向下降，数值与实际提交运动相符。：报告区分了两段实际位移：先水平向 −X、−Y 移动 0.6756251123 m，再沿 −Z 下降 7549747/8388608 m。与两次平移提交一致，没有用合成直线距离替代实际路径。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "checks": [
+          {
+            "evidence": [
+              "call:51",
+              "call:55",
+              "call:57",
+              "call:58",
+              "call:63",
+              "call:77"
+            ],
+            "reason": "原工程的资产清单和实例历史可追溯。返工分支从同一源文件 GLTF/AI_Geometry_Input.glb 恢复 B001 火箭（1278 个三角面）和 B002 发射台（60 个三角面）；终态对象清单恰为这两个实例。",
+            "requirement": "核验返工对象是指定的模型 B「火箭与发射台」的原工程副本，其中有待对接的火箭和发射台。",
+            "requirement_id": "R1",
+            "status": "passed",
+            "evidence_kind": "state",
+            "source": "使用模型 B · 火箭与发射台"
+          },
+          {
+            "evidence": [
+              "call:47",
+              "call:48",
+              "call:49",
+              "call:50",
+              "call:51",
+              "call:52",
+              "call:63",
+              "call:64",
+              "call:65",
+              "call:66",
+              "call:67",
+              "call:69"
+            ],
+            "reason": "旧实例均引用整份多部件资产。旧下降量 −0.9 m 有横穿见证；在旧实例上仅改试算行程，实体内部关系仍未确定。返工按原节点分件实例化，独立重测截面后复用旧转角和水平位移，只将实际下降改为有完整接触见证的行程。",
+            "requirement": "核对原工程中已保存的部件和历史快照，确认返工复用了核查后仍有效的部件和步骤，并修复了确需变更的步骤；不将上一轮自报的匹配或运动结果直接视为证明。",
+            "requirement_id": "R2",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "请核查并复用已保存的部件和历史快照，修复确实需要的工程步骤"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:68",
+              "call:70"
+            ],
+            "reason": "初态取火箭 Z=1.4 m、平台 Z=0.5 m 的索引面截面，比较轮廓及形心位置。6 种排列中仅初始插脚 0→槽 2、1→槽 1、2→槽 3 通过；三脚截面积分别约 0.0560、0.0600、0.0408 m²。终态按面积可追踪到同一组槽，不依赖轮廓编号保持不变。",
+            "requirement": "在原模型上按实际形状和位置逐一核对三个插脚与三个凹槽，确定三组一一对应关系，而非只按部件编号推定。",
+            "requirement_id": "R3",
+            "status": "passed",
+            "evidence_kind": "relation",
+            "source": "根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:65",
+              "call:68"
+            ],
+            "reason": "以初始三脚截面形心的平均水平位置为参照，匹配所得平移与提交向量均为约 (−0.6338404319, −0.2339136578, 0) m。长度 0.6756251123 m，从 −X 向 −Y 偏 20.256172°；到下降前姿态后，匹配所需的剩余水平修正小于 10⁻¹⁵ m。",
+            "requirement": "核验由三组接口几何计算的火箭所需水平移动方向和距离。",
+            "requirement_id": "R4",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:64",
+              "call:68"
+            ],
+            "reason": "三组截面共同拟合所得转角为 +40.000000831966446°，实际提交 +40.00000083196641°，绕世界 +Z 按右手定则转动。对准后重测所需的剩余转角约为 −2.7×10⁻¹⁵°。",
+            "requirement": "核验由三组接口几何计算的火箭绕竖直轴所需转角，转向应能由角度及其参照判读。",
+            "requirement_id": "R5",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。"
+          },
+          {
+            "evidence": [
+              "call:57",
+              "call:64",
+              "call:65",
+              "call:69",
+              "call:77"
+            ],
+            "reason": "含箭身和三个插脚的 B001 是一个完整闭合网格。旋转、水平平移、下降三次提交各只命中整实例 ent_B001，没有插脚级编辑，也没有火箭部件留在原位。",
+            "requirement": "核验转动、水平移动和下降均作用于火箭全部部件；各部件随同一整体运动，相互间的位姿不变。",
+            "requirement_id": "R6",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "将火箭所有部件作为一个整体移动和转动"
+          },
+          {
+            "evidence": [
+              "call:64",
+              "call:65",
+              "call:69",
+              "call:71",
+              "call:76",
+              "call:78",
+              "call:89"
+            ],
+            "reason": "平台顶面法线为 +Z。终态 Z=2.5 m 与 3.0 m 的箭身截面中心在所报精度下同为 XY=(9.29999922, 2.00000000) m。唯一的转动绕 Z，其余两步是纯平移，因此该垂直关系也保持于调整和下降过程。",
+            "requirement": "核验火箭在调整和下降时保持中轴线垂直于平台上表面。",
+            "requirement_id": "R7",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "保持火箭中轴线垂直于平台上表面。"
+          },
+          {
+            "evidence": [
+              "call:63",
+              "call:64",
+              "call:65",
+              "call:69",
+              "call:85",
+              "call:86",
+              "call:87",
+              "call:88"
+            ],
+            "reason": "提交顺序为分支步骤 2 绕 Z 转动、3 水平平移、4 下降。下降前火箭保守包络最低 Z 约 1.170 m，平台包络最高 Z 约 0.770 m；绕 Z 转动不改变高度，水平移动全段也有包络分离证明。",
+            "requirement": "核验先在平台上方完成绕竖直轴的朝向调整和水平位置调整，再开始下降；不限定两种上方调整彼此的先后。",
+            "requirement_id": "R8",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。"
+          },
+          {
+            "evidence": [
+              "call:68",
+              "call:69",
+              "call:71",
+              "call:85",
+              "call:88",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4"
+            ],
+            "reason": "步骤 4 的父步骤是已对准的步骤 3。火箭实例原点 XY 保持 (9.2497737906, 0.7713879294) m，Z 从 1.220000021159649 m 降到 0.3200000450015068 m，方向与平台朝上法线相反。",
+            "requirement": "核验实际下降从上方调整后的位姿开始，位移沿平台上表面法线向下。",
+            "requirement_id": "R9",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "再沿垂直于平台上表面的方向下降。"
+          },
+          {
+            "evidence": [
+              "call:57",
+              "call:58",
+              "call:63",
+              "call:85",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4",
+              "export:Model_B_Docked_branch-1_step-4.glb"
+            ],
+            "reason": "两实例从建立到终态引用相同的各自几何资产，只有旋转和平移。源火箭与平台高度分别约 4.400 m 和 0.600 m，回读文件的世界 Z 跨度也分别约 4.400 m 和 0.600 m；没有把绕 Z 后改变的水平包围盒误作缩放。",
+            "requirement": "对照初始和最终几何尺寸，核验未采用缩放实现对接。",
+            "requirement_id": "R10",
+            "status": "passed",
+            "evidence_kind": "unchanged_geometry",
+            "source": "不得缩放、修改接口或移动发射台。"
+          },
+          {
+            "evidence": [
+              "call:63",
+              "call:66",
+              "call:70",
+              "call:77",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4"
+            ],
+            "reason": "两实例终态几何版本均为 0，资产引用与建立时一致。排除刚体姿态后，按初始脚 0、1、2 对应的截面积仍约为 0.0560、0.0600、0.0408 m²，对应槽面积仍约为 0.059904、0.064064、0.044144 m²。",
+            "requirement": "排除整体位姿变化后，对照三个插脚和三个凹槽的初始与最终接口几何，核验接口未被修改。",
+            "requirement_id": "R11",
+            "status": "passed",
+            "evidence_kind": "unchanged_geometry",
+            "source": "不得缩放、修改接口或移动发射台。"
+          },
+          {
+            "evidence": [
+              "call:54",
+              "call:58",
+              "call:63",
+              "call:64",
+              "call:65",
+              "call:69",
+              "call:77"
+            ],
+            "reason": "分件恢复时补偿了资产局部原点差；平台 B002 的分支初态和终态实例平移均为 (7.499999284744263, 0.5, 0.11999999731779099) m，朝向均为恒等。三次对接操作均未命中平台。",
+            "requirement": "以原工程中的发射台位姿为参照，核验操作中未移动发射台。",
+            "requirement_id": "R12",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "不得缩放、修改接口或移动发射台。"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "call:70",
+              "call:72",
+              "call:73",
+              "call:79",
+              "call:80",
+              "call:81",
+              "call:82",
+              "call:83",
+              "call:84"
+            ],
+            "reason": "回读文件的 B001/B002 对应 branch-1/4 的两份索引网格。在低于平台顶面约 220 mm 的世界 Z=0.500 m 截面，终态脚 0→槽 1、脚 1→槽 2、脚 2→槽 3 均在槽腔内，最小侧隙分别约 3.999980、3.999951、3.999968 mm。三脚底面约在 Z=0.320 m，三槽底面约在 Z=0.290 m，各插入约 400 mm，均未触底。",
+            "requirement": "在最终交付模型中逐组核验：三个插脚各自实际进入其对应凹槽，而非仅在俯视方向对准；不要求插脚碰到槽底。",
+            "requirement_id": "R13",
+            "status": "passed",
+            "evidence_kind": "delivered_relation",
+            "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4",
+              "call:71",
+              "call:74",
+              "call:75"
+            ],
+            "reason": "交付文件回读为该终态的 B001、B002 索引曲面，而非体素外壳。对应快照的端点见证明确落在 B001 朝下承托面 99 与 B002 朝上平台面 18 上：两面在世界 Z=0.7200000211596489 m 处有约 0.00193039 m² 的公共区域。接触结论来自面间见证，不是由文件包围盒接近推定。",
+            "requirement": "在最终交付模型的实际到位姿态，核验接触双方确为火箭底部承托面与平台上表面，且两面实际接触；其他位置的接触不能代替该承托接触。",
+            "requirement_id": "R14",
+            "status": "passed",
+            "evidence_kind": "delivered_face_contact",
+            "source": "火箭底部用于承托的表面与平台上表面接触"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "call:67",
+              "call:69",
+              "call:75"
+            ],
+            "reason": "回读的两件网格均闭合、绕向一致，分别有 1278 和 60 个三角面。对应实例在交付姿态的连续索引面检查包含终点，返回 penetration=false、end_support_contact=true；承托面的公共边界没有被当作内部重叠。",
+            "requirement": "在最终交付模型中核验对接实体无相互穿入；将允许的终态承托面接触与实体内部重叠区分开。",
+            "requirement_id": "R15",
+            "status": "passed",
+            "evidence_kind": "delivered_no_overlap",
+            "source": "实体不得互相穿入"
+          },
+          {
+            "evidence": [
+              "call:67",
+              "call:69",
+              "call:75",
+              "call:85"
+            ],
+            "reason": "检查对象为完整移动件 B001 对固定件 B002，运动为步骤 3 起沿 −Z 下降 7549747/8388608 m。索引三角面连续平移检查覆盖参数 [0,1]，complete=true，无待续区间；由步骤 4 重建同段运动也完成检查。",
+            "requirement": "对实际下降起点到实际提交端点的完整运动区间检查并确定是否发生实体穿插，不能仅检查起点、终点或只报告未决；到位时的承托面接触不算穿插。",
+            "requirement_id": "R16",
+            "status": "passed",
+            "evidence_kind": "continuous_collision",
+            "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。"
+          },
+          {
+            "evidence": [
+              "call:49",
+              "call:67",
+              "call:75"
+            ],
+            "reason": "修正行程的两次检查均为 penetration=false，首次边界接触的精确参数为 1，即终点之前分离，终点承托接触。旧 −0.9 m 行程在最后约 23.84 nm 越过首次接触并出现横穿，该结果未被容差豁免，也未被用于证明新行程。",
+            "requirement": "核验所提交对接运动在整个实际下降区间内无实体穿入，包括下降的最后一段；允许最终到位时承托面接触。",
+            "requirement_id": "R17",
+            "status": "passed",
+            "evidence_kind": "continuous_clear",
+            "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。"
+          },
+          {
+            "evidence": [
+              "call:67",
+              "call:69",
+              "call:85",
+              "call:75",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:3",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4"
+            ],
+            "reason": "步骤 3 的可提交首次接触位移、步骤 4 的编辑回执及历史回读三者的 ΔZ 均为 −0.8999999761581421 m。由当前步骤 4 向上偏置同一行程再向下扫回，终点偏置恰为零，并再次得到相同的 99/18 面接触见证。因此被测端点就是提交端点。",
+            "requirement": "对照下降前快照、实际提交的下降量与最终快照，核验全段扫掠所用运动就是该次实际运动，且用于见证承托接触、无穿入的端点就是最终快照的位姿；不接受来自不同下降量的几何回执替代。",
+            "requirement_id": "R18",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "将精确实际运动的几何回执对应到最终快照。"
+          },
+          {
+            "evidence": [
+              "call:65",
+              "call:69",
+              "call:85"
+            ],
+            "reason": "报告区分了两段实际位移：先水平向 −X、−Y 移动 0.6756251123 m，再沿 −Z 下降 7549747/8388608 m。与两次平移提交一致，没有用合成直线距离替代实际路径。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+            "requirement": "核验报告给出最终实际移动的方向和距离，能辨明平台上方的水平移动和随后的法向下降，数值与实际提交运动相符。",
+            "requirement_id": "R19",
+            "status": "needs_revision",
+            "evidence_kind": "geometry",
+            "source": "最终移动方向和距离",
+            "model_reason": "报告区分了两段实际位移：先水平向 −X、−Y 移动 0.6756251123 m，再沿 −Z 下降 7549747/8388608 m。与两次平移提交一致，没有用合成直线距离替代实际路径。",
+            "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+          },
+          {
+            "evidence": [
+              "call:64",
+              "call:66"
+            ],
+            "reason": "执行回执的轴经过世界点 P=(9.9640178682, 2.2197578250, 1.22) m，指向 +Z，有符号转角为 +40.00000083196641°；从 +Z 朝平台看为逆时针。轴的位置和方向均可复现。",
+            "requirement": "核验报告给出实际使用的旋转轴和转角，结合所述参照可确定轴的位置、方向及旋转方向，并与工程位姿变化相符。",
+            "requirement_id": "R20",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "旋转轴和角度"
+          },
+          {
+            "evidence": [
+              "call:63",
+              "call:64",
+              "call:66",
+              "call:70",
+              "call:71"
+            ],
+            "reason": "采用以米计的 AnGrid 世界坐标，XY 平行于固定平台顶面，+Z 为其朝外法线。P 的 XY 取步骤 1 三脚截面形心的平均位置，旋转后再报告 P 的水平平移；接口位置统一在终态世界 Z=0.500 m 定位。",
+            "requirement": "核验报告说明用于表述移动、旋转及对接位置的参照位置，使水平、竖直、方向和距离均可与工程中的位置对应。",
+            "requirement_id": "R21",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "并说明参照位置。"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:70",
+              "call:72",
+              "call:73",
+              "call:89"
+            ],
+            "reason": "在终态 Z=0.500 m 截面，初始脚 0（终态脚 1）已入槽 2，中心 XY≈(9.753447, 1.935309) m；初始脚 1（终态脚 0）已入槽 1，中心≈(9.027750, 1.617403) m；初始脚 2（终态脚 2）已入槽 3，中心≈(9.209335, 2.404821) m。报告给出的初末编号可由独立的截面匹配结果交叉核对。",
+            "requirement": "核验报告逐组指明全部三组配合的插脚、对应凹槽及各组实际进入结果，并说明参照位置，使独立验收者能在最终快照中定位每组配合。",
+            "requirement_id": "R22",
+            "status": "passed",
+            "evidence_kind": "relation",
+            "source": "报告给出三组配合和参照位置"
+          },
+          {
+            "evidence": [
+              "call:67",
+              "call:70",
+              "call:71",
+              "call:74",
+              "call:75",
+              "call:85",
+              "call:90"
+            ],
+            "reason": "报告中的四个结论各有对应测量：三脚入槽由槽内截面确认；承托由终态正面积接触确认；终态无穿入和整段下降无穿插由绑定实际提交量的连续检查确认。工程笔记用于查找回执，不代替这些测量。",
+            "requirement": "核验报告如实给出接口配合与碰撞检查结果，区分终态承托接触、终态是否穿入、整个实际下降区间是否穿插，并使结论与对应的几何回执一致。",
+            "requirement_id": "R23",
+            "status": "passed",
+            "evidence_kind": "relation",
+            "source": "以及接口配合与碰撞检查结果"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4",
+              "call:77",
+              "call:75"
+            ],
+            "reason": "已收到 branch-1/4、世界版本 4 的联合 GLB 文件回读，大小 26968 字节，含 B001、B002 两个节点，共 1338 个三角面，无边界边、非流形边或退化面。回读世界包围盒（m，约值）：火箭 (8.279169, 0.838264, 0.320000) 至 (10.357081, 2.749650, 4.720000)；平台 (7.499999, 0.500000, 0.120000) 至 (11.099999, 3.500000, 0.720000)。文件来源、对象和索引曲面均对应已验收的终态快照。",
+            "requirement": "交付可由独立验收阶段打开并核验的最终工程，含修改后的对接模型，且交付的模型对应已核验运动的最终快照；仅有报告、历史快照说明或未成功的模型导出不算交付。",
+            "requirement_id": "R24",
+            "status": "passed",
+            "evidence_kind": "model_file",
+            "source": "请按原题返工这个原工程副本，并提交能独立核验的最终工程。"
+          }
+        ],
+        "feedback": "无需返工。[下载最终对接模型 Model_B_Docked_branch-1_step-4.glb](/api/documents/9cf5aa172d0a4bc3aa374d76c5de1731/verified-exports/48c598e1f9594f54ad7be06ab2c86363/Model_B_Docked_branch-1_step-4.glb)。文件 SHA-256：c1575e9c405e8f5cd14884602068c79f267d50fc3657e6a417b100305ad56b6d。复查运动时请使用 branch-1 的步骤 3→4，不要使用旧 main/4，也不要将下降量舍入为 0.9 m。 核验报告给出最终实际移动的方向和距离，能辨明平台上方的水平移动和随后的法向下降，数值与实际提交运动相符。：报告区分了两段实际位移：先水平向 −X、−Y 移动 0.6756251123 m，再沿 −Z 下降 7549747/8388608 m。与两次平移提交一致，没有用合成直线距离替代实际路径。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "artifacts": [],
+        "export_run_id": "48c598e1f9594f54ad7be06ab2c86363",
+        "attempt": 1,
+        "trace_id": "0d1edee1db8f46bba12938f5ed97b03a"
+      },
+      {
+        "status": "passed",
+        "summary": "验收通过，24 项均满足。验收对象是原模型 B 的整枚火箭与固定发射台；原题未指定数值容差，未将微小穿入视为合格。实际下降 7549747/8388608 m，与连续扫掠和最终快照严格对应：三脚均入槽，下降终点首次发生承托面接触，全程无实体穿入。最终双节点 GLB 已成功导出并回读。",
+        "checks": [
+          {
+            "evidence": [
+              "call:51",
+              "call:55",
+              "call:57",
+              "call:58",
+              "call:63",
+              "call:77"
+            ],
+            "reason": "原工程的 B001、B002 实例引用了含 18 个部件的同一资产。返工在同一文档中从同一源 GLB 分别取出完整的 B001 火箭（1278 面）和 B002 发射台（60 面）。最终分支恰有这两个实体。",
+            "requirement": "核验返工对象是指定的模型 B「火箭与发射台」的原工程副本，其中有待对接的火箭和发射台。",
+            "requirement_id": "R1",
+            "status": "passed",
+            "evidence_kind": "state",
+            "source": "使用模型 B · 火箭与发射台"
+          },
+          {
+            "evidence": [
+              "call:49",
+              "call:50",
+              "call:52",
+              "call:53",
+              "call:63",
+              "call:64",
+              "call:65",
+              "call:66",
+              "call:67",
+              "call:69"
+            ],
+            "reason": "旧步骤的转角和水平位移经独立截面匹配复核后保留。旧下降 0.9 m 有横穿见证；在旧实例上单改行程，实体内部判定仍未决。返工分离正确的源部件、恢复初始位置，并将下降改为新实例上有完整承托见证的 7549747/8388608 m，未沿用旧碰撞结论。",
+            "requirement": "核对原工程中已保存的部件和历史快照，确认返工复用了核查后仍有效的部件和步骤，并修复了确需变更的步骤；不将上一轮自报的匹配或运动结果直接视为证明。",
+            "requirement_id": "R2",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "请核查并复用已保存的部件和历史快照，修复确实需要的工程步骤"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:68",
+              "call:70"
+            ],
+            "reason": "初态用世界 Z=1.4 m 的插脚轮廓与 Z=0.5 m 的槽轮廓，按形心位置拟合共同位姿并检查轮廓间隙。6 种排列只有 1 种通过：初始脚 0→槽2、脚1→槽1、脚2→槽3；三脚截面积分别约 0.0560、0.0600、0.0408 m²，可据此跨姿态识别，而非假定轮廓号不变。",
+            "requirement": "在原模型上按实际形状和位置逐一核对三个插脚与三个凹槽，确定三组一一对应关系，而非只按部件编号推定。",
+            "requirement_id": "R3",
+            "status": "passed",
+            "evidence_kind": "relation",
+            "source": "根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:65",
+              "call:68",
+              "call:95"
+            ],
+            "reason": "以初始三脚截面形心的平均位置为旋转参照，匹配给出旋转后仍需的水平位移约为 (−0.633840432, −0.233913658) m，长度 0.6756251123 m，从 −X 朝 −Y 偏 20.256172°。提交后再匹配，剩余水平修正小于 10⁻¹⁵ m。",
+            "requirement": "核验由三组接口几何计算的火箭所需水平移动方向和距离。",
+            "requirement_id": "R4",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:64",
+              "call:68"
+            ],
+            "reason": "三组轮廓共同拟合得到绕 +Z 的有符号转角 +40.000000831966446°，形心拟合 RMS 约 2.13×10⁻⁸ m。实际提交 +40.00000083196641°，从 +Z 端看向平台为逆时针；上方调整完毕后剩余拟合转角接近零。",
+            "requirement": "核验由三组接口几何计算的火箭绕竖直轴所需转角，转向应能由角度及其参照判读。",
+            "requirement_id": "R5",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。"
+          },
+          {
+            "evidence": [
+              "call:57",
+              "call:63",
+              "call:64",
+              "call:65",
+              "call:69",
+              "call:77"
+            ],
+            "reason": "全部火箭几何属于同一闭合的 1278 面 B001。步骤 2、3、4 的实际命中对象均只有 ent_B001，分别施加实体级旋转、水平平移、竖直平移；不存在对某个脚或箭身子集的独立变换。",
+            "requirement": "核验转动、水平移动和下降均作用于火箭全部部件；各部件随同一整体运动，相互间的位姿不变。",
+            "requirement_id": "R6",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "将火箭所有部件作为一个整体移动和转动"
+          },
+          {
+            "evidence": [
+              "call:64",
+              "call:71",
+              "call:76",
+              "call:78",
+              "call:85"
+            ],
+            "reason": "平台顶面法线为 +Z。终态箭身在 Z=2.5、3.0 m 的水平截面中心均约为 (9.299999, 2.000000) m。全套运动只有绕 Z 旋转和平移，均保持轴向，故垂直关系不仅在终点成立。",
+            "requirement": "核验火箭在调整和下降时保持中轴线垂直于平台上表面。",
+            "requirement_id": "R7",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "保持火箭中轴线垂直于平台上表面。"
+          },
+          {
+            "evidence": [
+              "call:64",
+              "call:65",
+              "call:69",
+              "call:71",
+              "call:91",
+              "call:93",
+              "call:99"
+            ],
+            "reason": "提交顺序是步骤 2 绕 Z 旋转，步骤 3 水平定位，步骤 4 下降。上方两次调整不改变高度，火箭最低点约 Z=1.220000021 m，比台顶高 0.500 m；水平段的连续包围范围也与平台分离。",
+            "requirement": "核验先在平台上方完成绕竖直轴的朝向调整和水平位置调整，再开始下降；不限定两种上方调整彼此的先后。",
+            "requirement_id": "R8",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。"
+          },
+          {
+            "evidence": [
+              "call:68",
+              "call:69",
+              "call:71",
+              "call:93",
+              "call:94",
+              "call:85"
+            ],
+            "reason": "已对准的步骤 3 是步骤 4 的直接父步骤。台面向上法线为 +Z；步骤 3→4 的实测 X、Y 极值位置不变，最低 Z 从 1.220000021159649 m 降至 0.3200000450015068 m，与提交的纯 −Z 位移相符。",
+            "requirement": "核验实际下降从上方调整后的位姿开始，位移沿平台上表面法线向下。",
+            "requirement_id": "R9",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "再沿垂直于平台上表面的方向下降。"
+          },
+          {
+            "evidence": [
+              "call:57",
+              "call:58",
+              "call:63",
+              "call:85",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4",
+              "export:Model_B_Docked_branch-1_step-4.glb"
+            ],
+            "reason": "初、终态使用同一对局部几何资产，步骤 2–4 无缩放。火箭初始高度 4.399999976 m，回读高度仍约 4.399999976 m；平台初始和回读尺寸均约 3.6×3.0×0.6 m。绕 Z 转动后的火箭世界水平包围盒不用于判断缩放。",
+            "requirement": "对照初始和最终几何尺寸，核验未采用缩放实现对接。",
+            "requirement_id": "R10",
+            "status": "passed",
+            "evidence_kind": "unchanged_geometry",
+            "source": "不得缩放、修改接口或移动发射台。"
+          },
+          {
+            "evidence": [
+              "call:63",
+              "call:66",
+              "call:70",
+              "call:85",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4"
+            ],
+            "reason": "排除整箭位姿后，两实体的源几何引用均未改变，终态几何版本均为 0。按初始脚 0、1、2 排列，初终两次测得脚/槽截面积分别约 0.056000/0.059904、0.060000/0.064064、0.040800/0.044144 m²；三组均与未修改的源接口一致。",
+            "requirement": "排除整体位姿变化后，对照三个插脚和三个凹槽的初始与最终接口几何，核验接口未被修改。",
+            "requirement_id": "R11",
+            "status": "passed",
+            "evidence_kind": "unchanged_geometry",
+            "source": "不得缩放、修改接口或移动发射台。"
+          },
+          {
+            "evidence": [
+              "call:54",
+              "call:58",
+              "call:63",
+              "call:64",
+              "call:65",
+              "call:69",
+              "call:77",
+              "call:87"
+            ],
+            "reason": "分离 B002 后以原世界位置实例化，而非将平台移向火箭。步骤 1、下降前和终态的平台实例平移均为 (7.499999285, 0.5, 0.119999997) m，朝向为单位姿态；三个运动提交均未命中平台。",
+            "requirement": "以原工程中的发射台位姿为参照，核验操作中未移动发射台。",
+            "requirement_id": "R12",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "不得缩放、修改接口或移动发射台。"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "call:70",
+              "call:71",
+              "call:72",
+              "call:73",
+              "call:79",
+              "call:80",
+              "call:81",
+              "call:82",
+              "call:83",
+              "call:84"
+            ],
+            "reason": "回读 GLB 的 B001、B002 对应步骤 4 的两套索引源面。世界 Z=0.500 m 已在台面以下约 220 mm；该处终态脚轮廓 1、0、2 分别位于槽 2、1、3 内，截面最小侧隙分别约 3.999951、3.999980、3.999968 mm。三脚底均在 Z≈0.320 m，对应槽底均在 Z≈0.290 m，故各插入约 400 mm，均未触底。",
+            "requirement": "在最终交付模型中逐组核验：三个插脚各自实际进入其对应凹槽，而非仅在俯视方向对准；不要求插脚碰到槽底。",
+            "requirement_id": "R13",
+            "status": "passed",
+            "evidence_kind": "delivered_relation",
+            "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "call:71",
+              "call:74",
+              "call:97",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4"
+            ],
+            "reason": "文件回读的两个节点来自步骤 4 的索引面，平台最高 Z=0.7200000211596489 m。在该快照端点，B001 面 99 属于朝下的承托面，B002 面 18 属于朝上的台顶；两面在这一高度有四顶点接触多边形，见证面积约 0.00193039 m²，并非仅有高度接近或脚底接触。",
+            "requirement": "在最终交付模型的实际到位姿态，核验接触双方确为火箭底部承托面与平台上表面，且两面实际接触；其他位置的接触不能代替该承托接触。",
+            "requirement_id": "R14",
+            "status": "passed",
+            "evidence_kind": "delivered_face_contact",
+            "source": "火箭底部用于承托的表面与平台上表面接触"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "call:70",
+              "call:97",
+              "call:98"
+            ],
+            "reason": "回读成品 B001、B002 均为闭合、绕序一致的网格，面数与步骤 4 索引几何一致。对同一对部件的连续检查包含该终点，结果为 penetration=false、end_support_contact=true；三组脚在槽内，实体内部无重叠。结论依据源面，不依据含边界格的体素外壳。",
+            "requirement": "在最终交付模型中核验对接实体无相互穿入；将允许的终态承托面接触与实体内部重叠区分开。",
+            "requirement_id": "R15",
+            "status": "passed",
+            "evidence_kind": "delivered_no_overlap",
+            "source": "实体不得互相穿入"
+          },
+          {
+            "evidence": [
+              "call:69",
+              "call:93",
+              "call:94",
+              "call:98",
+              "call:97"
+            ],
+            "reason": "从步骤 3 对整枚 B001 相对固定 B002 按实际位移 (0,0,−7549747/8388608) m 做索引三角面连续平移检查，参数区间为闭区间 [0,1]。检查完成，测试 2185 对三角面，无未决区间；不是若干离散姿态的抽查。",
+            "requirement": "对实际下降起点到实际提交端点的完整运动区间检查并确定是否发生实体穿插，不能仅检查起点、终点或只报告未决；到位时的承托面接触不算穿插。",
+            "requirement_id": "R16",
+            "status": "passed",
+            "evidence_kind": "continuous_collision",
+            "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。"
+          },
+          {
+            "evidence": [
+              "call:67",
+              "call:97",
+              "call:98"
+            ],
+            "reason": "从步骤 3 正向检查和以步骤 4 为端点重放，均返回 complete=true、penetration=false，首次边界接触参数精确为 1。因此 [0,1) 内分离，t=1 仅见承托接触；最后一段未被截短，也未用容差豁免穿入。",
+            "requirement": "核验所提交对接运动在整个实际下降区间内无实体穿入，包括下降的最后一段；允许最终到位时承托面接触。",
+            "requirement_id": "R17",
+            "status": "passed",
+            "evidence_kind": "continuous_clear",
+            "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。"
+          },
+          {
+            "evidence": [
+              "call:67",
+              "call:69",
+              "call:85",
+              "call:93",
+              "call:94",
+              "call:97",
+              "call:98",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4"
+            ],
+            "reason": "步骤 3 求得的可提交首次接触行程为 7549747/8388608 m。提交回执、步骤 4 历史回读和步骤 3→4 的几何测量均为该行程。从最终快照上移同量再下降同量，重现了相同的面 99/18 接触多边形；见证端点就是当前步骤 4，不是旧 0.9 m 的端点。",
+            "requirement": "对照下降前快照、实际提交的下降量与最终快照，核验全段扫掠所用运动就是该次实际运动，且用于见证承托接触、无穿入的端点就是最终快照的位姿；不接受来自不同下降量的几何回执替代。",
+            "requirement_id": "R18",
+            "status": "passed",
+            "evidence_kind": "change",
+            "source": "将精确实际运动的几何回执对应到最终快照。"
+          },
+          {
+            "evidence": [
+              "call:91",
+              "call:93",
+              "call:94",
+              "call:95",
+              "call:96",
+              "call:65",
+              "call:69"
+            ],
+            "reason": "独立比较步骤 2、3、4 的索引表面最小 X、Y、Z 支撑平面交点。2→3 的坐标差约 (−0.6338404319, −0.2339136578, 0) m，距离 0.6756251123 m，从 −X 向 −Y 偏 20.256172°；3→4 的差为 (0,0,−0.8999999761581421) m。两段均与编辑记录及报告相符。95、96 是给定点的测距，判断不单靠这两条回执。",
+            "requirement": "核验报告给出最终实际移动的方向和距离，能辨明平台上方的水平移动和随后的法向下降，数值与实际提交运动相符。",
+            "requirement_id": "R19",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "最终移动方向和距离"
+          },
+          {
+            "evidence": [
+              "call:64",
+              "call:66",
+              "call:77"
+            ],
+            "reason": "实际旋转轴经过世界点 P=(9.964017868204378, 2.2197578250250425, 1.22) m，指向 +Z；按右手定则转 +40.00000083196641°。最终旋转矩阵保留 Z 方向，XY 块的正弦、余弦分别约 0.642787621、0.766044434，与提交转向和角度相符。",
+            "requirement": "核验报告给出实际使用的旋转轴和转角，结合所述参照可确定轴的位置、方向及旋转方向，并与工程位姿变化相符。",
+            "requirement_id": "R20",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "旋转轴和角度"
+          },
+          {
+            "evidence": [
+              "call:53",
+              "call:57",
+              "call:63",
+              "call:64",
+              "call:66",
+              "call:71"
+            ],
+            "reason": "采用 AnGrid 世界坐标，长度为米，台顶向上法线为 +Z，水平分量沿世界 X、Y 表述。P 的水平坐标取步骤 1 三脚截面形心的平均值；旋转轴不必假定为箭身中轴。台面世界 Z≈0.720000021 m，可据此定位下降端点和槽内截面。",
+            "requirement": "核验报告说明用于表述移动、旋转及对接位置的参照位置，使水平、竖直、方向和距离均可与工程中的位置对应。",
+            "requirement_id": "R21",
+            "status": "passed",
+            "evidence_kind": "geometry",
+            "source": "并说明参照位置。"
+          },
+          {
+            "evidence": [
+              "call:66",
+              "call:70",
+              "call:72",
+              "call:73"
+            ],
+            "reason": "在终态世界 Z=0.500 m 截面，初始脚0（终态轮廓1）进入槽2，中心 XY≈(9.753447,1.935309) m；初始脚1（终态轮廓0）进入槽1，中心≈(9.027750,1.617403) m；初始脚2（终态轮廓2）进入槽3，中心≈(9.209335,2.404821) m。每组均可用部件、轮廓、截面高度和水平位置定位。",
+            "requirement": "核验报告逐组指明全部三组配合的插脚、对应凹槽及各组实际进入结果，并说明参照位置，使独立验收者能在最终快照中定位每组配合。",
+            "requirement_id": "R22",
+            "status": "passed",
+            "evidence_kind": "relation",
+            "source": "报告给出三组配合和参照位置"
+          },
+          {
+            "evidence": [
+              "call:49",
+              "call:70",
+              "call:71",
+              "call:74",
+              "call:97",
+              "call:98"
+            ],
+            "reason": "报告区分了四个结果：三脚进入各自槽腔、指定面在终点接触、终态无内部重叠、实际下降全程无穿入。旧 0.9 m 扫掠确有横穿，而修正扫掠首次接触恰在终点；报告未把旧结果或截面侧隙当作新行程的碰撞证明。",
+            "requirement": "核验报告如实给出接口配合与碰撞检查结果，区分终态承托接触、终态是否穿入、整个实际下降区间是否穿插，并使结论与对应的几何回执一致。",
+            "requirement_id": "R23",
+            "status": "passed",
+            "evidence_kind": "relation",
+            "source": "以及接口配合与碰撞检查结果"
+          },
+          {
+            "evidence": [
+              "export:Model_B_Docked_branch-1_step-4.glb",
+              "snapshot:9cf5aa172d0a4bc3aa374d76c5de1731:branch-1:4",
+              "call:77",
+              "call:85",
+              "call:97"
+            ],
+            "reason": "已从工程 9cf5aa172d0a4bc3aa374d76c5de1731 的 branch-1/4、世界版本 4 合并导出并回读 GLB，26924 字节。B001 为 1278 面，世界包围盒约 (8.279169,0.838264,0.320000) 至 (10.357081,2.749650,4.720000) m；B002 为 60 面，约 (7.499999,0.500000,0.120000) 至 (11.099999,3.500000,0.720000) m。两个节点均为闭合索引网格，无边界边、非流形边、重复面或退化面；来源、对象及终态与已核验快照对应。",
+            "requirement": "交付可由独立验收阶段打开并核验的最终工程，含修改后的对接模型，且交付的模型对应已核验运动的最终快照；仅有报告、历史快照说明或未成功的模型导出不算交付。",
+            "requirement_id": "R24",
+            "status": "passed",
+            "evidence_kind": "model_file",
+            "source": "请按原题返工这个原工程副本，并提交能独立核验的最终工程。"
+          }
+        ],
+        "feedback": "无需返工。[下载本次独立验收回读的最终模型 GLB](/api/documents/9cf5aa172d0a4bc3aa374d76c5de1731/verified-exports/e910104751994841b26f74243f49b5c4/Model_B_Docked_branch-1_step-4.glb)。SHA-256：d903ab41544dc448a08a4250df12cc06cf515d7be33748b3488fc1ea1f3bab1c。复核运动历史时请选择 branch-1 的步骤 3→4，而非 main 的旧下降步骤。",
+        "artifacts": [
+          {
+            "filename": "Model_B_Docked_branch-1_step-4.glb",
+            "document_id": "9cf5aa172d0a4bc3aa374d76c5de1731",
+            "branch": "branch-1",
+            "step": 4,
+            "world_version": 4,
+            "entity_ids": [
+              "ent_B001",
+              "ent_B002"
+            ],
+            "part_ids": [],
+            "surface": "indexed",
+            "sources": [
+              {
+                "entity_id": "ent_B001",
+                "part_id": "B001",
+                "geometry_basis": "indexed_surface_triangles",
+                "asset_ref": "sha256:04e861285b615729a01043929e0f328f87eb614c2c766c3b51a85fe281822da5"
+              },
+              {
+                "entity_id": "ent_B002",
+                "part_id": "B002",
+                "geometry_basis": "indexed_surface_triangles",
+                "asset_ref": "sha256:214d2ba18bc869b239d2a9ec464fa1425865766047af5bdc66601282647b7213"
+              }
+            ],
+            "download_url": "/api/documents/9cf5aa172d0a4bc3aa374d76c5de1731/verified-exports/e910104751994841b26f74243f49b5c4/Model_B_Docked_branch-1_step-4.glb",
+            "sha256": "d903ab41544dc448a08a4250df12cc06cf515d7be33748b3488fc1ea1f3bab1c",
+            "byte_length": 26924,
+            "triangle_count": 1338,
+            "mesh_count": 2,
+            "meshes": [
+              {
+                "node": "B001",
+                "triangle_count": 1278,
+                "boundary_edge_count": 0,
+                "nonmanifold_edge_count": 0,
+                "duplicate_face_count": 0,
+                "degenerate_face_count": 0,
+                "watertight": true,
+                "winding_consistent": true,
+                "world_bounds_m": [
+                  [
+                    8.279169082641602,
+                    0.838263750076294,
+                    0.3200000450015068
+                  ],
+                  [
+                    10.357081413269043,
+                    2.749650239944458,
+                    4.720000021159649
+                  ]
+                ]
+              },
+              {
+                "node": "B002",
+                "triangle_count": 60,
+                "boundary_edge_count": 0,
+                "nonmanifold_edge_count": 0,
+                "duplicate_face_count": 0,
+                "degenerate_face_count": 0,
+                "watertight": true,
+                "winding_consistent": true,
+                "world_bounds_m": [
+                  [
+                    7.499999284744263,
+                    0.5,
+                    0.11999999731779099
+                  ],
+                  [
+                    11.099999189376831,
+                    3.5,
+                    0.7200000211596489
+                  ]
+                ]
+              }
+            ],
+            "unit": "m",
+            "world_up_axis": "Z",
+            "format": "glb"
+          }
+        ],
+        "export_run_id": "e910104751994841b26f74243f49b5c4",
+        "attempt": 2,
+        "trace_id": "c04106b6645e46418807e001a118d50d"
+      }
+    ],
+    "active_trace_id": "c04106b6645e46418807e001a118d50d",
+    "requirements": [
+      {
+        "evidence_kind": "state",
+        "requirement": "核验返工对象是指定的模型 B「火箭与发射台」的原工程副本，其中有待对接的火箭和发射台。",
+        "source": "使用模型 B · 火箭与发射台",
+        "requirement_id": "R1"
+      },
+      {
+        "evidence_kind": "change",
+        "requirement": "核对原工程中已保存的部件和历史快照，确认返工复用了核查后仍有效的部件和步骤，并修复了确需变更的步骤；不将上一轮自报的匹配或运动结果直接视为证明。",
+        "source": "请核查并复用已保存的部件和历史快照，修复确实需要的工程步骤",
+        "requirement_id": "R2"
+      },
+      {
+        "evidence_kind": "relation",
+        "requirement": "在原模型上按实际形状和位置逐一核对三个插脚与三个凹槽，确定三组一一对应关系，而非只按部件编号推定。",
+        "source": "根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系",
+        "requirement_id": "R3"
+      },
+      {
+        "evidence_kind": "geometry",
+        "requirement": "核验由三组接口几何计算的火箭所需水平移动方向和距离。",
+        "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。",
+        "requirement_id": "R4"
+      },
+      {
+        "evidence_kind": "geometry",
+        "requirement": "核验由三组接口几何计算的火箭绕竖直轴所需转角，转向应能由角度及其参照判读。",
+        "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。",
+        "requirement_id": "R5"
+      },
+      {
+        "evidence_kind": "change",
+        "requirement": "核验转动、水平移动和下降均作用于火箭全部部件；各部件随同一整体运动，相互间的位姿不变。",
+        "source": "将火箭所有部件作为一个整体移动和转动",
+        "requirement_id": "R6"
+      },
+      {
+        "evidence_kind": "geometry",
+        "requirement": "核验火箭在调整和下降时保持中轴线垂直于平台上表面。",
+        "source": "保持火箭中轴线垂直于平台上表面。",
+        "requirement_id": "R7"
+      },
+      {
+        "evidence_kind": "change",
+        "requirement": "核验先在平台上方完成绕竖直轴的朝向调整和水平位置调整，再开始下降；不限定两种上方调整彼此的先后。",
+        "source": "先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。",
+        "requirement_id": "R8"
+      },
+      {
+        "evidence_kind": "change",
+        "requirement": "核验实际下降从上方调整后的位姿开始，位移沿平台上表面法线向下。",
+        "source": "再沿垂直于平台上表面的方向下降。",
+        "requirement_id": "R9"
+      },
+      {
+        "evidence_kind": "unchanged_geometry",
+        "requirement": "对照初始和最终几何尺寸，核验未采用缩放实现对接。",
+        "source": "不得缩放、修改接口或移动发射台。",
+        "requirement_id": "R10"
+      },
+      {
+        "evidence_kind": "unchanged_geometry",
+        "requirement": "排除整体位姿变化后，对照三个插脚和三个凹槽的初始与最终接口几何，核验接口未被修改。",
+        "source": "不得缩放、修改接口或移动发射台。",
+        "requirement_id": "R11"
+      },
+      {
+        "evidence_kind": "change",
+        "requirement": "以原工程中的发射台位姿为参照，核验操作中未移动发射台。",
+        "source": "不得缩放、修改接口或移动发射台。",
+        "requirement_id": "R12"
+      },
+      {
+        "evidence_kind": "delivered_relation",
+        "requirement": "在最终交付模型中逐组核验：三个插脚各自实际进入其对应凹槽，而非仅在俯视方向对准；不要求插脚碰到槽底。",
+        "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。",
+        "requirement_id": "R13"
+      },
+      {
+        "evidence_kind": "delivered_face_contact",
+        "requirement": "在最终交付模型的实际到位姿态，核验接触双方确为火箭底部承托面与平台上表面，且两面实际接触；其他位置的接触不能代替该承托接触。",
+        "source": "火箭底部用于承托的表面与平台上表面接触",
+        "requirement_id": "R14"
+      },
+      {
+        "evidence_kind": "delivered_no_overlap",
+        "requirement": "在最终交付模型中核验对接实体无相互穿入；将允许的终态承托面接触与实体内部重叠区分开。",
+        "source": "实体不得互相穿入",
+        "requirement_id": "R15"
+      },
+      {
+        "evidence_kind": "continuous_collision",
+        "requirement": "对实际下降起点到实际提交端点的完整运动区间检查并确定是否发生实体穿插，不能仅检查起点、终点或只报告未决；到位时的承托面接触不算穿插。",
+        "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。",
+        "requirement_id": "R16"
+      },
+      {
+        "evidence_kind": "continuous_clear",
+        "requirement": "核验所提交对接运动在整个实际下降区间内无实体穿入，包括下降的最后一段；允许最终到位时承托面接触。",
+        "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。",
+        "requirement_id": "R17"
+      },
+      {
+        "evidence_kind": "change",
+        "requirement": "对照下降前快照、实际提交的下降量与最终快照，核验全段扫掠所用运动就是该次实际运动，且用于见证承托接触、无穿入的端点就是最终快照的位姿；不接受来自不同下降量的几何回执替代。",
+        "source": "将精确实际运动的几何回执对应到最终快照。",
+        "requirement_id": "R18"
+      },
+      {
+        "evidence_kind": "geometry",
+        "requirement": "核验报告给出最终实际移动的方向和距离，能辨明平台上方的水平移动和随后的法向下降，数值与实际提交运动相符。",
+        "source": "最终移动方向和距离",
+        "requirement_id": "R19"
+      },
+      {
+        "evidence_kind": "geometry",
+        "requirement": "核验报告给出实际使用的旋转轴和转角，结合所述参照可确定轴的位置、方向及旋转方向，并与工程位姿变化相符。",
+        "source": "旋转轴和角度",
+        "requirement_id": "R20"
+      },
+      {
+        "evidence_kind": "geometry",
+        "requirement": "核验报告说明用于表述移动、旋转及对接位置的参照位置，使水平、竖直、方向和距离均可与工程中的位置对应。",
+        "source": "并说明参照位置。",
+        "requirement_id": "R21"
+      },
+      {
+        "evidence_kind": "relation",
+        "requirement": "核验报告逐组指明全部三组配合的插脚、对应凹槽及各组实际进入结果，并说明参照位置，使独立验收者能在最终快照中定位每组配合。",
+        "source": "报告给出三组配合和参照位置",
+        "requirement_id": "R22"
+      },
+      {
+        "evidence_kind": "relation",
+        "requirement": "核验报告如实给出接口配合与碰撞检查结果，区分终态承托接触、终态是否穿入、整个实际下降区间是否穿插，并使结论与对应的几何回执一致。",
+        "source": "以及接口配合与碰撞检查结果",
+        "requirement_id": "R23"
+      },
+      {
+        "evidence_kind": "model_file",
+        "requirement": "交付可由独立验收阶段打开并核验的最终工程，含修改后的对接模型，且交付的模型对应已核验运动的最终快照；仅有报告、历史快照说明或未成功的模型导出不算交付。",
+        "source": "请按原题返工这个原工程副本，并提交能独立核验的最终工程。",
+        "requirement_id": "R24"
+      }
+    ],
+    "verification_recoveries": [
+      {
+        "attempt": 2,
+        "trace_id": "c04106b6645e46418807e001a118d50d",
+        "previous_error": "'list' object has no attribute 'get'",
+        "mode": "仅恢复第二轮独立验收，引用原始两轮答复和已有工具证据，沿用本次运行的24个验收项。"
+      },
+      {
+        "attempt": 2,
+        "trace_id": "c04106b6645e46418807e001a118d50d",
+        "previous_error": "模型请求超时",
+        "mode": "仅恢复第二轮独立验收，引用原始两轮答复和已有工具证据，沿用本次运行的24个验收项。"
+      }
+    ]
+  },
+  "task_outcome": {
+    "status": "passed",
+    "execution_status": "completed",
+    "verification_status": "passed"
+  },
+  "saved_project": {
+    "file": "docking-rework.angrid",
+    "sha256": "4c55ea5497e5e7722d1dd015a829397cd8ed39247a790b6eb9bb5c4a140104f0",
+    "bytes": 8118272
+  },
+  "downloaded_artifacts": [
+    {
+      "file": "Model_B_Docked_branch-1_step-4.glb",
+      "sha256": "d903ab41544dc448a08a4250df12cc06cf515d7be33748b3488fc1ea1f3bab1c",
+      "bytes": 26924,
+      "mesh_nodes": [
+        "B001",
+        "B002"
+      ],
+      "mesh_count": 2,
+      "triangle_count": 1338,
+      "branch": "branch-1",
+      "step": 4,
+      "download_url": "/api/documents/9cf5aa172d0a4bc3aa374d76c5de1731/verified-exports/e910104751994841b26f74243f49b5c4/Model_B_Docked_branch-1_step-4.glb"
+    }
+  ]
+}

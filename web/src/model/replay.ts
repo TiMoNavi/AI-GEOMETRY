@@ -23,6 +23,7 @@ export interface Cube {
   interior?: boolean;
   sourceReadable?: boolean;
   boundary?: boolean;
+  surfaceRefs?: number[];
   entityBounds?: { min: Vec3; max: Vec3 };
   entityLocalBounds?: { min: Vec3; max: Vec3 };
   size?: number;
@@ -292,7 +293,8 @@ function snapshot(entities: Map<string, Entity>, size: number, version: number, 
           partId, cellAddress: { depth, morton }, maxDepth, entityBounds: geometryBounds[entity.id],
           sourceReadable: typeof asset.source_blob_ref === "string" || (asset.source != null && object(asset.source).format === "angrid_native"),
           ...(completeBoundary && node.state === "solid" && { interior: true }),
-          ...(node.state === "boundary" && {boundary: true}),
+          ...(node.state === "boundary" && {boundary: true,
+            surfaceRefs: Array.isArray(node.surface_refs) ? node.surface_refs as number[] : undefined}),
           entityLocalBounds: entity.local_bounds_m,
           corner, localCorner, worldPose: pose, size: width,
           selected });

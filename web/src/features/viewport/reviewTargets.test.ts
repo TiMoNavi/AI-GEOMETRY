@@ -30,6 +30,10 @@ test("a requested child address remains visible when the stored octree stops at 
 
   assert.deepEqual(index.resolve({entityId: "assembly", partId: "part-a", depth: 3, morton: 5,
     role: "moving"}).matches, [ancestor]);
+  assert.deepEqual(index.resolve({entityId: "assembly", partId: "part-a", depth: 3, morton: 5}).bounds,
+    {min: [.125, 0, .125], max: [.25, .125, .25]});
+  assert.deepEqual(index.resolve({entityId: "assembly", partId: "part-a", depth: 1, morton: 7}).bounds,
+    {min: [.5, .5, .5], max: [1, 1, 1]});
 });
 
 test("review target assembly preserves both distance sides alongside recorded recursion cells", () => {

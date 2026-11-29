@@ -1,9 +1,55 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { HistoryRun } from "./HistoryPlayback";
+import type { RecordedCall } from "./RecentCallHistory";
+import { operationItem, updateRunTimeline } from "./runTimeline.ts";
 import { mergeReplayTimeline, operationEventVisualization, parseReplayOperation,
   type ReplayAgentEvent, type ReplayOperation } from "./replayTimeline.ts";
 
 const position = {branch: "main", step: 4};
+
+function journalCall(id: number, trace = "turn", branch = "main", step = 4): RecordedCall {
+  return {id, tool: "inspect", status: "ok", trace_id: trace, started_at: new Date(id * 1000).toISOString(),
+    args: {}, result: {}, error: null, source: "mcp", source_message: null,
+    visualization: {kind: "geometry_evidence", schema_version: 1, outcome: "completed",
+      targets: [], snapshot: {branch, step, world_version: 1}}};
+}
+
+function liveRun(call: RecordedCall): HistoryRun {
+  return {items: [operationItem(call, position)], index: 0, playing: true, finished: false, replay: 1,
+    followLive: true, liveAvailable: true, traceScope: "turn", scope: {...position, traceIds: ["turn"]}};
+}
+
+test("a live replay keeps the selected call across journal and commentary updates in either order", () => {
+  const initial = journalCall(2);
+  const run = liveRun({...initial, status: "running"});
+  const nextCall = journalCall(3);
+  const journal = [initial, nextCall, nextCall, journalCall(4, "another")];
+  const notes: ReplayAgentEvent[] = [{id: 7, role: "assistant", event_type: "progress", created_at: 1,
+    trace_id: "turn", content: "检查进度"}];
+  for (const updated of [updateRunTimeline(updateRunTimeline(run, journal), [], notes),
+    updateRunTimeline(updateRunTimeline(run, [], notes), journal)]) {
+    assert.deepEqual(updated.items.map(item => item.id), ["note-7", "call-2", "call-3"]);
+    assert.equal(updated.items[updated.index].call, initial);
+    assert.equal(updateRunTimeline(updated, journal), updated);
+  }
+});
+
+test("live branch playback respects the snapshot window and resumes only after the last played item", () => {
+  const run = {...liveRun(journalCall(2)), traceScope: undefined, playing: false, finished: true};
+  const earlier = updateRunTimeline(run, [journalCall(1), journalCall(3, "turn", "other"),
+    journalCall(4, "turn", "main", 3)]);
+  assert.deepEqual(earlier.items.map(item => item.id), ["call-1", "call-2"]);
+  assert.equal(earlier.index, 1);
+  assert.equal(earlier.finished, true);
+  const nextCall = journalCall(5);
+  const resumed = updateRunTimeline(earlier, [nextCall]);
+  assert.equal(resumed.items[resumed.index].call, nextCall);
+  assert.equal(resumed.playing, true);
+  const paused = updateRunTimeline({...earlier, followLive: false}, [nextCall]);
+  assert.equal(paused.items[paused.index].id, "call-2");
+  assert.equal(paused.playing, false);
+});
 
 test("merges AI messages and operation records by their recorded timestamps", () => {
   const operations: ReplayOperation<string>[] = [
@@ -70,12 +116,13 @@ test("renders only the current event evidence and clears targets for text-only e
     outcome: "completed" as const, targets: [], result_summary: "final answer",
     evidence_summary: "final witness", evidence: {points: [[9, 9, 9] as [number, number, number]]}};
   const frame = operationEventVisualization(receipt, 20, {action: "measure", distance_unit: "m",
-    lower_bound_m: 0.5, upper_witness_m: 1.25, evidence: {points: [[0, 0, 0], [1, 0, 0]],
+    lower_bound_m: 0.5, upper_witness_m: 1.25, pruned_pairs: 0, pending_pairs: 16, evidence: {points: [[0, 0, 0], [1, 0, 0]],
       segments: [[[0, 0, 0], [1, 0, 0]]]}}, 3);
 
   assert.deepEqual(frame.evidence?.points, [[0, 0, 0], [1, 0, 0]]);
   assert.deepEqual(frame.evidence?.segments, [[[0, 0, 0], [1, 0, 0]]]);
   assert.match(frame.result_summary ?? "", /0\.5 m/);
+  assert.match(frame.result_summary ?? "", /累计已剪枝 0 对.*待处理 16 对/);
   assert.doesNotMatch(frame.result_summary ?? "", /final answer/);
   assert.doesNotMatch(frame.evidence_summary ?? "", /final witness/);
 

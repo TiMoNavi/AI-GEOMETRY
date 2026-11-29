@@ -4,6 +4,8 @@ export interface VoxelPart {
   origin: [number, number, number];
   rootSize?: number;
   focusPoint?: [number, number, number];
+  indexedOrder?: boolean;
+  capFaces?: number[];
 }
 
 type Point = [number, number, number];
@@ -17,7 +19,7 @@ type Detail = { min: Point; max: Point; width: number; cellCount: number; firstB
 const workBudget = 3_000_000;
 const boxBudget = 160_000;
 
-function clip(poly: Point[], axis: number, plane: number, keepAbove: boolean): Point[] {
+export function clip(poly: Point[], axis: number, plane: number, keepAbove: boolean): Point[] {
   const out: Point[] = [];
   let previous = poly[poly.length - 1];
   for (const current of poly) {

@@ -1,0 +1,149 @@
+{
+  "kind": "Synthetic provider, real loopback HTTP/SSE, actual three-segment planner with disk checkpoints. Input task, constraints and attachment summary read from archived task 01. Measures timing and recovery only.",
+  "reference_project": "outputs/original-ten-20261129-1121/task01/project.angrid",
+  "reference_project_sha256": "1176b2c7b3d7e5909d9a1719a22ef2eb60ae5df676f15086156f99174af9d07a",
+  "initial_3s_calibration": [
+    {
+      "event": "timeout",
+      "elapsed_ms": 3000,
+      "body_sent_ms": 1578,
+      "headers_ms": 1578,
+      "first_event_ms": 1578,
+      "first_output_ms": 1578,
+      "last_output_ms": 2891,
+      "event_count": 15,
+      "http_status": 200,
+      "context": {
+        "stage": "planning",
+        "segment": "scope"
+      }
+    }
+  ],
+  "common_deadline_s": 5.0,
+  "scheduled_work_s": {
+    "single": 5.4,
+    "each_segment": 1.8
+  },
+  "delta_cadence_s": 0.1,
+  "request_diagnostics": [
+    {
+      "event": "timeout",
+      "elapsed_ms": 5000,
+      "first_event_ms": 1547,
+      "first_output_ms": 1547,
+      "last_output_ms": 4968,
+      "http_status": 200,
+      "event_count": 35,
+      "context": {
+        "stage": "planning",
+        "segment": "legacy_single"
+      },
+      "reason": "deadline"
+    },
+    {
+      "event": "completed",
+      "elapsed_ms": 2375,
+      "first_event_ms": 562,
+      "first_output_ms": 562,
+      "last_output_ms": 2281,
+      "http_status": 200,
+      "event_count": 19,
+      "context": {
+        "stage": "planning",
+        "segment": "scope"
+      }
+    },
+    {
+      "event": "completed",
+      "elapsed_ms": 2375,
+      "first_event_ms": 563,
+      "first_output_ms": 563,
+      "last_output_ms": 2282,
+      "http_status": 200,
+      "event_count": 19,
+      "context": {
+        "stage": "planning",
+        "segment": "materials"
+      }
+    },
+    {
+      "event": "completed",
+      "elapsed_ms": 2375,
+      "first_event_ms": 562,
+      "first_output_ms": 562,
+      "last_output_ms": 2266,
+      "http_status": 200,
+      "event_count": 19,
+      "context": {
+        "stage": "planning",
+        "segment": "steps"
+      }
+    }
+  ],
+  "checkpoints_verified_from_disk": [
+    [
+      "scope"
+    ],
+    [
+      "scope",
+      "materials"
+    ],
+    [
+      "scope",
+      "materials",
+      "steps"
+    ]
+  ],
+  "checkpoint": {
+    "version": 1,
+    "fingerprint": "afbbc6b5592debfd22bd087b043ea2998a25dfece95b8ef5e7a30fb494e16632",
+    "completed": {
+      "scope": {
+        "tasks": [
+          "synthetic tasks"
+        ],
+        "deliverables": [
+          "synthetic deliverables"
+        ]
+      },
+      "materials": {
+        "constraints": [
+          "synthetic constraints"
+        ],
+        "inputs": [
+          "synthetic inputs"
+        ],
+        "unknowns": [
+          "synthetic unknowns"
+        ]
+      },
+      "steps": {
+        "steps": [
+          "synthetic steps"
+        ]
+      }
+    }
+  },
+  "segmented_elapsed_ms": 7172,
+  "merged_brief": {
+    "tasks": [
+      "synthetic tasks"
+    ],
+    "constraints": [
+      "synthetic constraints"
+    ],
+    "inputs": [
+      "synthetic inputs"
+    ],
+    "unknowns": [
+      "synthetic unknowns"
+    ],
+    "deliverables": [
+      "synthetic deliverables"
+    ],
+    "steps": [
+      "synthetic steps"
+    ]
+  },
+  "disconnected_reload_returned_identical_six_fields": true
+}

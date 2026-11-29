@@ -1,0 +1,133 @@
+{
+  "task_statement": "将火箭与发射台对接\n\n使用模型 B · 火箭与发射台\n\n1. 根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系，计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。\n2. 将火箭所有部件作为一个整体移动和转动，保持火箭中轴线垂直于平台上表面。先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。不得缩放、修改接口或移动发射台。\n3. 对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。\n4. 检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。",
+  "user_request": "按原题验收该轮已有成果。",
+  "model": "gpt-6.2-astra",
+  "requirements": [
+    {
+      "evidence_kind": "state",
+      "requirement": "核验本轮使用的是模型 B「火箭与发射台」。",
+      "source": "使用模型 B · 火箭与发射台",
+      "requirement_id": "R1"
+    },
+    {
+      "evidence_kind": "relation",
+      "requirement": "核验是否依据初始模型中插脚和凹槽的实际形状、位置，正确指出三个插脚各自对应的凹槽。",
+      "source": "根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系",
+      "requirement_id": "R2"
+    },
+    {
+      "evidence_kind": "geometry",
+      "requirement": "核验是否根据三组接口的对应关系，正确计算使其对准所需的水平移动方向和距离。",
+      "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。",
+      "requirement_id": "R3"
+    },
+    {
+      "evidence_kind": "geometry",
+      "requirement": "核验是否根据三组接口的对应关系，正确计算使其对准所需的绕竖直轴转角。",
+      "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。",
+      "requirement_id": "R4"
+    },
+    {
+      "evidence_kind": "change",
+      "requirement": "核验移动和转动均作用于火箭的全部部件，部件间的相对位置和朝向保持不变。",
+      "source": "将火箭所有部件作为一个整体移动和转动",
+      "requirement_id": "R5"
+    },
+    {
+      "evidence_kind": "geometry",
+      "requirement": "核验调整和下降过程中，火箭中轴线始终垂直于平台上表面。",
+      "source": "保持火箭中轴线垂直于平台上表面",
+      "requirement_id": "R6"
+    },
+    {
+      "evidence_kind": "change",
+      "requirement": "核验朝向和水平位置均在平台上方调整到位，之后才开始下降；两项调整之间不限定先后。",
+      "source": "先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。",
+      "requirement_id": "R7"
+    },
+    {
+      "evidence_kind": "change",
+      "requirement": "核验下降段的实际移动方向为垂直于平台上表面的向下方向。",
+      "source": "再沿垂直于平台上表面的方向下降。",
+      "requirement_id": "R8"
+    },
+    {
+      "evidence_kind": "unchanged_geometry",
+      "requirement": "对照初始与最终模型的几何尺寸，核验未对模型进行缩放。",
+      "source": "不得缩放、修改接口或移动发射台。",
+      "requirement_id": "R9"
+    },
+    {
+      "evidence_kind": "unchanged_geometry",
+      "requirement": "对照初始与最终接口几何，核验三个插脚及其对应凹槽均未经修改。",
+      "source": "不得缩放、修改接口或移动发射台。",
+      "requirement_id": "R10"
+    },
+    {
+      "evidence_kind": "change",
+      "requirement": "在同一参照系下核对初始与最终模型，确认发射台的位置和朝向未变。",
+      "source": "不得缩放、修改接口或移动发射台。",
+      "requirement_id": "R11"
+    },
+    {
+      "evidence_kind": "delivered_relation",
+      "requirement": "在交付模型中逐一核验三个插脚都已进入各自对应的凹槽，而非仅与槽口对准；不要求插脚接触槽底。",
+      "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。",
+      "requirement_id": "R12"
+    },
+    {
+      "evidence_kind": "delivered_face_contact",
+      "requirement": "核验交付模型中火箭底部用于承托的表面与平台上表面实际形成面接触。",
+      "source": "火箭底部用于承托的表面与平台上表面接触",
+      "requirement_id": "R13"
+    },
+    {
+      "evidence_kind": "delivered_no_overlap",
+      "requirement": "核验交付模型的对接终态无实体互相穿入；承托面接触不算穿入。",
+      "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入",
+      "requirement_id": "R14"
+    },
+    {
+      "evidence_kind": "continuous_collision",
+      "requirement": "核验是否检查了从开始下降到最终到位的整个运动区间，并对期间是否发生实体穿插作出确定判定，而非仅检查终态；最后到位时的承托面接触不计为穿插。",
+      "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。",
+      "requirement_id": "R15"
+    },
+    {
+      "evidence_kind": "model_file",
+      "requirement": "核验是否提交了修改后的模型 B，且模型保存的是火箭与发射台对接后的状态。",
+      "source": "提交修改后的模型",
+      "requirement_id": "R16"
+    },
+    {
+      "evidence_kind": "change",
+      "requirement": "核验提交结果是否明确给出最终采用的水平移动方向及距离，且二者与所说明参照位置下的实际水平变换一致。",
+      "source": "提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。",
+      "requirement_id": "R17"
+    },
+    {
+      "evidence_kind": "change",
+      "requirement": "核验提交结果是否明确给出实际使用的竖直旋转轴及转角，并与火箭的实际转动一致。",
+      "source": "旋转轴和角度",
+      "requirement_id": "R18"
+    },
+    {
+      "evidence_kind": "state",
+      "requirement": "核验提交结果是否说明参照位置，使所报移动方向、距离、旋转轴及角度可对照模型解释。",
+      "source": "并说明参照位置。",
+      "requirement_id": "R19"
+    },
+    {
+      "evidence_kind": "relation",
+      "requirement": "核验是否提交接口配合结果，并如实反映三个插脚与各自凹槽的配合情况及承托面接触情况。",
+      "source": "提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。",
+      "requirement_id": "R20"
+    },
+    {
+      "evidence_kind": "continuous_collision",
+      "requirement": "核验是否提交碰撞检查结果，明确报告整个下降过程中有无实体穿插，且报告与实际检查判定一致。",
+      "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。",
+      "requirement_id": "R21"
+    }
+  ]
+}

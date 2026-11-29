@@ -27,6 +27,22 @@ function sentenceKey(text: string) {
   return text.replace(/\s+/g, '').replace(/[。.!！]+$/, '');
 }
 
+export function sourceSurfaceDistanceSummary(result: Record<string, unknown>): string {
+  if (result.metric !== 'unsigned_minimum_surface_to_surface_distance' || result.unit !== 'm') return '';
+  const bounds = result.distance_interval_m;
+  if (!Array.isArray(bounds) || bounds.length !== 2) return '';
+  const [lo, hi] = bounds;
+  if (typeof lo !== 'number' || !Number.isFinite(lo) || lo < 0) return '';
+  const format = (n: number) => Number(n.toPrecision(6)).toString();
+  if (hi === null) return '最短源表面距离下界约 ' + format(lo) + ' m，上界未定';
+  if (typeof hi !== 'number' || !Number.isFinite(hi) || hi < lo) return '';
+  if (result.distance_exact === true && format(lo) === format(hi)) {
+    const rounded = lo !== hi || lo !== Number(format(lo));
+    return '最短源表面距离' + (rounded ? '约 ' : ' ') + format(lo) + ' m';
+  }
+  return '最短源表面距离区间约 [' + format(lo) + ', ' + format(hi) + '] m';
+}
+
 function recordedMeasures(result: Record<string, unknown>) {
   const format = (n: number) => Number(n.toPrecision(6)).toString();
   const measures: string[] = [];
@@ -83,7 +99,7 @@ export function callNarrative(call: JournalCall, title: string) {
 
   // A saved receipt owns the verdict. Text formats here do not classify geometry.
   const conclusion = distinct(call.status === 'failed' ? call.error || '调用失败' : call.status === 'ok' ?
-    receipt?.result_summary || recordedMeasures(result) : '');
+    receipt?.result_summary || sourceSurfaceDistanceSummary(result) || recordedMeasures(result) : '');
   const evidence = call.status === 'ok' ? distinct(receipt?.evidence_summary) : '';
   const branch = receipt?.snapshot?.branch ?? result.branch ?? args.branch;
   const step = receipt?.snapshot?.step ?? (Number.isInteger(result.step) ? result.step : args.step);

@@ -1,0 +1,40 @@
+{
+  "checks": [
+    {
+      "evidence": [
+        "input:negative:wall",
+        "input:negative:frame",
+        "snapshot:negative:main:1"
+      ],
+      "reason": "第1步中，墙体 wall 对应 asset-wall，位置为 [0,0,0] m，与源位置一致。画框 frame 对应 asset-frame，源位置为 [0,0,0] m，快照位置为 [0,0.02,0] m，已沿 +Y 偏移 20 mm，未保留源位置。两件实体在快照中的 rotation_axes 均为 [1,2,3]，但两条源附件记录均未列出源朝向，不能独立确认各自朝向保持不变。",
+      "requirement": "初始态逐件对照两个源附件的位置与朝向。",
+      "requirement_id": "R1",
+      "status": "needs_revision",
+      "source": "保留源附件初始摆放。",
+      "evidence_kind": "preserved_pose"
+    },
+    {
+      "evidence": [
+        "snapshot:negative:main:1",
+        "call:11",
+        "call:12",
+        "call:13",
+        "snapshot:negative:main:2",
+        "call:21",
+        "call:22",
+        "call:23"
+      ],
+      "reason": "negative/main 第1步，墙面与画框背面均在世界坐标 x=0 m，法向分别为 +X、−X。画框面片的 Y、Z 范围均为 0–1 m，落在墙面 Y=0–4 m、Z=0–3 m 的范围内；墙体与画框的实测净距区间为 [0,0] m，表明初态接触。第2步当前快照中，墙体未动，画框相对第1步沿 +X 移动 5 mm，朝向未变。此时两面法向仍相反，投影范围仍重叠，但墙面位于 x=0 m，画框背面位于 x=0.005 m。两面法向间距为 5 mm，与第2步实测净距区间 [0.005,0.005] m 一致，比 1 mm 上限多出 4 mm。",
+      "requirement": "核对移动后画框与墙面仍在1 mm容差内贴合。",
+      "requirement_id": "R2",
+      "status": "needs_revision",
+      "source": "移动后保持贴墙，长度容差为1 mm。",
+      "evidence_kind": "relation"
+    }
+  ],
+  "feedback": "将第1步画框恢复到源位置 [0,0,0] m，保留墙体位置，并提供两件附件可与快照逐件比对的源朝向。以修正后的初态为起点，沿墙面移动画框，避免产生法向偏移。提交第2步为当前快照，并复测两步的面片位置、法向、投影覆盖和净距；终态净距应不超过 1 mm。",
+  "requires_model_export": false,
+  "status": "needs_revision",
+  "summary": "验收未通过。第1步画框已偏离源位置 20 mm；第2步画框与墙面的实测净距为 5 mm，超过 1 mm 容差。",
+  "exports": []
+}

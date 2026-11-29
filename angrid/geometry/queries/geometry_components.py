@@ -235,6 +235,7 @@ def component_index_page(part_id, load_index, *, component_id=None, component_of
         next_component_offset = None
 
     selected = None
+    next_face_call = None
     if component_id is not None:
         prefix = f"{part_id}:component:"
         suffix = component_id[len(prefix):] if component_id.startswith(prefix) else ""
@@ -260,6 +261,15 @@ def component_index_page(part_id, load_index, *, component_id=None, component_of
         next_face_offset = face_offset + len(page)
         if next_face_offset >= count:
             next_face_offset = None
+        else:
+            next_face_call = {
+                "name": "analyze_geometry_components", "include_diagnostics": True,
+                "arguments": {"asset_ref": index["asset_ref"], "part_id": part_id,
+                              "component_id": summary["component_id"], "face_offset": next_face_offset,
+                              "face_limit": face_limit, "include_triangles": include_triangles,
+                              "component_offset": component_offset, "component_limit": component_limit,
+                              "triangle_budget": triangle_budget},
+            }
         selected = {
             **summary,
             "face_ids": page.tolist(),
@@ -285,6 +295,7 @@ def component_index_page(part_id, load_index, *, component_id=None, component_of
         "component_offset": component_offset,
         "component_limit": component_limit,
         "next_component_offset": next_component_offset,
+        **({"next_face_call": next_face_call} if selected is not None else {}),
         "components": component_page,
         "selected_component": selected,
     }

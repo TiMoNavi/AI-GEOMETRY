@@ -3,7 +3,6 @@
 from functools import lru_cache
 
 from ..spatial.primitives import _along, _box_extent, _dot, _subtract
-from .geometry_relations import _entity
 from .queries import DEFAULT_MAX_CELLS, MAX_CELLS
 from ..spatial.oriented_box import BoxFrame
 from ..assets.source_mesh import load_source_part_mesh
@@ -11,7 +10,7 @@ from ..assets.source_surfaces import source_surface
 from ..spatial.triangle_contact import face_sides, normal, triangle_contact
 from ..assets.volume import part_volume_status
 from ...core.errors import WorldError
-from ...core.world import geometry_world
+from ...core.world import geometry_world, require_entity
 
 
 def _overlap_bounds(a, b):
@@ -327,7 +326,7 @@ def query_surface_topology(world, entity_a_id, entity_b_id, *, part_a_id=None, p
 
     roots, solids = [], []
     for entity_id, part_id in ((entity_a_id, part_a_id), (entity_b_id, part_b_id)):
-        entity = _entity(world, entity_id)
+        entity = require_entity(world, entity_id)
         root, _ = source_surface(world, entity, part_id, assets, load_mesh)
         roots.append(root)
         parts = [None]

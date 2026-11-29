@@ -70,6 +70,19 @@ class VoxelEvidenceTests(unittest.TestCase):
             self.assertEqual(full_manifest["parts"][0]["bounds_m"], raw["source_geometry_bounds_m"])
 
             address = {"entity_id": "probe", "part_id": "A002"}
+            location = (await invoke(voxel, "geometry-locate-bounds", address))["result"]
+            followup = location["placement_measurement"]
+            self.assertEqual(followup["selection"], location["selection"])
+            self.assertEqual(followup["basis"], "indexed_surface")
+            anchor = (await invoke(voxel, followup["tool"], {
+                "axes": {axis: {"selection": followup["selection"], "basis": followup["basis"],
+                                "side": "center"} for axis in "xyz"},
+                "tolerance_m": .001,
+            }))["result"]
+            self.assertEqual(anchor["status"], "within_tolerance")
+            lo, hi = raw["source_geometry_bounds_m"]["min"], raw["source_geometry_bounds_m"]["max"]
+            for observed, a, b, shift in zip(anchor["point_world_m"], lo, hi, [1, 2, 3]):
+                self.assertAlmostEqual(observed, (a + b) / 2 + shift)
             for operation in INDEXED_SURFACE_TOOLS:
                 definition = await describe_operation(voxel, operation, include_diagnostics=operation in AGENT_DIAGNOSTIC_TOOLS)
                 self.assertEqual(definition.inputSchema["properties"]["surface_policy"]["enum"], ["indexed_only"])

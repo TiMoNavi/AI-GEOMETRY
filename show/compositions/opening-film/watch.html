@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>从一颗方块读懂空间 · 网页预览</title><style>
+*{box-sizing:border-box}body{margin:0;min-height:100dvh;background:#080c10;color:#dfe9e7;font:15px "Microsoft YaHei",sans-serif;display:grid;align-content:center;justify-items:center}.player{width:min(100%,calc((100dvh - 72px)*16/9));max-width:1920px}.screen{position:relative;aspect-ratio:16/9;overflow:hidden;background:#0a1016}iframe{position:absolute;inset:0;border:0;width:1920px;height:1080px;transform-origin:top left}.bar{display:flex;align-items:center;gap:15px;padding:14px 8px}button{background:#152028;color:#ebf1ed;border:1px solid #526265;padding:6px 16px;font:inherit;cursor:pointer}button:focus-visible,input:focus-visible{outline:2px solid #e6bc92}input{flex:1;accent-color:#dbb58e}output{min-width:92px;font-variant-numeric:tabular-nums}button:disabled{opacity:.55}
+</style></head><body><main class="player"><div class="screen"><iframe title="从一颗方块读懂空间" src="index.html"></iframe></div><div class="bar"><button id="play" disabled>载入中</button><input id="seek" type="range" min="0" max="37" step=".01" value="0" aria-label="播放时间"><output>0:00 / 0:37</output><button id="full">全屏</button></div></main><script>
+const frame=document.querySelector('iframe'),screenBox=document.querySelector('.screen'),play=document.querySelector('#play'),seek=document.querySelector('#seek'),out=document.querySelector('output');
+let voice,scene,raf=0;
+new ResizeObserver(()=>{frame.style.transform='scale('+screenBox.clientWidth/1920+')'}).observe(screenBox);
+function clock(t){return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')}
+function paint(){const t=Math.min(voice.currentTime,voice.duration);scene.drawFrame(t);seek.value=t;out.value=clock(t)+' / '+clock(voice.duration)}
+function tick(){paint();if(!voice.paused)raf=requestAnimationFrame(tick)}
+frame.addEventListener('load',async()=>{scene=frame.contentWindow;voice=frame.contentDocument.getElementById('narration');try{
+  const original=voice.currentSrc||voice.src;
+  const response=await fetch(original,{cache:'no-cache'});
+  if(!response.ok)throw Error('旁白载入失败');
+  const objectURL=URL.createObjectURL(await response.blob());
+  const ready=new Promise((resolve,reject)=>{voice.addEventListener('loadedmetadata',resolve,{once:true});voice.addEventListener('error',reject,{once:true});});
+  voice.src=objectURL;voice.load();
+  await Promise.all([scene.filmReady,ready]);
+  seek.max=String(voice.duration);play.disabled=false;play.textContent='播放';paint();
+  window.addEventListener('pagehide',()=>URL.revokeObjectURL(objectURL),{once:true});
+}catch(error){play.textContent='载入失败';console.error(error)}});
+play.onclick=async()=>{if(voice.paused){if(voice.ended)voice.currentTime=0;await voice.play();play.textContent='暂停';cancelAnimationFrame(raf);tick()}else{voice.pause();play.textContent='播放';cancelAnimationFrame(raf);paint()}};
+seek.oninput=()=>{if(voice){voice.currentTime=Number(seek.value);paint()}};
+document.querySelector('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.querySelector('.player').requestFullscreen();
+frame.addEventListener('load',()=>{frame.contentDocument.querySelector('audio').addEventListener('ended',()=>{play.textContent='重播';paint()})});
+</script></body></html>

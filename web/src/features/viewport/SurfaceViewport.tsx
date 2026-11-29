@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { Scan, X } from "lucide-react";
@@ -9,7 +9,9 @@ import type { Cube, Vec3 } from "../../model/replay";
 import { matrix, type Pose } from "../../geometry/pose";
 import { callTool, type SharedRegion } from "../../api/session";
 import type { SurfaceRegion } from "../history/ProjectFindings";
-import type { VisualizationReceipt, VisualizationInterval } from "../../model/visualization";
+import type { TranslationPath, VisualizationReceipt, VisualizationInterval, VisualizationTarget } from "../../model/visualization";
+import { pathEvidence, pathOffset } from "../history/translationReview";
+import { useTranslationPlayback } from "./translationPlayback";
 
 type Member = { entity_id: string; part_id: string };
 type Interval = VisualizationInterval;
@@ -120,8 +122,7 @@ function trimParsedScenes() {
   }
 }
 
-async function fetchGeometryBuffer(key: string, args: Record<string, unknown>, sessionId: string,
-  backgroundSync = false): Promise<ArrayBuffer> {
+async function fetchGeometryBuffer(key: string, args: Record<string, unknown>, sessionId: string): Promise<ArrayBuffer> {
   const cached = geometryBuffers.get(key);
   if (cached) {
     cached.used = ++cacheClock;
@@ -132,7 +133,7 @@ async function fetchGeometryBuffer(key: string, args: Record<string, unknown>, s
   const request = callTool<{content_base64: string}>("model-export-geometry", args, {
     session_id: sessionId,
     source_message: "预加载历史回放几何",
-    activityKind: "visualization", activityGroupId: crypto.randomUUID(), ...(backgroundSync && {backgroundSync: true}),
+    backgroundSync: true,
   }, 120000).then(output => {
     const encoded = output.result.content_base64;
     if (typeof encoded !== "string" || !encoded) throw new Error("几何导出没有返回 GLB");
@@ -146,13 +147,12 @@ async function fetchGeometryBuffer(key: string, args: Record<string, unknown>, s
   return (await request).slice(0);
 }
 
-async function acquireParsedScene(key: string, args: Record<string, unknown>, sessionId: string,
-  backgroundSync = false) {
+async function acquireParsedScene(key: string, args: Record<string, unknown>, sessionId: string) {
   let entry = parsedScenes.get(key);
   if (!entry) {
     let pending = pendingScenes.get(key);
     if (!pending) {
-      pending = fetchGeometryBuffer(key, args, sessionId, backgroundSync).then(buffer => new GLTFLoader().parseAsync(buffer, ""))
+      pending = fetchGeometryBuffer(key, args, sessionId).then(buffer => new GLTFLoader().parseAsync(buffer, ""))
         .then(glb => {
           const scene = glb.scene as THREE.Group;
           scene.updateMatrixWorld(true);
@@ -196,7 +196,7 @@ async function preloadSurfaceGeometry(sessionId: string, branch: string, step: n
       part_ids: members.filter(member => member.entity_id === entityId).map(member => member.part_id)})) : [{}];
   await Promise.all(selections.map(selected => {
     const key = geometryKey(sessionId, branch, step, selected);
-    return acquireParsedScene(key, { ...selected, branch, step, surface: "source", mode: "parts" }, sessionId, true)
+    return acquireParsedScene(key, { ...selected, branch, step, surface: "source", mode: "parts" }, sessionId)
       .then(asset => { disposeSceneInstance(asset.scene); asset.release(); });
   }));
 }
@@ -342,8 +342,8 @@ interface Surface {
   parts: Map<string, Set<string>>;
   setTranslucent: (entity: string | null, part: string | null) => void;
   selectRegion: (id: string) => void;
-  setSelection: (ids: Set<string>) => void;
-  setPreview: (poses: Map<string, THREE.Matrix4>) => void;
+  setSelection: (ids: Set<string>, path?: TranslationPath) => void;
+  setPreview: (poses: Map<string, THREE.Matrix4>, path?: TranslationPath, t?: number) => void;
   setAngle: (angle: number, relations: Map<string, Relation>) => void;
 }
 
@@ -442,6 +442,7 @@ async function loadSurface(sessionId: string, branch: string, step: number, moti
     mesh.add(outline);
     if (typeof span?.entity_id === "string") {
       mesh.userData.entityId = span.entity_id;
+      mesh.userData.partId = span.part_id;
       originals.set(mesh, mesh.matrix.clone());
       if (!parts.has(span.entity_id)) parts.set(span.entity_id, new Set());
       if (typeof span.part_id === "string") parts.get(span.entity_id)!.add(span.part_id);
@@ -526,15 +527,26 @@ async function loadSurface(sessionId: string, branch: string, step: number, moti
     for (const mesh of baseMeshes) mesh.visible = !id;
     for (const overlay of overlays) overlay.mesh.visible = !id || overlay.id === id;
   }
-  function setSelection(ids: Set<string>) {
+  function matches(target: VisualizationTarget, entity: string, part?: string | null) {
+    return target.entity_id === entity && (target.part_id == null || target.part_id === part);
+  }
+  function setSelection(ids: Set<string>, path?: TranslationPath) {
     if (!sweep) for (const item of materials) {
-      item.paint.color.setHex(ids.has(item.entity) ? 0x23957b : 0x96a5a3);
+      let color = ids.has(item.entity) ? 0x23957b : 0x96a5a3;
+      if (path) {
+        color = 0xc3c9cb;
+        if (matches(path.moving, item.entity, item.part)) color = 0x208977;
+        else if (matches(path.fixed, item.entity, item.part)) color = 0x84929e;
+      }
+      item.paint.color.setHex(color);
     }
   }
-  function setPreview(poses: Map<string, THREE.Matrix4>) {
+  function setPreview(poses: Map<string, THREE.Matrix4>, path?: TranslationPath, t = 0) {
+    const offset = path && new THREE.Matrix4().makeTranslation(...pathOffset(path, t));
     for (const [mesh, original] of originals) {
       mesh.matrix.copy(original);
-      const delta = poses.get(mesh.userData.entityId);
+      const delta = path ? (matches(path.moving, mesh.userData.entityId, mesh.userData.partId) ? offset : undefined) :
+        poses.get(mesh.userData.entityId);
       if (delta) mesh.matrix.premultiply(delta);
       mesh.matrix.decompose(mesh.position, mesh.quaternion, mesh.scale);
     }
@@ -581,7 +593,8 @@ function poseMatrix(pose: Pose) {
 }
 
 export default function SurfaceViewport({ sessionId, branch, step, cellSize, motion, empty, regions = noRegions,
-  cubes, preview, focus, onPick, onSelect, visualization, onReviewReady, prefetchStep }: {
+  cubes, preview, focus, onPick, onSelect, visualization, onReviewReady, prefetchStep,
+  sequencePlaying, flash = false, onSequencePlaying, onPathEndDrawn, videoSweep, onVideoSweepEnd }: {
   sessionId: string; branch: string; step: number; cellSize: number; motion?: RotationCall; empty: boolean;
   regions?: SurfaceRegion[];
   cubes: Cube[]; preview?: Cube[]; focus?: SharedRegion | null;
@@ -589,9 +602,18 @@ export default function SurfaceViewport({ sessionId, branch, step, cellSize, mot
   visualization?: VisualizationReceipt | null;
   onReviewReady?: (receipt: VisualizationReceipt, issue?: string) => void;
   prefetchStep?: number;
+  sequencePlaying?: boolean;
+  flash?: boolean;
+  onSequencePlaying?: (play: boolean) => void;
+  onPathEndDrawn?: (receipt: VisualizationReceipt | null) => void;
+  videoSweep?: {callId: number; token: number};
+  onVideoSweepEnd?: (token: number, issue?: string) => void;
 }) {
   const [model, setModel] = useState<Surface | null>(null);
   const [angle, setAngle] = useState(0);
+  const [manualSweep, setManualSweep] = useState<number | null>(null);
+  const [replaySweep, setReplaySweep] = useState(0);
+  const [rotating, setRotating] = useState(false);
   const [regionId, setRegionId] = useState("");
   const [failure, setFailure] = useState<{motion?: RotationCall; branch: string; step: number; message: string} | null>(null);
   const [loading, setLoading] = useState(false);
@@ -663,9 +685,99 @@ export default function SurfaceViewport({ sessionId, branch, step, cellSize, mot
 
   const currentModel = model?.branch === branch && model.step === step && model.motionId === motion?.id ? model : null;
   const sweep = currentModel?.sweep;
-  const review = visualization?.motion && visualization.motion.call_id === motion?.id &&
-    visualization.snapshot?.branch === branch && visualization.snapshot.step === step ? visualization : null;
-  const error = failure?.branch === branch && failure.step === step && failure.motion === motion ? failure.message : "";
+  const atSnapshot = visualization?.snapshot?.branch === branch && visualization.snapshot.step === step;
+  const review = atSnapshot && (visualization?.translation_path || (visualization?.motion && visualization.motion.call_id === motion?.id))
+    ? visualization : null;
+  const path = review?.translation_path;
+  const missingTarget = path && currentModel && [path.moving, path.fixed].find(target =>
+    !currentModel.parts.has(target.entity_id) || (target.part_id && !currentModel.parts.get(target.entity_id)?.has(target.part_id)));
+  const error = failure?.branch === branch && failure.step === step && failure.motion === motion ? failure.message :
+    missingTarget ? "历史曲面缺少路径目标 " + (missingTarget.part_id ?? missingTarget.entity_id) : "";
+  const recordToken = videoSweep?.token, recordCall = videoSweep?.callId;
+  const videoEnd = useRef(onVideoSweepEnd);
+  videoEnd.current = onVideoSweepEnd;
+  const finishedToken = useRef<number | undefined>(undefined);
+  const activeRotation = useRef<{sweep: MotionResult; token: number | undefined; angle: number} | null>(null);
+  const historyRotation = !!review?.motion && sequencePlaying === true;
+  const runRotation = recordToken !== undefined ? recordCall === motion?.id :
+    historyRotation || (manualSweep !== null && manualSweep === motion?.id);
+  useEffect(() => {
+    if (recordToken === undefined || finishedToken.current === recordToken) return;
+    function fail(message: string) {
+      if (recordToken !== undefined && finishedToken.current !== recordToken) {
+        finishedToken.current = recordToken;
+        videoEnd.current?.(recordToken, message);
+      }
+    }
+    if (recordCall === motion?.id && (error || !motion?.result)) {
+      fail(error || "回执未保存转动查询结果");
+      return;
+    }
+    if (!sweep || recordCall !== motion?.id) {
+      const timeout = window.setTimeout(() => fail("未能加载该次转动检查的曲面与角度回执"), 30000);
+      return () => window.clearTimeout(timeout);
+    }
+  }, [recordToken, recordCall, motion, sweep, error]);
+  useEffect(() => {
+    if (!sweep || !runRotation || error || (recordToken !== undefined && finishedToken.current === recordToken)) {
+      setRotating(false);
+      return;
+    }
+    const [start, end] = sweep.angle_range_deg;
+    const first = sweep.first_contact_deg;
+    const stop = first !== null && first >= start && first <= end ? first : end;
+    const previous = activeRotation.current;
+    const from = previous?.sweep === sweep && previous.token === recordToken ? previous.angle : start;
+    activeRotation.current = {sweep, token: recordToken, angle: from};
+    setAngle(from);
+    setRotating(true);
+    const filming = recordToken !== undefined;
+    const duration = filming ? 3200 : flash ? 170 : 1900;
+    const startTime = performance.now() + (filming && from === start ? 400 : 0);
+    const remaining = stop === start ? 0 : duration * Math.abs((stop - from) / (stop - start));
+    let frame = 0, hold = 0;
+    function tick(now: number) {
+      const fraction = remaining ? Math.max(0, Math.min(1, (now - startTime) / remaining)) : 1;
+      const next = fraction === 1 ? stop : from + (stop - from) * fraction;
+      if (activeRotation.current) activeRotation.current.angle = next;
+      setAngle(next);
+      if (fraction < 1) frame = requestAnimationFrame(tick);
+      else {
+        setRotating(false);
+        if (filming) hold = window.setTimeout(() => {
+          finishedToken.current = recordToken;
+          videoEnd.current?.(recordToken);
+        }, 1200);
+        else setManualSweep(null);
+      }
+    }
+    frame = requestAnimationFrame(tick);
+    return () => { cancelAnimationFrame(frame); window.clearTimeout(hold); };
+  }, [sweep, runRotation, recordToken, flash, error, replaySweep]);
+  function inspectAngle(next: number) {
+    if (recordToken !== undefined) return;
+    if (sequencePlaying) onSequencePlaying?.(false);
+    setManualSweep(null);
+    activeRotation.current = sweep ? {sweep, token: undefined, angle: next} : null;
+    setAngle(next);
+  }
+  function playSweep() {
+    if (!motion || !sweep) return;
+    if (rotating) { inspectAngle(angle); return; }
+    activeRotation.current = null;
+    setReplaySweep(replay => replay + 1);
+    if (sequencePlaying !== undefined) onSequencePlaying?.(true);
+    else setManualSweep(motion.id);
+  }
+  const cursor = useTranslationPlayback(path, !!currentModel && !error, sequencePlaying, flash, onSequencePlaying);
+  const witnessT = path?.witnesses.some(w => w.t === cursor.t && w.evidence) ? cursor.t : undefined;
+  const atEnd = !!path && cursor.t === 1;
+  const sceneReceipt = useMemo(() => review && path ? {...review, evidence: witnessT === undefined ? undefined :
+    pathEvidence(path, witnessT)} : review, [review, path, witnessT, atEnd]);
+  const sceneReady = useCallback((_: VisualizationReceipt, issue?: string) => {
+    if (review) onReviewReady?.(review, error || issue);
+    if (path && review) onPathEndDrawn?.((atEnd || error || issue) ? review : null);
+  }, [review, onReviewReady, path, atEnd, onPathEndDrawn, error]);
   useEffect(() => { if (review && error) onReviewReady?.(review, error); }, [review, error, onReviewReady]);
   const relation = sweep && relationAt(sweep, angle);
   const pairColors = useMemo(() => {
@@ -693,9 +805,10 @@ export default function SurfaceViewport({ sessionId, branch, step, cellSize, mot
     }
     return transforms;
   }, [preview, cubes]);
-  useLayoutEffect(() => { currentModel?.setSelection(selected); currentModel?.setPreview(deltas); }, [currentModel, selected, deltas]);
-  const visualState = useMemo(() => ({ angle, shellValue, regionId, selected, deltas }),
-    [angle, shellValue, regionId, selected, deltas]);
+  useLayoutEffect(() => { currentModel?.setSelection(selected, path); }, [currentModel, selected, path]);
+  useLayoutEffect(() => { currentModel?.setPreview(deltas, error ? undefined : path, cursor.t); }, [currentModel, deltas, path, cursor.t, error]);
+  const visualState = useMemo(() => ({ angle, shellValue, regionId, selected, deltas, t: cursor.t }),
+    [angle, shellValue, regionId, selected, deltas, cursor.t]);
   useLayoutEffect(() => { currentModel?.selectRegion(regionId); }, [currentModel, regionId]);
   useLayoutEffect(() => { currentModel?.setTranslucent(shell.entity, shell.part); }, [currentModel, shell]);
   useLayoutEffect(() => {
@@ -703,7 +816,7 @@ export default function SurfaceViewport({ sessionId, branch, step, cellSize, mot
   }, [currentModel, angle, pairColors]);
   const complete = sweep && sweep.complete !== false && !sweep.unresolved_intervals_deg.length;
   return <>
-    <div className="region-tools source-caption"><strong>{motion ? "共轴转动回放" : "源曲面"}</strong>
+    <div className="region-tools source-caption"><strong>{path ? "只读平移路径" : motion ? "共轴转动回放" : "源曲面"}</strong>
       <span>{branch} · 第 {step} 步{loading ? " · 更新中" : currentModel && " · " + currentModel.triangleCount.toLocaleString() + " 个三角面"}</span>
       {currentModel && currentModel.parts.size > 0 && <label>半透明外壳
         <select value={shellValue} onChange={e => chooseShell(e.currentTarget.value)}>
@@ -721,8 +834,8 @@ export default function SurfaceViewport({ sessionId, branch, step, cellSize, mot
     <div className="view">
       {model && <Scene cubes={staticCubes} inspected={null} onInspect={ignorePick} cellSize={cellSize}
         surface={model.root} surfaceAngle={visualState} regionBounds={currentModel && !sweep ? focus?.world_bounds_m : null}
-        visualization={currentModel ? review : null} onReviewReady={onReviewReady}
-        onPickSurface={currentModel && !loading && !sweep ? onPick : undefined}/>}
+        visualization={currentModel ? sceneReceipt : null} onReviewReady={sceneReady}
+        onPickSurface={currentModel && !loading && !sweep && !path ? onPick : undefined}/>}
       {!model && <p className="scene-error" role="status">{error || (empty ? "这一步没有实体。" : "正在读取历史源曲面…")}</p>}
       {focus && currentModel && !sweep && !loading && <div className="picked region-card" aria-live="polite"
         data-kind={focus.kind} data-entity={focus.entity_id}>
@@ -739,18 +852,33 @@ export default function SurfaceViewport({ sessionId, branch, step, cellSize, mot
         </div>
       </div>}
     </div>
+    {path && currentModel && !error && <section aria-label="平移路径回放" className="rotation-panel">
+      <div className="rotation-slider"><label htmlFor="translation-progress">路径进度</label>
+        <input id="translation-progress" type="range" min="0" max="1" step="any" value={cursor.t}
+          onChange={event => cursor.inspect(event.currentTarget.valueAsNumber)}/>
+        <output>{Math.round(cursor.t * 100)}%</output>
+        <button type="button" onClick={cursor.toggle}>{cursor.playing ? "暂停路径" : cursor.t === 1 ? "重播路径" : "播放路径"}</button></div>
+      <small>移动侧 {path.moving.part_id ?? path.moving.entity_id} · 固定侧 {path.fixed.part_id ?? path.fixed.entity_id}
+        {" · 世界偏移 (" + pathOffset(path, cursor.t).map(n => Number(n.toPrecision(4))).join(", ") + ") m"}</small>
+      {path.witnesses.length > 0 && <div>{path.witnesses.map(w =>
+        <button type="button" key={w.label} aria-pressed={cursor.t === w.t} onClick={() => cursor.inspect(w.t)}>
+          {w.label} · t={Number(w.t.toPrecision(6))}</button>)}</div>}
+    </section>}
+    {missingTarget && <p role="status">{error}</p>}
     {sweep && <section aria-label="转动查询回放" className="rotation-panel">
       <div className="rotation-slider"><label htmlFor="rotation-angle">转角</label>
         <input id="rotation-angle" type="range" min={sweep.angle_range_deg[0]} max={sweep.angle_range_deg[1]}
-          step="any" value={angle} onChange={e => setAngle(e.currentTarget.valueAsNumber)}/>
+          step="any" value={angle} disabled={recordToken !== undefined} onChange={e => inspectAngle(e.currentTarget.valueAsNumber)}/>
         <output>{degrees(angle)}</output><strong data-relation={relation && relationStyles[relation].label}
           style={{color: relation ? '#' + relationStyles[relation].edge.toString(16).padStart(6, '0') : undefined}}>
-          {relation && relationStyles[relation].label}</strong></div>
+          {relation && relationStyles[relation].label}</strong>
+        <button type="button" disabled={recordToken !== undefined} onClick={playSweep}>{rotating ? "暂停扫掠" :
+          sweep.first_contact_deg !== null ? "播放至首次接触" : "播放查询角域"}</button></div>
       <div>首次接触 {sweep.first_contact_deg === null ? (complete ? "无" : "未决") :
-        <button type="button" onClick={() => setAngle(sweep.first_contact_deg!)}>{degrees(sweep.first_contact_deg)}</button>}
+        <button type="button" disabled={recordToken !== undefined} onClick={() => inspectAngle(sweep.first_contact_deg!)}>{degrees(sweep.first_contact_deg)}</button>}
         <span>重叠区间 {sweep.overlap_intervals_deg.length ? sweep.overlap_intervals_deg.map((interval, index) =>
           <button type="button" key={index} title="查看区间中点的穿入姿态"
-            onClick={() => setAngle((interval.start_deg + interval.end_deg)/2)}>{rangeText(interval)}</button>) : (complete ? "无" : "未决")}</span></div>
+            disabled={recordToken !== undefined} onClick={() => inspectAngle((interval.start_deg + interval.end_deg)/2)}>{rangeText(interval)}</button>) : (complete ? "无" : "未决")}</span></div>
       {sweep.pairs?.filter(pair => completeMembers([pair.moving, pair.obstacle]) && Array.isArray(pair.overlap_intervals_deg) &&
         Array.isArray(pair.contact_intervals_deg) && Array.isArray(pair.unresolved_intervals_deg)).map(pair => {
         const state = relationAt(pair, angle);

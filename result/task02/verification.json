@@ -1,0 +1,685 @@
+{
+  "run_id": "02a95ed355ad4222af118494c7b34a64",
+  "status": "passed",
+  "rounds": [
+    {
+      "status": "passed",
+      "summary": "验收通过。原题要求保留三个附件的原始摆放，从同一原态独立核对五个球位，并在原位核对椅子与五个房间对象；交付物为测量与判断报告，长度容差为 1 mm。沿所选顶面外法向 +Z，0、0.25、0.75、2.25、2.75 m 五态依次为完全在内、内切、跨界相交、外切、完全在外，五个球心的目标残差和离线垂距均为 0 m。四个椅脚与地板的共同面积合计 0.0120999573 m²；椅子与门扇及三面墙均有正间隙，五组配对均无实体重叠。",
+      "checks": [
+        {
+          "evidence": [
+            "call:5333",
+            "input:f65f9cc68bf04553b878a95ddfde5c27:0.glb",
+            "input:f65f9cc68bf04553b878a95ddfde5c27:1.glb",
+            "input:f65f9cc68bf04553b878a95ddfde5c27:2.glb",
+            "snapshot:f65f9cc68bf04553b878a95ddfde5c27:main:3"
+          ],
+          "reason": "原工程从版本 0 到 3 只有三次实例化；第 1、2、3 步分别对应 A-cube.glb、A-sphere.glb、Q02-room.glb。第 3 步恰有这三个实体，各一份。后续五个副本继承该快照，不是重复导入。",
+          "requirement": "核对新工程的导入记录：A-cube.glb、A-sphere.glb、Q02-room.glb 三个附件各使用一次。",
+          "requirement_id": "R1",
+          "status": "passed",
+          "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "call:5594",
+            "call:5595",
+            "call:5902",
+            "call:5543",
+            "call:5598",
+            "call:5718",
+            "call:5720",
+            "call:5724"
+          ],
+          "reason": "模型 A 的定位对象为 A-sphere/A001 和 A-cube/A002，球位回读在副本 main/4。模型 C 的五组测量均在原工程 main/3，以 Q02-room/Chair 分别配对 Floor、DoorLeaf、LeftWall、BackWall、RightWall，没有跨模型配对。",
+          "requirement": "分别核对模型 A 的球与正方体检查记录、模型 C 的椅子与房间检查记录，不混用两组对象。",
+          "requirement_id": "R2",
+          "status": "passed",
+          "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "input:f65f9cc68bf04553b878a95ddfde5c27:0.glb",
+            "input:f65f9cc68bf04553b878a95ddfde5c27:1.glb",
+            "snapshot:f65f9cc68bf04553b878a95ddfde5c27:main:3",
+            "call:5394",
+            "call:5392",
+            "call:5595",
+            "call:5594",
+            "input:f65f9cc68bf04553b878a95ddfde5c27:2.glb"
+          ],
+          "reason": "同一原态 main/3 中，A002 与 A001 各自的资产引用与输入一致，几何版本均为 0，轴映射均为 [1,2,3]。两者平移分别为 (−6.5,−1.25,0) 和 (−9.2999992371,−0.9999992251,0) m，与各自源放置一致。网格中心之差（球减正方体）为 (−3.0499999523,−0.0000004470,−0.25) m，与源场景两包围盒中点之差相符。",
+          "requirement": "将两个模型 A 附件的源放置与同一工程原态快照逐件对照，确认 A002 正方体和 A001 球的初始位置、朝向及相对摆放均保留。",
+          "requirement_id": "R3",
+          "status": "passed",
+          "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+          "evidence_kind": "preserved_pose"
+        },
+        {
+          "evidence": [
+            "input:f65f9cc68bf04553b878a95ddfde5c27:2.glb",
+            "snapshot:f65f9cc68bf04553b878a95ddfde5c27:main:3",
+            "call:5350",
+            "call:5543",
+            "call:5544",
+            "call:5542",
+            "call:5549",
+            "call:5548",
+            "input:f65f9cc68bf04553b878a95ddfde5c27:0.glb",
+            "input:f65f9cc68bf04553b878a95ddfde5c27:1.glb"
+          ],
+          "reason": "检查快照 main/3 的 Q02-room 使用输入所指的同一完整资产，平移为 (4.3999996185,−2,−0.1199999973) m。Chair 与 Floor、DoorLeaf、LeftWall、BackWall、RightWall 的五份配对回执均显示双方几何版本 0、轴映射 [1,2,3]、同一源平移；无单件重排或门扇转动。",
+          "requirement": "将 Q02-room.glb 的源场景与模型 C 的检查快照对照，确认 Floor、LeftWall、BackWall、RightWall、DoorLeaf 和整椅 Chair 均按原位、原朝向受检。",
+          "requirement_id": "R4",
+          "status": "passed",
+          "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+          "evidence_kind": "preserved_pose"
+        },
+        {
+          "evidence": [
+            "snapshot:f65f9cc68bf04553b878a95ddfde5c27:main:3",
+            "snapshot:f92a7e3f52165ee6b02661de13f69692:main:4",
+            "snapshot:4513d3e402755f4e95e83fd68972052d:main:4",
+            "snapshot:5da0117cdc265c2a888d0b3829280ffb:main:4",
+            "snapshot:75ffbe960e6450b9b4477ca2ec166215:main:4",
+            "snapshot:6e1e0ae0b87553afb26d614146c2b53d:main:4",
+            "call:5850",
+            "call:5851",
+            "call:5852",
+            "call:5853",
+            "call:5854"
+          ],
+          "reason": "逐一对照五个终态，A002、A001 的资产引用、几何版本及各自局部范围均未变。五次编辑均只平移 A-sphere，未缩放。故原网格的正方体边长 2.5 m、球的 Z 向直径 2 m 在各态保持不变；没有把含边界格的外壳尺寸当作网格尺寸。",
+          "requirement": "对照原态与五个检查状态的尺寸，确认球与正方体均未改变大小。",
+          "requirement_id": "R5",
+          "status": "passed",
+          "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5805",
+            "call:5806",
+            "call:5807",
+            "call:5808",
+            "call:5809",
+            "call:5850",
+            "call:5851",
+            "call:5852",
+            "call:5853",
+            "call:5854"
+          ],
+          "reason": "五个建副本结果的来源都是原工程 main/3。每份副本均从父步骤 3 提交一次只命中球的平移到步骤 4；Z 平移量分别为 0.25、0.5、1、2.5、3 m，加到原球心 z=1 m，而非加到上一检查位置。",
+          "requirement": "核对五个球心位置均从模型 A 的同一原始状态独立设置和检查，而非把指定距离作为逐次移动的增量。",
+          "requirement_id": "R6",
+          "status": "passed",
+          "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "call:5350",
+            "call:5595"
+          ],
+          "reason": "世界坐标以 m 为单位、Z 向上。原工程 main/3 的 A002 索引表面三轴极值中点为 C=(−5.25,0,1.25) m，三个坐标区间宽度均为 0。",
+          "requirement": "核对报告在明确的工程坐标系中记录了实测正方体中心坐标。",
+          "requirement_id": "R7",
+          "status": "passed",
+          "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5717",
+            "call:5779",
+            "call:5595"
+          ],
+          "reason": "A002 的面 5、11 构成 z=2.5 m、面积 6.25 m² 的顶面。面片法向 (0,0,1) 与工程轴一致；中心 z=1.25 m 在该面下方，故 +Z 为外法向。",
+          "requirement": "核对报告标明了执行者实际选取的正方体面及其外法向，所记方向垂直于该面且指向区域外。",
+          "requirement_id": "R8",
+          "status": "passed",
+          "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "input:f65f9cc68bf04553b878a95ddfde5c27:1.glb",
+            "call:5594",
+            "call:5908",
+            "call:5909",
+            "call:5851",
+            "call:5853"
+          ],
+          "reason": "A001 源网格的 z 范围为 [0,2] m，索引极值中点 z=1 m，故沿所选法向的实测半径为 1 m。两次点切位置反算原球极点亦为 2.5−0.5=2 m 和 2.5−2.5=0 m。报告另列 X、Y 半跨度，没有假定离散球在所有方向均恰为 1 m。",
+          "requirement": "核对报告记录了模型 A 中 A001 球的实测半径。",
+          "requirement_id": "R9",
+          "status": "passed",
+          "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5595",
+            "call:5897",
+            "snapshot:f92a7e3f52165ee6b02661de13f69692:main:4"
+          ],
+          "reason": "0 m 副本 main/4 回读 A001 球心 (−5.25,0,1.25) m，与 C 重合，位置残差 0 m。",
+          "requirement": "核对 0 m 状态的实测球心位于正方体中心，按 1 mm 长度容差验收。",
+          "requirement_id": "R10",
+          "status": "passed",
+          "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5595",
+            "call:5779",
+            "call:5898",
+            "snapshot:4513d3e402755f4e95e83fd68972052d:main:4"
+          ],
+          "reason": "0.25 m 副本 main/4 回读球心 (−5.25,0,1.50) m；减 C 得 (0,0,0.25) m，目标残差 0 m。",
+          "requirement": "核对 0.25 m 状态的实测球心位于从正方体中心沿所选面外法向 0.25 m 的目标位置，按 1 mm 长度容差验收。",
+          "requirement_id": "R11",
+          "status": "passed",
+          "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5595",
+            "call:5779",
+            "call:5902",
+            "snapshot:5da0117cdc265c2a888d0b3829280ffb:main:4"
+          ],
+          "reason": "0.75 m 副本 main/4 回读球心 (−5.25,0,2.00) m；减 C 得 (0,0,0.75) m，目标残差 0 m。",
+          "requirement": "核对 0.75 m 状态的实测球心位于从正方体中心沿所选面外法向 0.75 m 的目标位置，按 1 mm 长度容差验收。",
+          "requirement_id": "R12",
+          "status": "passed",
+          "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5595",
+            "call:5779",
+            "call:5906",
+            "snapshot:75ffbe960e6450b9b4477ca2ec166215:main:4"
+          ],
+          "reason": "2.25 m 副本 main/4 回读球心 (−5.25,0,3.50) m；减 C 得 (0,0,2.25) m，目标残差 0 m。",
+          "requirement": "核对 2.25 m 状态的实测球心位于从正方体中心沿所选面外法向 2.25 m 的目标位置，按 1 mm 长度容差验收。",
+          "requirement_id": "R13",
+          "status": "passed",
+          "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5595",
+            "call:5779",
+            "call:5907",
+            "snapshot:6e1e0ae0b87553afb26d614146c2b53d:main:4"
+          ],
+          "reason": "2.75 m 副本 main/4 回读球心 (−5.25,0,4.00) m；减 C 得 (0,0,2.75) m，目标残差 0 m。",
+          "requirement": "核对 2.75 m 状态的实测球心位于从正方体中心沿所选面外法向 2.75 m 的目标位置，按 1 mm 长度容差验收。",
+          "requirement_id": "R14",
+          "status": "passed",
+          "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5595",
+            "call:5779",
+            "call:5897",
+            "call:5898",
+            "call:5902",
+            "call:5906",
+            "call:5907"
+          ],
+          "reason": "指定直线在世界坐标中为 x=−5.25 m、y=0 m。五个球心回读的 (x,y) 均为 (−5.25,0) m，z 依次为 1.25、1.50、2.00、3.50、4.00 m。因此五个垂距 √((x+5.25)²+y²) 均为 0 m。",
+          "requirement": "核对报告对 0、0.25、0.75、2.25、2.75 m 五个状态各给出同一坐标系下的实测球心坐标及其到指定直线的垂距，该线过实测正方体中心并平行于所选面外法向。",
+          "requirement_id": "R15",
+          "status": "passed",
+          "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5594",
+            "call:5595",
+            "call:5779",
+            "call:5897",
+            "call:5898",
+            "call:5902",
+            "call:5906",
+            "call:5907",
+            "call:5908",
+            "call:5909",
+            "call:5875",
+            "call:5887"
+          ],
+          "reason": "正方体 z 范围为 [0,2.5] m；五态球的横向投影均在正方体四个侧面之间。由各态球心 z 与实测 Z 半跨度 1 m，球的 z 范围依次为 [0.25,2.25]、[0.5,2.5]、[1,3]、[2.5,4.5]、[3,5] m。结合顶面截点与跨界实格，依次判为完全在内、内切、跨界相交、外切、完全在外。",
+          "requirement": "核对 0、0.25、0.75、2.25、2.75 m 五个状态各自对整个球与正方体所围体积的关系作出判断，并分别以实测边界距离或球在区域内、外的体积支持判断。",
+          "requirement_id": "R16",
+          "status": "passed",
+          "source": "2. 分别判断球与这个区域的关系，并用边界距离或球在区域内外的体积支持判断。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5594",
+            "call:5595",
+            "call:5779",
+            "call:5850",
+            "call:5854",
+            "call:5897",
+            "call:5907",
+            "call:5908",
+            "call:5909"
+          ],
+          "reason": "0 m 态的最小内隙为 2.5−2.25=0.25 m，也等于 0.25−0；两横向半跨度略小于 1 m，不会给出更小的内隙。2.75 m 态的球底 z=3 m，其投影在顶面内，顶面上方外隙为 3−2.5=0.5 m。两值均由所存网格极值与已提交的平移确定，数值区间宽度为 0 m。两个临界态另有实际截点，不是把小于 1 mm 的间隙舍入为零。",
+          "requirement": "凡报告球与区域边界有间隙，核对报告注明间隙位于区域内侧或外侧、实测值及其误差，小于 1 mm 的间隙也保留读数。",
+          "requirement_id": "R17",
+          "status": "passed",
+          "source": "- 报告各状态的边界距离或区域内外体积。报告间隙时注明所在侧、实测值和误差，即使间隙小于 1 mm 也保留读数。报告相切或相交时给出对应的接触或内外证据。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5779",
+            "call:5898",
+            "call:5908",
+            "call:5906",
+            "call:5909",
+            "call:5902",
+            "call:5875",
+            "call:5887"
+          ],
+          "reason": "0.25 m 内切与 2.25 m 外切均在顶面内得到一个实测点 (−5.2500002384,0.0000004470,2.5) m；截面完整、面积 0 m²，无线段或共面三角形。球在前者不越过顶面，在后者不进入区域内部。0.75 m 态的闭合球从 z=1 延伸到 3 m，跨过 z=2.5；所报区域内、外实格的边长分别为 3.2/8=0.4 m、3.2/16=0.2 m，对应 0.064、0.008 m³ 是正体积下界而非总体积。",
+          "requirement": "凡判断球与区域边界相切，核对相应接触证据；凡判断球跨越边界相交，核对球在区域内、外均有部分的证据。",
+          "requirement_id": "R18",
+          "status": "passed",
+          "source": "- 报告各状态的边界距离或区域内外体积。报告间隙时注明所在侧、实测值和误差，即使间隙小于 1 mm 也保留读数。报告相切或相交时给出对应的接触或内外证据。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5784",
+            "call:5783",
+            "call:5781",
+            "call:5785",
+            "call:5787",
+            "call:5924",
+            "call:5786",
+            "call:5788"
+          ],
+          "reason": "原位地板顶面为 +Z，四个独立脚底均为 −Z，世界高度均为 0 m。以种子面 58、103、88、135 定位的四块矩形不重复，均落在地板顶面内；面积依次为 0.003024987674、0.003024987674、0.003024990952、0.003024990952 m²，总计约 0.0120999573 m²。共面截面的端点核对了四处位置，面积取自面片回执。整椅最低 z 与地板最高 z 同为 0 m，故有面接触，无正共同内部体积。",
+          "requirement": "在原位核对 Chair 与 Floor 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+          "requirement_id": "R19",
+          "status": "passed",
+          "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5598",
+            "call:5544"
+          ],
+          "reason": "Chair–DoorLeaf 原位索引表面最短距离区间两端均为 0.4699697494506836 m。见证点同 x、z，门扇在椅子的 −Y 侧；材料外覆盖下界也为正。无面接触、边角接触或实体重叠。",
+          "requirement": "在原位核对 Chair 与 DoorLeaf 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+          "requirement_id": "R20",
+          "status": "passed",
+          "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5718",
+            "call:5542"
+          ],
+          "reason": "Chair–LeftWall 的最近点同 y、z，−X 侧间隙为 5.069999694824219−4.599999904632568=0.4699997901916504 m，与精确距离区间相符；材料外覆盖亦分离。无面接触、边角接触或实体重叠。",
+          "requirement": "在原位核对 Chair 与 LeftWall 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+          "requirement_id": "R21",
+          "status": "passed",
+          "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5720",
+            "call:5786",
+            "call:5789",
+            "call:5549"
+          ],
+          "reason": "BackWall 的最小 y 减 Chair 的最大 y 为 1.9999998807907104−(−0.12999999523162842)=2.129999876022339 m。这是 +Y 侧全局距离下界；5720 的同 x、z 表面点恰达到它。即使该次搜索未穷尽，最短距离仍已确定。无面接触、边角接触或实体重叠。",
+          "requirement": "在原位核对 Chair 与 BackWall 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+          "requirement_id": "R22",
+          "status": "passed",
+          "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5724",
+            "call:5786",
+            "call:5790",
+            "call:5548"
+          ],
+          "reason": "RightWall 的最小 x 减 Chair 的最大 x 为 9.399999618530273−5.529999732971191=3.869999885559082 m。该 +X 侧全局下界被 5724 的同 y、z 表面点达到，不依赖未完成的距离搜索得出精确性。无面接触、边角接触或实体重叠。",
+          "requirement": "在原位核对 Chair 与 RightWall 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+          "requirement_id": "R23",
+          "status": "passed",
+          "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5784",
+            "call:5783",
+            "call:5781",
+            "call:5785",
+            "call:5787",
+            "call:5786",
+            "call:5788",
+            "call:5598",
+            "call:5718",
+            "call:5720",
+            "call:5789",
+            "call:5724",
+            "call:5790"
+          ],
+          "reason": "Floor 配对既有正共同边界面积，又有 z=0 分隔双方内部的依据。DoorLeaf、LeftWall、BackWall、RightWall 配对的实测间隙分别约为 0.469969749、0.469999790、2.129999876、3.869999886 m，均严格分离。五对均无实体重叠，无一对仅在边角接触。",
+          "requirement": "核对椅子与五个房间对象的逐对判据：间隙有分离依据，边角接触有点或线接触依据，面接触有正共同边界面积依据，实体重叠有正共同内部体积依据。",
+          "requirement_id": "R24",
+          "status": "passed",
+          "source": "- 面接触要求共同边界面积大于零。实体重叠要求共同内部体积大于零。对每个对象分别给出间隙、面接触、边角接触或重叠的依据。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5595",
+            "call:5897",
+            "call:5898",
+            "call:5902",
+            "call:5906",
+            "call:5907",
+            "call:5908",
+            "call:5909",
+            "call:5598",
+            "call:5718",
+            "call:5720",
+            "call:5724",
+            "call:5786",
+            "call:5789",
+            "call:5790"
+          ],
+          "reason": "对象、部件、步骤和单位可逐项对应。五个球心的查询容差为 0.001 m，索引极值定位误差上界均为 0 m；相切截面采用 10⁻⁹ m。四个房间正间隙显示到小数点后九位，与已确定的网格距离之差均小于 10⁻⁹ m。上述误差针对工程网格读数，不表示离散网格与理想曲面处处无偏差。",
+          "requirement": "核对长度按 1 mm 容差验收，且报告标明各项测量选取的对象及测量误差。",
+          "requirement_id": "R25",
+          "status": "passed",
+          "source": "- 长度容差为 1 mm。球的网格面积、体积与理想球比较时，相对误差容许 0.3%。标明所选对象及测量误差。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5875",
+            "call:5887",
+            "call:5908",
+            "call:5909"
+          ],
+          "reason": "报告采用网格极值、截面和实格体积下界，没有把球网格的总表面积或总体积与理想球比较。因此不触发 0.3% 相对误差核验；实格下界也不能当作球的总体积。",
+          "requirement": "若将球网格面积或体积与理想球比较，对每个所比较的量分别按 0.3% 的相对误差容限核对。",
+          "requirement_id": "R26",
+          "status": "passed",
+          "source": "- 长度容差为 1 mm。球的网格面积、体积与理想球比较时，相对误差容许 0.3%。标明所选对象及测量误差。",
+          "evidence_kind": "geometry"
+        }
+      ],
+      "feedback": "可按现有报告提交，无需返工或导出模型。两次相切均有实际截点；四处椅脚接触有独立面片面积；后墙与右墙的距离由全局极值差和可达到的表面点共同确定。",
+      "artifacts": [],
+      "export_run_id": null,
+      "attempt": 1,
+      "trace_id": "02a95ed355ad4222af118494c7b34a64"
+    }
+  ],
+  "brief_version": 1,
+  "active_trace_id": "02a95ed355ad4222af118494c7b34a64",
+  "requests": [
+    {
+      "context": {
+        "stage": "requirements",
+        "request_id": "f7e49256b5134ca18fa2852617a589b1"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963310.6910386,
+      "sending_ms": 0,
+      "body_sent_ms": 2172,
+      "headers_ms": 5531,
+      "first_event_ms": 5578,
+      "first_output_ms": 5594,
+      "last_event_ms": 40953,
+      "last_output_ms": 40625,
+      "last_sse_ms": 40953,
+      "max_sse_gap_ms": 516,
+      "heartbeat_count": 0,
+      "event_count": 1766,
+      "output_chars": 3961,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 40953
+    },
+    {
+      "context": {
+        "stage": "review",
+        "request_id": "5a638fbc31ab4156b4f264590691cc32"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963353.210198,
+      "sending_ms": 16,
+      "body_sent_ms": 2813,
+      "headers_ms": 10938,
+      "first_event_ms": 10953,
+      "first_output_ms": 10953,
+      "last_event_ms": 24094,
+      "last_output_ms": 23922,
+      "last_sse_ms": 24094,
+      "max_sse_gap_ms": 563,
+      "heartbeat_count": 1,
+      "event_count": 581,
+      "output_chars": 1030,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 24094
+    },
+    {
+      "context": {
+        "stage": "review",
+        "request_id": "936c5d3fd1a54ca29d339be0f2d020d7"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963377.3257132,
+      "sending_ms": 0,
+      "body_sent_ms": 1938,
+      "headers_ms": 14469,
+      "first_event_ms": 14500,
+      "first_output_ms": 14516,
+      "last_event_ms": 120000,
+      "last_output_ms": 119657,
+      "last_sse_ms": 120000,
+      "max_sse_gap_ms": 750,
+      "heartbeat_count": 1,
+      "event_count": 5421,
+      "output_chars": 10704,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 120016
+    }
+  ],
+  "requirements": [
+    {
+      "requirement_id": "R1",
+      "requirement": "核对新工程的导入记录：A-cube.glb、A-sphere.glb、Q02-room.glb 三个附件各使用一次。",
+      "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R2",
+      "requirement": "分别核对模型 A 的球与正方体检查记录、模型 C 的椅子与房间检查记录，不混用两组对象。",
+      "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R3",
+      "requirement": "将两个模型 A 附件的源放置与同一工程原态快照逐件对照，确认 A002 正方体和 A001 球的初始位置、朝向及相对摆放均保留。",
+      "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+      "evidence_kind": "preserved_pose"
+    },
+    {
+      "requirement_id": "R4",
+      "requirement": "将 Q02-room.glb 的源场景与模型 C 的检查快照对照，确认 Floor、LeftWall、BackWall、RightWall、DoorLeaf 和整椅 Chair 均按原位、原朝向受检。",
+      "source": "在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。",
+      "evidence_kind": "preserved_pose"
+    },
+    {
+      "requirement_id": "R5",
+      "requirement": "对照原态与五个检查状态的尺寸，确认球与正方体均未改变大小。",
+      "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R6",
+      "requirement": "核对五个球心位置均从模型 A 的同一原始状态独立设置和检查，而非把指定距离作为逐次移动的增量。",
+      "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R7",
+      "requirement": "核对报告在明确的工程坐标系中记录了实测正方体中心坐标。",
+      "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R8",
+      "requirement": "核对报告标明了执行者实际选取的正方体面及其外法向，所记方向垂直于该面且指向区域外。",
+      "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R9",
+      "requirement": "核对报告记录了模型 A 中 A001 球的实测半径。",
+      "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R10",
+      "requirement": "核对 0 m 状态的实测球心位于正方体中心，按 1 mm 长度容差验收。",
+      "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R11",
+      "requirement": "核对 0.25 m 状态的实测球心位于从正方体中心沿所选面外法向 0.25 m 的目标位置，按 1 mm 长度容差验收。",
+      "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R12",
+      "requirement": "核对 0.75 m 状态的实测球心位于从正方体中心沿所选面外法向 0.75 m 的目标位置，按 1 mm 长度容差验收。",
+      "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R13",
+      "requirement": "核对 2.25 m 状态的实测球心位于从正方体中心沿所选面外法向 2.25 m 的目标位置，按 1 mm 长度容差验收。",
+      "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R14",
+      "requirement": "核对 2.75 m 状态的实测球心位于从正方体中心沿所选面外法向 2.75 m 的目标位置，按 1 mm 长度容差验收。",
+      "source": "1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R15",
+      "requirement": "核对报告对 0、0.25、0.75、2.25、2.75 m 五个状态各给出同一坐标系下的实测球心坐标及其到指定直线的垂距，该线过实测正方体中心并平行于所选面外法向。",
+      "source": "- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R16",
+      "requirement": "核对 0、0.25、0.75、2.25、2.75 m 五个状态各自对整个球与正方体所围体积的关系作出判断，并分别以实测边界距离或球在区域内、外的体积支持判断。",
+      "source": "2. 分别判断球与这个区域的关系，并用边界距离或球在区域内外的体积支持判断。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R17",
+      "requirement": "凡报告球与区域边界有间隙，核对报告注明间隙位于区域内侧或外侧、实测值及其误差，小于 1 mm 的间隙也保留读数。",
+      "source": "- 报告各状态的边界距离或区域内外体积。报告间隙时注明所在侧、实测值和误差，即使间隙小于 1 mm 也保留读数。报告相切或相交时给出对应的接触或内外证据。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R18",
+      "requirement": "凡判断球与区域边界相切，核对相应接触证据；凡判断球跨越边界相交，核对球在区域内、外均有部分的证据。",
+      "source": "- 报告各状态的边界距离或区域内外体积。报告间隙时注明所在侧、实测值和误差，即使间隙小于 1 mm 也保留读数。报告相切或相交时给出对应的接触或内外证据。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R19",
+      "requirement": "在原位核对 Chair 与 Floor 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+      "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R20",
+      "requirement": "在原位核对 Chair 与 DoorLeaf 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+      "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R21",
+      "requirement": "在原位核对 Chair 与 LeftWall 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+      "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R22",
+      "requirement": "在原位核对 Chair 与 BackWall 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+      "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R23",
+      "requirement": "在原位核对 Chair 与 RightWall 是否面接触、是否实体重叠，并给出支持该对象对实际关系的依据。",
+      "source": "3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R24",
+      "requirement": "核对椅子与五个房间对象的逐对判据：间隙有分离依据，边角接触有点或线接触依据，面接触有正共同边界面积依据，实体重叠有正共同内部体积依据。",
+      "source": "- 面接触要求共同边界面积大于零。实体重叠要求共同内部体积大于零。对每个对象分别给出间隙、面接触、边角接触或重叠的依据。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R25",
+      "requirement": "核对长度按 1 mm 容差验收，且报告标明各项测量选取的对象及测量误差。",
+      "source": "- 长度容差为 1 mm。球的网格面积、体积与理想球比较时，相对误差容许 0.3%。标明所选对象及测量误差。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R26",
+      "requirement": "若将球网格面积或体积与理想球比较，对每个所比较的量分别按 0.3% 的相对误差容限核对。",
+      "source": "- 长度容差为 1 mm。球的网格面积、体积与理想球比较时，相对误差容许 0.3%。标明所选对象及测量误差。",
+      "evidence_kind": "geometry"
+    }
+  ],
+  "can_retry": false
+}

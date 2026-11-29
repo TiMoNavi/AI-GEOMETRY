@@ -4,11 +4,17 @@
 
 ## 已接入的入口与在线复测
 
-`voxel` 和 `full` 均已提供 `geometry-prioritize-cell-regions`。用 `selection` 指定一个部件和可选的局部范围，传形状目标 `goal` 及精查名额 `region_budget`。省略 `strategy` 使用本地排序，显式传 `"jev"` 才尝试 Jev。节点预算 `max_nodes` 限制粗观察；回执给出绑定快照的选区，实际精查继续走 `geometry-select-cells`。调用者按实际精查数扣减整题剩余名额。若候选多于名额，纯未知区域保留待查；有形状线索的区域全查得起时，直接返回这些区域。[工具实现](../angrid/application/handlers/cell_priority.py) · [项目 skill](../.agents/skills/angrid-geometry/SKILL.md)
+`voxel` 和 `full` 均已提供 `geometry-prioritize-cell-regions`。用 `selection` 指定一个部件和可选的局部范围，传形状目标 `goal` 及精查名额 `region_budget`。省略 `strategy` 时使用 `auto`。完成粗查后，有结构证据的候选超过精查名额才尝试已配置的 Jev。可指定 `local` 在本地排序或指定 `jev` 请求 Jev，服务不可用时回执记录回退原因。节点预算 `max_nodes` 限制粗观察，回执给出绑定快照的选区，实际精查继续走 `geometry-select-cells`。调用者按实际精查数扣减整题剩余名额。若候选多于名额，纯未知区域保留待查。有形状线索的区域全查得起时，直接返回这些区域。[工具实现](../angrid/application/handlers/cell_priority.py) · [项目 skill](../.agents/skills/angrid-geometry/SKILL.md)
+
+11 月 29 日在同一匿名房间快照的两个独立副本上，用正式 MCP 对照了 `local` 和默认 `auto`。两组都从 D2 列候选，在 D4 粗查，977 条粗查事件及 36 个候选的投影完全一致。21 个候选有结构证据，各选两格继续查到 D5。本地排序选中 Morton 0、1，精查读取 508 个索引节点，返回 426 个混合格，两次调用用时 0.103 秒。自动路由实际调用 Jev，选中 Morton 25、24，精查读取 223 个索引节点，返回 169 个混合格，两次调用用时 1.092 秒，其中决策耗时 1.006 秒。两组都完成了选中两格的精查，推迟其余 34 格。此次对照没有部件类别真值，两处选区对识别准确率的影响仍待核验。[两组实测回执](../experiments/geometry_tool_bakeoff/jev-auto-local-comparison.json)
 
 在第 5 题第二种摆位上，经正式 MCP 读取深度 2 的候选及额外 3 层粗格，得到 36 个候选，其中 16 个只有未知格。每种策略都限查两格。包含未知候选的首次在线测试中，Jev 取回 0 张椅子面、584 张杂面。把纯未知格留作待查后，用相同模型、题面、快照及预算复测，Jev 从有结构线索的 20 格中取回 **0/176 张椅子面、25 张杂面**，两次 MCP 调用合计 **1.43 s**；本地排序取回 **0/176、599 张杂面**，合计 **0.24 s**。第二次 Jev 请求消耗 7,432 token。每次选区和精查只读体素，评分时才将返回的叶格对应到私有源面标注。两次采样尚不能确定候选过滤对准确率的影响。[首次在线回执](../experiments/geometry_tool_bakeoff/jev-region-before-filter.json) · [当前入口在线对照](../experiments/geometry_tool_bakeoff/jev-region-integration-results.json) · [复测脚本](../experiments/geometry_tool_bakeoff/jev_region_integration.py)
 
 旧实验同一摆位的 176/176 来自另一种输入。它扫描细层边界，再给每个候选三张二值投影；当前工具从限定深度的实际读取区分实、边界、混合及未知状态。本次既验证了在线链路，也说明旧成绩尚不能推广到当前入口。在独立场景出现可复验的收益前，skill 将 Jev 用于限额选区对照试验，通常解题优先已有几何流程。
+
+### 自主识别窗户与画框
+
+用赛题 09 原始匿名 `scene.glb` 新建空白任务工程，题面仅要求“请区分模型中的窗户和画框，结合墙体是否有贯通开口等几何证据解释判断。”求解 AI 自行提出墙上矩形边框、墙体中断和单侧薄层的选格目标。调用 #5 以默认自动路由从 21 个有结构证据的候选中选出 6 个，Jev 决策耗时 0.873 秒。#6、#7 原样使用这 6 个地址继续查格。0.1 m 格宽无法区分薄板是否位于开口内，AI 转向索引面截面和墙面平面片。南墙有 1.400 × 1.400 m 的贯通墙洞，0.020 m 厚的薄板位于墙厚中间。西墙两侧各有完整的 4.000 × 3.000 m 墙面，1.200 × 0.900 m 的矩形框位于室内一侧。首轮求解耗时 268.125 秒，独立验收的窗户、画框、贯通性、位置关系四项均通过。[原题、答卷、29 次调用及正式验收](../experiments/geometry_tool_bakeoff/window-picture-frame-agent-review.json)
 
 ## 第 08 题的连续开门碰撞
 

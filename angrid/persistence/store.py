@@ -19,6 +19,7 @@ from .surface_faces import read_faces, write_faces
 from ..geometry.assets.voxel_assets import MAX_OCTREE_DEPTH, is_cell_derived_asset, resolve_octree_address, validate_voxel_asset
 from ..core.errors import SurfaceIndexUnavailable, WorldError
 from ..core.geometry_reads import current_geometry_reads
+from .project_data import create_tables as create_project_tables
 from ..core.world import validate_world
 
 
@@ -110,6 +111,7 @@ class BranchStore:
                 else:
                     self.db.execute("CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
                     self.db.execute("CREATE TABLE IF NOT EXISTS geometry_blobs (id TEXT PRIMARY KEY, body BLOB NOT NULL)")
+                create_project_tables(self.db)
                 self.db.execute("""CREATE TABLE IF NOT EXISTS region_focus (
                     singleton INTEGER PRIMARY KEY CHECK(singleton=1), target TEXT NOT NULL)""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS project_findings (
@@ -302,6 +304,21 @@ class BranchStore:
     def get_receipt(self, call_id):
         row = self.db.execute("SELECT request,response FROM receipts WHERE id=?", (call_id,)).fetchone()
         return (row[0], json.loads(row[1])) if row is not None else None
+
+    def findings(self, position=None):
+        if position is None:
+            rows = self.db.execute("SELECT body FROM project_findings ORDER BY rowid DESC")
+        else:
+            rows = self.db.execute(
+                "SELECT body FROM project_findings WHERE branch=? AND step=? ORDER BY rowid DESC", position)
+        return [json.loads(row[0]) for row in rows]
+
+    def put_finding(self, finding):
+        body = json.dumps(finding, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        if len(body.encode("utf-8")) > 512 * 1024:
+            raise WorldError("finding exceeds 512 KiB")
+        self.db.execute("INSERT OR REPLACE INTO project_findings(branch,step,id,body) VALUES(?,?,?,?)",
+                        (finding["branch"], finding["step"], finding["id"], body))
 
     def put_receipt(self, call_id, key, response):
         self.db.execute("INSERT INTO receipts VALUES (?,?,?)", (call_id, key, _dump(response)))

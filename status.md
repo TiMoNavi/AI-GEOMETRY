@@ -15,7 +15,7 @@
 
 ## 主线进度
 
-独立的十题探索 Skill 已收录首批三段 AI 解题经历，涉及第 03、04、05、10 题的子问。草案保留源面与粗格产生不同判断的反例、跨摆法复核及尚未试验的子问。MCP 可按需读取 Skill 和草案。[探索 Skill](docs/skill工具调用研究草案/SKILL.md) · [经历草案与复现入口](docs/skill工具调用研究草案/AI实现过程经历草案.md)
+独立的十题探索 Skill 已收录首批三段 AI 解题经历，涉及第 03、04、05、10 题的子问。草案保留源面与粗格产生不同判断的反例、跨摆法复核及尚未试验的子问。MCP 可按需读取 Skill 和草案。[探索 Skill](docs/skill工具调用研究草案.md/SKILL.md) · [经历草案与复现入口](docs/skill工具调用研究草案.md/AI实现过程经历草案.md)
 
 B001 火箭和 B002 发射台已在可回放样例中拆成两个独立实体，拆前、拆后世界边界一致。源面导出的两件分别为 1,278 和 60 个三角面。回放第 2、3、4 步，B002 同一水平切片在 20、10、5 cm 格宽下依次显现 0、2、3 处封闭空区。竖向复核见到三处上方为空、下方有材料。单切片仍可能漏掉浅槽。项目级 Skill 和 MCP 资源提供相同的选工具、取证、继续递归和停止规则。[工作台样例生成器](experiments/observation/platform_recursive_document.py) · [格证据实验](experiments/observation/octree_slice_observation.py) · [几何 Skill](.agents/skills/angrid-geometry/SKILL.md)
 

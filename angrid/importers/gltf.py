@@ -2,6 +2,7 @@
 
 from functools import partial
 from pathlib import Path
+from contextvars import ContextVar
 
 from ..core.errors import WorldError
 from ..core.geometry_reads import current_geometry_reads
@@ -13,6 +14,7 @@ from .local_refinement import LOCAL_REFINEMENT_SCHEMA, check_refinement_scope, r
 
 MODEL_ROOT = Path(__file__).resolve().parents[2] / "competition" / "AI-Geometry-Models"
 FIXED_INPUT_MODEL_ROOT = MODEL_ROOT.parent / "比赛制作题目和文件路径描述" / "模型"
+project_model_attachment = ContextVar("project_model_attachment", default=None)
 
 GLB_IMPORT_SCHEMA = {
     "type": "object",
@@ -21,7 +23,8 @@ GLB_IMPORT_SCHEMA = {
             "type": "string",
             "minLength": 1,
             "description": "A .glb under competition/AI-Geometry-Models (library-relative also accepted) or "
-                           "competition/比赛制作题目和文件路径描述/模型. Use a repository-relative or absolute path.",
+                           "competition/比赛制作题目和文件路径描述/模型, or the attachment:<filename>.glb "
+                           "source supplied in this project's task brief.",
         },
         "voxel_size_m": {
             "type": "number",
@@ -72,15 +75,22 @@ def _source_file(source_path):
 def import_glb(source_path, voxel_size_m=DEFAULT_CELL_SIZE_M, part_ids=None, *, surface_faces=None,
                local_refinement=None, projection_grids=None):
     """Return a content-addressed GLB-derived voxel asset and its immutable source bytes."""
-    path = _source_file(source_path)
+    if isinstance(source_path, str) and source_path.startswith("attachment:"):
+        attachment = project_model_attachment.get()
+        if attachment is None or attachment[0] != source_path:
+            raise WorldError("无法从当前工程读取此模型附件")
+        path = attachment[1]
+        source_uri = source_path
+    else:
+        path = _source_file(source_path)
+        uri_root = MODEL_ROOT if path.is_relative_to(MODEL_ROOT.resolve()) else MODEL_ROOT.parent.parent
+        source_uri = path.relative_to(uri_root.resolve()).as_posix()
     with path.open("rb") as stream:
         raw_source = stream.read(MAX_SOURCE_BYTES + 1)
     reads = current_geometry_reads.get()
     if reads is not None:
         reads.source_blob_reads += 1
         reads.source_blob_bytes += len(raw_source)
-    uri_root = MODEL_ROOT if path.is_relative_to(MODEL_ROOT.resolve()) else MODEL_ROOT.parent.parent
-    source_uri = path.relative_to(uri_root.resolve()).as_posix()
     options = {"projection_grids": projection_grids} if projection_grids is not None else {}
     meshes = None
     if local_refinement is not None:

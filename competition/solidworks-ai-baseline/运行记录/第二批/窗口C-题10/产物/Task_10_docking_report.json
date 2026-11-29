@@ -1,0 +1,45 @@
+{
+  "source_file": "AI_Geometry_Input.glb",
+  "source_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcB54c76e2",
+  "units": "m",
+  "up_axis": "Y",
+  "reference": "Launch-pad coordinates remain fixed. The rocket is rotated about the vertical +Y axis through the global origin, then translated horizontally and lowered.",
+  "horizontal_rotation_deg": 40.0,
+  "rotation_matrix_xz": [[0.76604444, 0.64278761], [-0.64278761, 0.76604444]],
+  "horizontal_translation_m": [-0.33723198, 0.60932303],
+  "vertical_translation_m": -0.9,
+  "combined_transform": {
+    "x_prime": "0.76604444*x + 0.64278761*z - 0.33723198",
+    "y_prime": "y - 0.9",
+    "z_prime": "-0.64278761*x + 0.76604444*z + 0.60932303"
+  },
+  "pin_slot_correspondence": [
+    {"pin": "P1", "slot": "S1", "pin_size_m": [0.3, 0.2], "slot_size_m": [0.308, 0.208], "clearance_each_side_mm": 4},
+    {"pin": "P2", "slot": "S2", "pin_size_m": [0.24, 0.17], "slot_size_m": [0.248, 0.178], "clearance_each_side_mm": 4},
+    {"pin": "P3", "slot": "S3", "pin_size_m": [0.28, 0.2], "slot_size_m": [0.288, 0.208], "clearance_each_side_mm": 4}
+  ],
+  "vertical_fit": {
+    "support_surface_source_y_m": 1.5,
+    "platform_top_y_m": 0.6,
+    "required_downward_translation_m": -0.9,
+    "pin_tip_source_y_m": 1.1,
+    "pin_tip_final_y_m": 0.2,
+    "slot_bottom_y_m": 0.17,
+    "pin_tip_to_slot_bottom_gap_mm": 30
+  },
+  "path_check": {
+    "horizontal_alignment_occurs_above_platform": true,
+    "descent_direction": "parallel to -Y, perpendicular to the platform top",
+    "footprints_inside_corresponding_slot_openings": true,
+    "final_intersection_volume_m3": 0.0,
+    "vertical_positions_boolean_checked": 901,
+    "interfering_path_positions": 0,
+    "support_face_area_m2": 1.2948356323491612,
+    "support_face_y_after_docking_m": 0.6,
+    "support_plane_contact": true,
+    "solidworks_assembly_interference_tool_used": false,
+    "validation_basis": "Watertight welded component meshes, 901 manifold boolean-intersection checks across the full 0.9 m vertical descent, 4 mm per-side pin/slot clearance, 30 mm pin-to-slot-bottom clearance, and support-face plane coincidence"
+  },
+  "solidworks_output": "Rocket_docked_solid.SLDPRT",
+  "solidworks_output_type": "SolidWorks solid-body import saved as SLDPRT"
+}

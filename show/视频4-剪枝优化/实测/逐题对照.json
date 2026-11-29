@@ -1,0 +1,910 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "angrid_audit": "outputs/geometry-optimization-20261129/ten-task-cost-audit.json",
+    "solidworks_summary": "competition/solidworks-ai-baseline/运行记录/逐题用时与执行步骤.md",
+    "solidworks_outer_calls": "competition/solidworks-ai-baseline/运行记录/工具调用汇总.csv",
+    "solidworks_response_usage": "competition/solidworks-ai-baseline/运行记录/模型响应用量.csv",
+    "solidworks_sessions": "competition/solidworks-ai-baseline/运行记录/会话用量.csv"
+  },
+  "methods": {
+    "angrid": "2026-11-29。每题一个独立主代理与工程，gpt-6.2-astra / high，voxel。05、06、10 取优化后的完成轮；其余七题取冻结复测。07 初次被拒的 12.375 秒缺少 token 样本，未计入。整轮含模型推理和工具往返，各题可能同时运行。",
+    "solidworks": "2026-11-28。gpt-6.2-astra / ultra，一个主线程加三个子线程跨题并行。主线程串行操作 SolidWorks 2026，部分几何计算由外部脚本完成。每题一个有明确起止的阶段，其他两列覆盖该题所有可归属外层调用及模型响应，可发生在阶段外。",
+    "tokens": "缓存输入已计入输入，推理输出已计入输出。AnGrid 单题取文档、线程匹配的最后累计账单。SolidWorks 逐响应去重，再按唯一归属计量，累计输入含共享上下文。共享和跨题操作仅进入总账。",
+    "time_and_scope": "AnGrid 的十题 turn_ms 之和为逐题独立整轮耗时累计，部分运行重叠。SolidWorks batch_wall_seconds 是单次总控从开始至完成的真实墙钟，含准备、等待、排错与归档。stage_seconds 是局部任务计时。attributed_tool_seconds 是可归属外层调用的各自等待时间之和，可能重叠。",
+    "missing": "SolidWorks 逐题完整墙钟以及十场独立单代理的时间、调用数和 token 均未单独测量。by_thread 可查看原混跑里各线程的可归属活动，单题全量与共享部分没有唯一分摊。",
+    "geometry_counters": "AnGrid 节点查找含缓存命中。coarse_cell_pair_tests 统计每次调用新增的粗格对测试。SolidWorks 工作流未记录对应的节点或格对计数。"
+  },
+  "tasks": [
+    {
+      "id": "01",
+      "name": "空间变换",
+      "angrid": {
+        "turn_ms": 891485,
+        "business_calls": 80,
+        "sum_business_tool_ms": 17806,
+        "metered_model_requests": 33,
+        "node_lookups": 5884,
+        "max_node_lookups_per_call": 1494,
+        "coarse_cell_pair_tests": 0,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 1852053,
+          "cached_input_tokens": 1488874,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 11549,
+          "reasoning_output_tokens": 3056,
+          "total_tokens": 1863602
+        },
+        "record_directory": "outputs/ten-rerun-20261129/task01",
+        "session_usage_log": ".angrid/ten-rerun-20261129/runtime/.angrid/agent-workspaces/0909b241415a499cad5b7520a3a5121c/sessions/2026/11/29/rollout-2026-11-29T04-58-12-01a223f3-8663-7850-acd5-8e0c9f96183a.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 21,
+        "attributed_tool_seconds": 146.267,
+        "attributed_responses": 21,
+        "tokens": {
+          "input_tokens": 1834686,
+          "cached_input_tokens": 1792384,
+          "output_tokens": 11784,
+          "reasoning_output_tokens": 6675,
+          "total_tokens": 1846470
+        },
+        "stage": "房间参考件导入、另存并核对预览",
+        "stage_seconds": 63.456,
+        "stage_beijing": "19:58:18.250–19:59:21.706",
+        "record_line": 13,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 19,
+            "attributed_tool_seconds": 114.421,
+            "attributed_responses": 19,
+            "tokens": {
+              "input_tokens": 1693677,
+              "cached_input_tokens": 1658496,
+              "output_tokens": 8958,
+              "reasoning_output_tokens": 5199,
+              "total_tokens": 1702635
+            }
+          },
+          "official_tasks": {
+            "attributed_calls": 2,
+            "attributed_tool_seconds": 31.846,
+            "attributed_responses": 2,
+            "tokens": {
+              "input_tokens": 141009,
+              "cached_input_tokens": 133888,
+              "output_tokens": 2826,
+              "reasoning_output_tokens": 1476,
+              "total_tokens": 143835
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "02",
+      "name": "摆位与接触",
+      "angrid": {
+        "turn_ms": 961313,
+        "business_calls": 39,
+        "sum_business_tool_ms": 11440,
+        "metered_model_requests": 25,
+        "node_lookups": 20303,
+        "max_node_lookups_per_call": 5499,
+        "coarse_cell_pair_tests": 140,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 1559183,
+          "cached_input_tokens": 915526,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 7677,
+          "reasoning_output_tokens": 117,
+          "total_tokens": 1566860
+        },
+        "record_directory": "outputs/ten-rerun-20261129/task02",
+        "session_usage_log": ".angrid/ten-rerun-20261129/runtime/.angrid/agent-workspaces/1118d41adc4741eeaacea9b1f50a2665/sessions/2026/11/29/rollout-2026-11-29T04-32-21-01a223db-dc8a-7d02-bdba-8a369b75e0b0.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 13,
+        "attributed_tool_seconds": 42.688,
+        "attributed_responses": 14,
+        "tokens": {
+          "input_tokens": 1617774,
+          "cached_input_tokens": 1558656,
+          "output_tokens": 15201,
+          "reasoning_output_tokens": 10292,
+          "total_tokens": 1632975
+        },
+        "stage": "房间里椅脚、门、墙的接触复核回合",
+        "stage_seconds": 224.603,
+        "stage_beijing": "20:04:22.729–20:08:07.333",
+        "record_line": 14,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 9,
+            "attributed_tool_seconds": 25.692,
+            "attributed_responses": 9,
+            "tokens": {
+              "input_tokens": 1160603,
+              "cached_input_tokens": 1136512,
+              "output_tokens": 5649,
+              "reasoning_output_tokens": 3345,
+              "total_tokens": 1166252
+            }
+          },
+          "official_tasks": {
+            "attributed_calls": 4,
+            "attributed_tool_seconds": 16.996,
+            "attributed_responses": 5,
+            "tokens": {
+              "input_tokens": 457171,
+              "cached_input_tokens": 422144,
+              "output_tokens": 9552,
+              "reasoning_output_tokens": 6947,
+              "total_tokens": 466723
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "03",
+      "name": "测量与截面",
+      "angrid": {
+        "turn_ms": 155860,
+        "business_calls": 29,
+        "sum_business_tool_ms": 5734,
+        "metered_model_requests": 17,
+        "node_lookups": 3292,
+        "max_node_lookups_per_call": 1955,
+        "coarse_cell_pair_tests": 0,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 571629,
+          "cached_input_tokens": 474182,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5126,
+          "reasoning_output_tokens": 189,
+          "total_tokens": 576755
+        },
+        "record_directory": "outputs/ten-rerun-20261129/task03",
+        "session_usage_log": ".angrid/ten-rerun-20261129/runtime/.angrid/agent-workspaces/2c376b3888fd479f91baf021a72649b3/sessions/2026/11/29/rollout-2026-11-29T05-01-18-01a223f6-5f2b-77a2-9a2d-ae28fa888943.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 10,
+        "attributed_tool_seconds": 24.662,
+        "attributed_responses": 10,
+        "tokens": {
+          "input_tokens": 1873025,
+          "cached_input_tokens": 1859968,
+          "output_tokens": 4487,
+          "reasoning_output_tokens": 2908,
+          "total_tokens": 1877512
+        },
+        "stage": "模型 A 分体转换、导入、保存及读回",
+        "stage_seconds": 108.202,
+        "stage_beijing": "20:35:45.098–20:37:33.300",
+        "record_line": 15,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 9,
+            "attributed_tool_seconds": 19.521,
+            "attributed_responses": 9,
+            "tokens": {
+              "input_tokens": 1827651,
+              "cached_input_tokens": 1818112,
+              "output_tokens": 3157,
+              "reasoning_output_tokens": 2047,
+              "total_tokens": 1830808
+            }
+          },
+          "readme_analysis": {
+            "attributed_calls": 1,
+            "attributed_tool_seconds": 5.141,
+            "attributed_responses": 1,
+            "tokens": {
+              "input_tokens": 45374,
+              "cached_input_tokens": 41856,
+              "output_tokens": 1330,
+              "reasoning_output_tokens": 861,
+              "total_tokens": 46704
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "04",
+      "name": "规则检查",
+      "angrid": {
+        "turn_ms": 227000,
+        "business_calls": 26,
+        "sum_business_tool_ms": 8767,
+        "metered_model_requests": 15,
+        "node_lookups": 16704,
+        "max_node_lookups_per_call": 5499,
+        "coarse_cell_pair_tests": 123,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 1386859,
+          "cached_input_tokens": 986686,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 9067,
+          "reasoning_output_tokens": 360,
+          "total_tokens": 1395926
+        },
+        "record_directory": "outputs/ten-rerun-20261129/task04",
+        "session_usage_log": ".angrid/ten-rerun-20261129/runtime/.angrid/agent-workspaces/448422ede7b64948a3dc976b9f26d3b4/sessions/2026/11/29/rollout-2026-11-29T05-13-09-01a22401-36f2-7b73-955f-cb5bac073df8.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 3,
+        "attributed_tool_seconds": 9.496,
+        "attributed_responses": 3,
+        "tokens": {
+          "input_tokens": 591101,
+          "cached_input_tokens": 583040,
+          "output_tokens": 2409,
+          "reasoning_output_tokens": 2107,
+          "total_tokens": 593510
+        },
+        "stage": "导入原房间、保存、读回包围盒",
+        "stage_seconds": 30.689,
+        "stage_beijing": "20:34:23.837–20:34:54.526",
+        "record_line": 16,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 3,
+            "attributed_tool_seconds": 9.496,
+            "attributed_responses": 3,
+            "tokens": {
+              "input_tokens": 591101,
+              "cached_input_tokens": 583040,
+              "output_tokens": 2409,
+              "reasoning_output_tokens": 2107,
+              "total_tokens": 593510
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "05",
+      "name": "摆位优化",
+      "angrid": {
+        "turn_ms": 266032,
+        "business_calls": 57,
+        "sum_business_tool_ms": 7971,
+        "metered_model_requests": 26,
+        "node_lookups": 588,
+        "max_node_lookups_per_call": 152,
+        "coarse_cell_pair_tests": 0,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 1196906,
+          "cached_input_tokens": 981197,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 6584,
+          "reasoning_output_tokens": 481,
+          "total_tokens": 1203490
+        },
+        "record_directory": "outputs/geometry-optimization-20261129/ai05/task05",
+        "session_usage_log": ".angrid/optimization-ai06-20261129/runtime/.angrid/agent-workspaces/f354c356ee114bd9b4f3c822bbb499fb/sessions/2026/11/29/rollout-2026-11-29T06-09-21-01a22434-ad2d-7df3-bbcf-ef40ec50a196.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 4,
+        "attributed_tool_seconds": 21.52,
+        "attributed_responses": 4,
+        "tokens": {
+          "input_tokens": 661636,
+          "cached_input_tokens": 657920,
+          "output_tokens": 1315,
+          "reasoning_output_tokens": 566,
+          "total_tokens": 662951
+        },
+        "stage": "导入位置 2、保存、读回包围盒",
+        "stage_seconds": 30.236,
+        "stage_beijing": "20:26:11.620–20:26:41.856",
+        "record_line": 17,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 4,
+            "attributed_tool_seconds": 21.52,
+            "attributed_responses": 4,
+            "tokens": {
+              "input_tokens": 661636,
+              "cached_input_tokens": 657920,
+              "output_tokens": 1315,
+              "reasoning_output_tokens": 566,
+              "total_tokens": 662951
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "06",
+      "name": "参数化编辑",
+      "angrid": {
+        "turn_ms": 336609,
+        "business_calls": 63,
+        "sum_business_tool_ms": 16409,
+        "metered_model_requests": 33,
+        "node_lookups": 2709,
+        "max_node_lookups_per_call": 245,
+        "coarse_cell_pair_tests": 0,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 1480633,
+          "cached_input_tokens": 1217940,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 6978,
+          "reasoning_output_tokens": 446,
+          "total_tokens": 1487611
+        },
+        "record_directory": "outputs/geometry-optimization-20261129/ai06/task06",
+        "session_usage_log": ".angrid/optimization-ai06-20261129/runtime/.angrid/agent-workspaces/0dc5ac79109444b9b2c92ea3d9acd2a6/sessions/2026/11/29/rollout-2026-11-29T06-07-48-01a22433-421e-7400-8a67-55aef6e4b566.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 18,
+        "attributed_tool_seconds": 65.303,
+        "attributed_responses": 18,
+        "tokens": {
+          "input_tokens": 3299927,
+          "cached_input_tokens": 3276288,
+          "output_tokens": 10496,
+          "reasoning_output_tokens": 5673,
+          "total_tokens": 3310423
+        },
+        "stage": "5.4 m 圆窗件首轮导入至预览",
+        "stage_seconds": 88.198,
+        "stage_beijing": "20:22:39.002–20:24:07.200",
+        "record_line": 18,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 18,
+            "attributed_tool_seconds": 65.303,
+            "attributed_responses": 18,
+            "tokens": {
+              "input_tokens": 3299927,
+              "cached_input_tokens": 3276288,
+              "output_tokens": 10496,
+              "reasoning_output_tokens": 5673,
+              "total_tokens": 3310423
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "07",
+      "name": "原件改面",
+      "angrid": {
+        "turn_ms": 193843,
+        "business_calls": 32,
+        "sum_business_tool_ms": 4474,
+        "metered_model_requests": 24,
+        "node_lookups": 4147,
+        "max_node_lookups_per_call": 954,
+        "coarse_cell_pair_tests": 0,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 906864,
+          "cached_input_tokens": 792089,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5499,
+          "reasoning_output_tokens": 141,
+          "total_tokens": 912363
+        },
+        "record_directory": "outputs/ten-rerun-20261129/task07",
+        "session_usage_log": ".angrid/ten-rerun-20261129/runtime/.angrid/agent-workspaces/522bbf1ec0244a4484a713932504fa2c/sessions/2026/11/29/rollout-2026-11-29T04-58-01-01a223f3-5c80-7180-ae1f-465c9af061fa.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 20,
+        "attributed_tool_seconds": 40.693,
+        "attributed_responses": 20,
+        "tokens": {
+          "input_tokens": 2987444,
+          "cached_input_tokens": 2963584,
+          "output_tokens": 6078,
+          "reasoning_output_tokens": 2679,
+          "total_tokens": 2993522
+        },
+        "stage": "方体、切球的导入与实体读回",
+        "stage_seconds": 152.389,
+        "stage_beijing": "20:19:39.020–20:22:11.409",
+        "record_line": 19,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 20,
+            "attributed_tool_seconds": 40.693,
+            "attributed_responses": 20,
+            "tokens": {
+              "input_tokens": 2987444,
+              "cached_input_tokens": 2963584,
+              "output_tokens": 6078,
+              "reasoning_output_tokens": 2679,
+              "total_tokens": 2993522
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "08",
+      "name": "连续开门",
+      "angrid": {
+        "turn_ms": 803437,
+        "business_calls": 39,
+        "sum_business_tool_ms": 4426,
+        "metered_model_requests": 23,
+        "node_lookups": 2064,
+        "max_node_lookups_per_call": 638,
+        "coarse_cell_pair_tests": 17247,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 1538403,
+          "cached_input_tokens": 1055315,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 10108,
+          "reasoning_output_tokens": 737,
+          "total_tokens": 1548511
+        },
+        "record_directory": "outputs/ten-rerun-20261129/task08",
+        "session_usage_log": ".angrid/ten-rerun-20261129/runtime/.angrid/agent-workspaces/d6676693aa444401bb8a49f28733fe3d/sessions/2026/11/29/rollout-2026-11-29T04-32-51-01a223dc-525d-7f51-86a5-ba405a31995e.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 17,
+        "attributed_tool_seconds": 44.071,
+        "attributed_responses": 17,
+        "tokens": {
+          "input_tokens": 3094131,
+          "cached_input_tokens": 3059968,
+          "output_tokens": 30095,
+          "reasoning_output_tokens": 24468,
+          "total_tokens": 3124226
+        },
+        "stage": "试算门扇尺寸至运行修订脚本",
+        "stage_seconds": 216.667,
+        "stage_beijing": "20:28:49.750–20:32:26.417",
+        "record_line": 20,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 14,
+            "attributed_tool_seconds": 35.017,
+            "attributed_responses": 14,
+            "tokens": {
+              "input_tokens": 2842301,
+              "cached_input_tokens": 2823680,
+              "output_tokens": 11512,
+              "reasoning_output_tokens": 6894,
+              "total_tokens": 2853813
+            }
+          },
+          "repo_context": {
+            "attributed_calls": 3,
+            "attributed_tool_seconds": 9.054,
+            "attributed_responses": 3,
+            "tokens": {
+              "input_tokens": 251830,
+              "cached_input_tokens": 236288,
+              "output_tokens": 18583,
+              "reasoning_output_tokens": 17574,
+              "total_tokens": 270413
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "09",
+      "name": "匿名识别",
+      "angrid": {
+        "turn_ms": 950078,
+        "business_calls": 78,
+        "sum_business_tool_ms": 12093,
+        "metered_model_requests": 30,
+        "node_lookups": 32693,
+        "max_node_lookups_per_call": 3188,
+        "coarse_cell_pair_tests": 0,
+        "manifest_records_loaded": 16040,
+        "tokens": {
+          "input_tokens": 2145789,
+          "cached_input_tokens": 1561588,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 15716,
+          "reasoning_output_tokens": 5648,
+          "total_tokens": 2161505
+        },
+        "record_directory": "outputs/ten-rerun-20261129/task09",
+        "session_usage_log": ".angrid/ten-rerun-20261129/runtime/.angrid/agent-workspaces/2c76cecb473f4218a25a7815e9022e96/sessions/2026/11/29/rollout-2026-11-29T05-01-06-01a223f6-2f59-7773-8044-d839b9648902.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 6,
+        "attributed_tool_seconds": 14.988,
+        "attributed_responses": 6,
+        "tokens": {
+          "input_tokens": 991061,
+          "cached_input_tokens": 974976,
+          "output_tokens": 6005,
+          "reasoning_output_tokens": 3595,
+          "total_tokens": 997066
+        },
+        "stage": "匿名网格导入、保存、读回包围盒",
+        "stage_seconds": 24.905,
+        "stage_beijing": "20:25:29.253–20:25:54.158",
+        "record_line": 21,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 5,
+            "attributed_tool_seconds": 10.922,
+            "attributed_responses": 5,
+            "tokens": {
+              "input_tokens": 929206,
+              "cached_input_tokens": 922752,
+              "output_tokens": 5577,
+              "reasoning_output_tokens": 3454,
+              "total_tokens": 934783
+            }
+          },
+          "repo_context": {
+            "attributed_calls": 1,
+            "attributed_tool_seconds": 4.066,
+            "attributed_responses": 1,
+            "tokens": {
+              "input_tokens": 61855,
+              "cached_input_tokens": 52224,
+              "output_tokens": 428,
+              "reasoning_output_tokens": 141,
+              "total_tokens": 62283
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "10",
+      "name": "火箭配合",
+      "angrid": {
+        "turn_ms": 226515,
+        "business_calls": 26,
+        "sum_business_tool_ms": 12235,
+        "metered_model_requests": 26,
+        "node_lookups": 14857,
+        "max_node_lookups_per_call": 5870,
+        "coarse_cell_pair_tests": 0,
+        "manifest_records_loaded": 0,
+        "tokens": {
+          "input_tokens": 1153893,
+          "cached_input_tokens": 951224,
+          "cache_write_input_tokens": 0,
+          "output_tokens": 5665,
+          "reasoning_output_tokens": 390,
+          "total_tokens": 1159558
+        },
+        "record_directory": "outputs/geometry-optimization-20261129/ai10/task10",
+        "session_usage_log": ".angrid/optimization-ai06-20261129/runtime/.angrid/agent-workspaces/c9baf873c9ae431ea59e06bd097b39e4/sessions/2026/11/29/rollout-2026-11-29T06-09-50-01a22435-1cd0-75b2-9141-bcee674fa915.jsonl"
+      },
+      "solidworks": {
+        "attributed_calls": 49,
+        "attributed_tool_seconds": 164.295,
+        "attributed_responses": 49,
+        "tokens": {
+          "input_tokens": 9284254,
+          "cached_input_tokens": 8954368,
+          "output_tokens": 30510,
+          "reasoning_output_tokens": 16124,
+          "total_tokens": 9314764
+        },
+        "stage": "编写下降检查、两次运行及中间修订",
+        "stage_seconds": 87.88,
+        "stage_beijing": "21:07:07.265–21:08:35.145",
+        "record_line": 22,
+        "task_wall_seconds": null,
+        "independent_single_agent_tokens": null,
+        "independent_single_agent_wall_seconds": null,
+        "by_thread": {
+          "main": {
+            "attributed_calls": 42,
+            "attributed_tool_seconds": 140.772,
+            "attributed_responses": 42,
+            "tokens": {
+              "input_tokens": 8683638,
+              "cached_input_tokens": 8462848,
+              "output_tokens": 18747,
+              "reasoning_output_tokens": 7884,
+              "total_tokens": 8702385
+            }
+          },
+          "repo_context": {
+            "attributed_calls": 7,
+            "attributed_tool_seconds": 23.523,
+            "attributed_responses": 7,
+            "tokens": {
+              "input_tokens": 600616,
+              "cached_input_tokens": 491520,
+              "output_tokens": 11763,
+              "reasoning_output_tokens": 8240,
+              "total_tokens": 612379
+            }
+          }
+        }
+      }
+    }
+  ],
+  "totals": {
+    "angrid": {
+      "turn_ms": 5012172,
+      "business_calls": 469,
+      "sum_business_tool_ms": 101355,
+      "metered_model_requests": 252,
+      "node_lookups": 103241,
+      "coarse_cell_pair_tests": 17510,
+      "tokens": {
+        "input_tokens": 13792212,
+        "cached_input_tokens": 10424621,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 83969,
+        "reasoning_output_tokens": 11565,
+        "total_tokens": 13876181
+      },
+      "agent_turn_seconds_sum": 5012.172,
+      "agent_turn_count": 10
+    },
+    "solidworks": {
+      "batch_wall_seconds": 6333.73,
+      "attributed_calls": 161,
+      "attributed_tool_seconds": 573.983,
+      "attributed_responses": 162,
+      "attributed_tokens": 26353419,
+      "shared_tokens": 13341960,
+      "batch_tokens": 39695379,
+      "batch_responses": 295,
+      "batch_outer_calls": 285,
+      "batch_outer_call_wait_seconds_sum": 886.088,
+      "shared_outer_calls": 124,
+      "shared_tool_seconds_sum": 312.105,
+      "token_meters": {
+        "attributed": {
+          "input_tokens": 26235039,
+          "cached_input_tokens": 25681152,
+          "output_tokens": 118380,
+          "reasoning_output_tokens": 75087,
+          "total_tokens": 26353419
+        },
+        "shared": {
+          "input_tokens": 13218137,
+          "cached_input_tokens": 12753280,
+          "output_tokens": 123823,
+          "reasoning_output_tokens": 78768,
+          "total_tokens": 13341960
+        },
+        "batch": {
+          "input_tokens": 39453176,
+          "cached_input_tokens": 38434432,
+          "output_tokens": 242203,
+          "reasoning_output_tokens": 153855,
+          "total_tokens": 39695379
+        }
+      },
+      "agent_turn_seconds_sum": 8629.273,
+      "agent_turn_count": 9,
+      "agent_threads": 4,
+      "subagent_turn_seconds_sum": 2295.543
+    }
+  },
+  "solidworks_shared_by_label": {
+    "01/04/05": {
+      "attributed_calls": 12,
+      "attributed_tool_seconds": 31.858,
+      "attributed_responses": 13,
+      "tokens": {
+        "input_tokens": 823800,
+        "cached_input_tokens": 713856,
+        "output_tokens": 25432,
+        "reasoning_output_tokens": 20253,
+        "total_tokens": 849232
+      }
+    },
+    "02/03/07": {
+      "attributed_calls": 9,
+      "attributed_tool_seconds": 25.849,
+      "attributed_responses": 10,
+      "tokens": {
+        "input_tokens": 398717,
+        "cached_input_tokens": 377344,
+        "output_tokens": 12037,
+        "reasoning_output_tokens": 8110,
+        "total_tokens": 410754
+      }
+    },
+    "06/07": {
+      "attributed_calls": 1,
+      "attributed_tool_seconds": 1.26,
+      "attributed_responses": 1,
+      "tokens": {
+        "input_tokens": 216331,
+        "cached_input_tokens": 215552,
+        "output_tokens": 1295,
+        "reasoning_output_tokens": 79,
+        "total_tokens": 217626
+      }
+    },
+    "06/08/09/10": {
+      "attributed_calls": 7,
+      "attributed_tool_seconds": 16.344,
+      "attributed_responses": 8,
+      "tokens": {
+        "input_tokens": 573081,
+        "cached_input_tokens": 552576,
+        "output_tokens": 7808,
+        "reasoning_output_tokens": 4840,
+        "total_tokens": 580889
+      }
+    },
+    "共用": {
+      "attributed_calls": 95,
+      "attributed_tool_seconds": 236.794,
+      "attributed_responses": 101,
+      "tokens": {
+        "input_tokens": 11206208,
+        "cached_input_tokens": 10893952,
+        "output_tokens": 77251,
+        "reasoning_output_tokens": 45486,
+        "total_tokens": 11283459
+      }
+    }
+  },
+  "solidworks_agent_timing": {
+    "summary_csv": "competition/solidworks-ai-baseline/运行记录/会话用量.csv",
+    "raw_log_directory": "C:/Users/Administrator/.codex/sessions/2026/11/28",
+    "clock": "task_complete.duration_ms；各轮按 turn_id 配对 task_started 和 task_complete，并核对会话用量表中的日志行号和起止时刻。",
+    "scope": "只计首轮主任务时间窗内完成的九个任务轮。包括一次 6.319 秒的追加任务失败。子线程两次分派之间的空档、分叉时继承父任务后立即中止的启动事件，以及归档完成以后的轮次均排除。",
+    "interpretation": "每线程按任务轮时长求和，再将四线程相加。回合内模型推理、工具执行和等待均计入；父线程等待子线程时，两者各自计时。墙钟采用整个时间窗内持续运行的总控主轮平台时长。记录的事件写入时刻相减与平台时长可有亚秒差异。",
+    "main_turn_start_beijing": "2026-11-28 19:39:42.352+08:00",
+    "main_turn_end_beijing": "2026-11-28 21:25:15.809+08:00",
+    "main_event_timestamp_span_seconds": 6333.457,
+    "threads": [
+      {
+        "thread": "main",
+        "turn_count": 1,
+        "agent_turn_seconds": 6333.73,
+        "log": "rollout-2026-11-28T19-39-12-01a221f3-be38-75b0-9e3b-e3c6371efb46.jsonl",
+        "turns": [
+          {
+            "turn_id": "01a221f4-3477-7190-801b-1f9e011b0dc1",
+            "scope": "总控、串行 CAD、排错、归档与最终打包",
+            "started_beijing": "2026-11-28 19:39:42.352+08:00",
+            "ended_beijing": "2026-11-28 21:25:15.809+08:00",
+            "duration_ms": 6333730,
+            "task_started_line": 2,
+            "task_complete_line": 1436
+          }
+        ]
+      },
+      {
+        "thread": "official_tasks",
+        "turn_count": 3,
+        "agent_turn_seconds": 1000.647,
+        "log": "rollout-2026-11-28T19-40-35-01a221f5-0545-7452-9ccb-b2cc83d46141.jsonl",
+        "turns": [
+          {
+            "turn_id": "01a221f5-079e-7831-afdd-b3a0e2d60805",
+            "scope": "赛题及验收口径",
+            "started_beijing": "2026-11-28 19:40:36.132+08:00",
+            "ended_beijing": "2026-11-28 19:41:59.504+08:00",
+            "duration_ms": 83372,
+            "task_started_line": 41,
+            "task_complete_line": 80
+          },
+          {
+            "turn_id": "01a221fa-192c-7643-9e76-e0f139eaabb2",
+            "scope": "01/04/05 离线几何",
+            "started_beijing": "2026-11-28 19:46:08.306+08:00",
+            "ended_beijing": "2026-11-28 19:57:40.978+08:00",
+            "duration_ms": 692672,
+            "task_started_line": 81,
+            "task_complete_line": 204
+          },
+          {
+            "turn_id": "01a2220a-cc43-7163-a66e-b7ea900273ac",
+            "scope": "02 房间接触子任务",
+            "started_beijing": "2026-11-28 20:04:22.729+08:00",
+            "ended_beijing": "2026-11-28 20:08:07.333+08:00",
+            "duration_ms": 224603,
+            "task_started_line": 205,
+            "task_complete_line": 246
+          }
+        ]
+      },
+      {
+        "thread": "readme_analysis",
+        "turn_count": 2,
+        "agent_turn_seconds": 375.934,
+        "log": "rollout-2026-11-28T19-39-54-01a221f4-657b-7131-a156-912307943bd8.jsonl",
+        "turns": [
+          {
+            "turn_id": "01a221f4-67b9-7963-9e64-67a688e1ab1b",
+            "scope": "执行手册与分题",
+            "started_beijing": "2026-11-28 19:39:55.198+08:00",
+            "ended_beijing": "2026-11-28 19:40:48.797+08:00",
+            "duration_ms": 53599,
+            "task_started_line": 23,
+            "task_complete_line": 55
+          },
+          {
+            "turn_id": "01a221fb-31ee-74b0-9cf3-1f93cba6df2b",
+            "scope": "02/03/07 模型 A 离线计算",
+            "started_beijing": "2026-11-28 19:47:20.309+08:00",
+            "ended_beijing": "2026-11-28 19:52:42.644+08:00",
+            "duration_ms": 322335,
+            "task_started_line": 56,
+            "task_complete_line": 131
+          }
+        ]
+      },
+      {
+        "thread": "repo_context",
+        "turn_count": 3,
+        "agent_turn_seconds": 918.962,
+        "log": "rollout-2026-11-28T19-40-01-01a221f4-7f51-7672-801d-0fac99a706bf.jsonl",
+        "turns": [
+          {
+            "turn_id": "01a221f4-8156-76c3-b8a8-84c6e5ec6356",
+            "scope": "目录与可用输入",
+            "started_beijing": "2026-11-28 19:40:01.756+08:00",
+            "ended_beijing": "2026-11-28 19:40:50.673+08:00",
+            "duration_ms": 48917,
+            "task_started_line": 28,
+            "task_complete_line": 60
+          },
+          {
+            "turn_id": "01a221f9-f900-7020-bd0c-689b7102db52",
+            "scope": "追加任务失败",
+            "started_beijing": "2026-11-28 19:46:00.069+08:00",
+            "ended_beijing": "2026-11-28 19:46:06.388+08:00",
+            "duration_ms": 6319,
+            "task_started_line": 61,
+            "task_complete_line": 69
+          },
+          {
+            "turn_id": "01a221fb-5479-7dc0-9c5f-04b387a4d2c7",
+            "scope": "06/08/09/10 离线几何",
+            "started_beijing": "2026-11-28 19:47:29.021+08:00",
+            "ended_beijing": "2026-11-28 20:01:52.747+08:00",
+            "duration_ms": 863726,
+            "task_started_line": 70,
+            "task_complete_line": 224
+          }
+        ]
+      }
+    ]
+  }
+}

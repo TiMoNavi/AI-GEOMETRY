@@ -9,7 +9,7 @@ from shapely.errors import ShapelyError, UnsupportedGEOSVersionError
 from shapely.geometry import Polygon
 import trimesh
 
-from ..topology.boundary import boundary_edges, boundary_rings
+from ..topology.boundary import boundary_edges, boundary_rings, recorded_contours
 from ..topology.solid_topology import SolidTopology
 from ...core.errors import WorldError
 from ...core.validation import finite_number
@@ -99,7 +99,7 @@ def _cap(vertices, normal, boundary):
             faces.append(ids)
     if not faces or boundary_edges(faces) != {(b, a) for a, b in boundary}:
         raise WorldError("cap constraints do not reproduce every oriented seam edge")
-    return np.asarray(faces), math.fsum(areas), len(rings)
+    return np.asarray(faces), math.fsum(areas), rings
 
 
 def _volume(vertices, faces, origin):
@@ -192,7 +192,7 @@ def partition_mesh(mesh, plane_point_m, plane_normal, *, tolerance_m=1e-9, candi
         raise WorldError("clipped sides have inconsistent seam edges")
     positions = np.asarray(positions)
     try:
-        cap, expected_area, loops = _cap(positions, normal, seam)
+        cap, expected_area, rings = _cap(positions, normal, seam)
     except (ShapelyError, UnsupportedGEOSVersionError) as exc:
         raise WorldError(f"could not triangulate the cut contours: {exc}") from exc
     a, b, c = positions[cap].transpose(1, 0, 2)
@@ -203,7 +203,8 @@ def partition_mesh(mesh, plane_point_m, plane_normal, *, tolerance_m=1e-9, candi
     source_volume = _volume(vertices, faces, vertices[0])
     results = []
     report = {"plane_point_m": anchor.tolist(), "plane_normal": normal.tolist(),
-              "tolerance_m": tolerance_m, "loop_count": loops, "seam_edge_count": len(seam),
+              "tolerance_m": tolerance_m, "loop_count": len(rings), "seam_edge_count": len(seam),
+              "seam_contours_m": recorded_contours(positions, rings),
               "cap_area_m2": area, "source_volume_m3": source_volume,
               "source_triangle_count": len(faces),
               "candidate_triangle_count": len(faces) - int(np.count_nonzero(skip_clipping))}

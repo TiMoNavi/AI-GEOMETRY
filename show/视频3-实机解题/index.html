@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>第三段 · AnGrid 实机解题</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter,"Microsoft YaHei",system-ui,sans-serif; color: #e6edf3; background: #111820; }
+  body { max-width: 1380px; margin: auto; padding: 1.1rem clamp(.8rem,3vw,3rem) 2rem; }
+  header,nav,footer { display: flex; flex-wrap: wrap; align-items: baseline; gap: .6rem 1.5rem; }
+  header { justify-content: space-between; margin-bottom: .7rem; }
+  h1 { font-size: clamp(1.25rem,2.4vw,1.8rem); margin: 0; }
+  a { color: #a6ded8; text-underline-offset: .23em; }
+  video { display: block; width: 100%; max-height: 78vh; background: #0c1118; }
+  nav,footer { padding: .9rem 0; }
+  nav a { padding: .25rem 0; }
+  footer { border-top: 1px solid #344150; font-size: .92rem; }
+  :focus-visible { outline: 2px solid #a6ded8; outline-offset: 4px; }
+</style>
+<main>
+  <header><h1>第三段 · AnGrid 实机解题</h1><a href="第三段-实机解题.mp4" download>下载 MP4</a></header>
+  <video id="film" controls preload="metadata" playsinline aria-label="匿名识别、开门碰椅和切球翻底，含冻结稿配音">
+    <source src="第三段-实机解题.mp4" type="video/mp4">
+  </video>
+  <nav aria-label="实机章节">
+    <a href="#t=0">00:00　匿名网格辨认</a>
+    <a href="#t=33">00:33　开门碰椅</a>
+    <a href="#t=51">00:51　切球翻底</a>
+  </nav>
+  <footer><a href="视频3-旁白初稿.md">冻结旁白原稿</a><a href="视频3-实机取材与剪辑.md">逐句取材与原始回执</a><a href="制作/第三段-冻结旁白.vtt" download>下载中文字幕</a></footer>
+</main>
+<script>
+  const film = document.getElementById('film');
+  function seekFromHash() {
+    const match = /^#t=(\d+)$/.exec(location.hash);
+    if (match && Number(match[1]) < film.duration) film.currentTime = Number(match[1]);
+  }
+  film.addEventListener('loadedmetadata', seekFromHash);
+  window.addEventListener('hashchange', seekFromHash);
+  document.querySelector('nav').addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || film.readyState < 1) return;
+    event.preventDefault();
+    history.replaceState(null, '', link.hash);
+    seekFromHash();
+    film.play().catch(() => {});
+  });
+</script>
+</html>

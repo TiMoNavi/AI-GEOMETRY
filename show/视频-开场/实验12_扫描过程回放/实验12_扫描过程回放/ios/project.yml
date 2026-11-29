@@ -1,0 +1,40 @@
+name: HouseCapture
+options:
+  bundleIdPrefix: com.wesbos
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  xcodeVersion: "27.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  HouseCapture:
+    type: application
+    platform: iOS
+    sources: [HouseCapture]
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        PRODUCT_BUNDLE_IDENTIFIER: com.davidwilliams.roomdecorator.capture2026.replay
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_STYLE: Automatic
+    info:
+      path: HouseCapture/Info.plist
+      properties:
+        CFBundleDisplayName: 筑语扫描演示
+        NSCameraUsageDescription: 筑语扫描演示使用相机和 LiDAR 记录房间扫描过程与参考照片。
+        # Non-LiDAR devices can import and review scans; capture is checked at runtime.
+        ITSAppUsesNonExemptEncryption: false
+        HouseCapturePrivacyURL: "https://wesbos.github.io/3d-model-anything/privacy.html"
+        HouseCaptureSupportURL: "https://wesbos.github.io/3d-model-anything/support.html"
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UILaunchScreen: {}
+        # camera/AR app: no iPad split view, which also means portrait-only is allowed
+        UIRequiresFullScreen: true
+        UIStatusBarHidden: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown]

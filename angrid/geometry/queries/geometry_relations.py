@@ -15,7 +15,7 @@ from ...core.rotation import IDENTITY, is_lattice_rotation, rotate_bounds
 from ..assets.volume import part_volume_status, source_volume_status
 from ...core.errors import WorldError
 from ...core.validation import finite_number
-from ...core.world import geometry_world
+from ...core.world import geometry_world, require_entity
 
 
 @dataclass
@@ -288,15 +288,6 @@ def _width(lower, upper):
     return math.nextafter(width, math.inf) if Fraction(width) < exact else width
 
 
-def _entity(world, entity_id):
-    if not isinstance(entity_id, str) or not entity_id.strip():
-        raise WorldError("entity IDs must be non-empty strings")
-    entity = next((item for item in world["entities"] if item["id"] == entity_id), None)
-    if entity is None:
-        raise WorldError(f"unknown entity ID: {entity_id}")
-    return entity
-
-
 def _complete_source_face_index(part):
     count = part.get("indexed_surface_face_count")
     if count is None:
@@ -500,8 +491,8 @@ def query_entity_relation(world, entity_a_id, entity_b_id, *, part_a_id=None, pa
         )
     world = geometry_world(world)
     geometry_assets = geometry_assets or {}
-    entity_a = _entity(world, entity_a_id)
-    entity_b = _entity(world, entity_b_id)
+    entity_a = require_entity(world, entity_a_id)
+    entity_b = require_entity(world, entity_b_id)
     if (entity_a_id == entity_b_id and
             (part_a_id is None or part_b_id is None or part_a_id == part_b_id)):
         raise WorldError("the two geometry targets must be distinct")
@@ -635,7 +626,7 @@ def _query_adaptive_cell_relation(world, entity_a_id, entity_b_id, *, part_a_id,
     allowed = {"source_policy", "epsilon_m", "max_cells", "threshold_m", "triangle_budget"}
     if set(options) - allowed:
         raise WorldError("adaptive_cells accepts epsilon_m, max_cells, threshold_m, and triangle_budget")
-    first, second = _entity(world, entity_a_id), _entity(world, entity_b_id)
+    first, second = require_entity(world, entity_a_id), require_entity(world, entity_b_id)
     if (entity_a_id == entity_b_id and
             (part_a_id is None or part_b_id is None or part_a_id == part_b_id)):
         raise WorldError("the two geometry targets must be distinct")

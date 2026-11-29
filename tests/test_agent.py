@@ -89,10 +89,20 @@ def test_voxel_prompt_uses_only_open_geometry_operations():
     assert "include_diagnostics=true" in prompt
     assert "装配配合按两轮组织" in prompt
     assert "这些语义名称先当作假设" in prompt
-    assert "geometry-inspect-surface-region" in prompt
-    assert "geometry-detach-surface-region" in prompt
+    assert "geometry-read-cell-surface" in prompt
+    assert "仅展开仍影响结果的混合或边界分支" in prompt
+    assert "返回零格只说明本次局部范围" in prompt
+    assert "回执确认实际采用 Jev" in prompt
+    assert "Jev 只提出待检区域，不测量高度、距离或角度" in prompt
+    assert "先用覆盖目标区域的粗层实格判断范围" in prompt
+    assert "空结果本身不能证明几何不存在" in prompt
+    assert "沿原回执的 selection.regions 和同一快照递归细化" in prompt
+    assert "不得用 linked_profiles、索引网格或参数化编辑替代后仍称为立方格完成" in prompt
+    assert "也先用已有体素树定位目标区域和边界" in prompt
+    assert "引用实际执行的测格回执，并列出尚未排除的范围或误差" in prompt
+    assert "geometry-preview-split-components" in prompt
     assert "geometry-create-assembly" in prompt
-    assert "geometry-refine-region" in prompt
+    assert "geometry-select-cells" in prompt
     assert "selection.regions" in prompt
     assert "geometry-rotate" in prompt
     workflow = ".agents/skills/angrid-geometry/references/voxel-workflows.md"
@@ -100,8 +110,30 @@ def test_voxel_prompt_uses_only_open_geometry_operations():
     guide = (Path(__file__).resolve().parents[1] / workflow).read_text(encoding="utf-8")
     words = set(re.findall(r"[a-zA-Z][a-zA-Z0-9_-]*", prompt + guide))
     assert not (words & (TOOL_REGISTRY.keys() - VOXEL_TOOLS))
-    assert {"analyze_geometry_components", "geometry-inspect-surface-region", "geometry-detach-surface-region",
-            "geometry-refine-region"}.issubset(VOXEL_TOOLS)
+    assert {"analyze_geometry_components", "geometry-inspect-surface-region"}.isdisjoint(VOXEL_TOOLS)
+
+
+@pytest.mark.parametrize("brief", [None, {"task_statement": "识别局部结构", "task_constraints": "", "brief": {}}])
+def test_voxel_recognition_uses_previous_observations_in_both_solver_entrypoints(brief):
+    voxel = AgentRuntime._prompt("识别局部结构", "a" * 32, DEFAULT_PROJECT_SETTINGS, "voxel", task_brief=brief)
+    full = AgentRuntime._prompt("识别局部结构", "a" * 32, DEFAULT_PROJECT_SETTINGS, "full", task_brief=brief)
+
+    assert "从这次回执的 selection.regions" in voxel
+    assert "在 source_message 写明上次观察到了什么、为何选这支" in voxel
+    assert "geometry-prioritize-cell-regions（strategy=auto）" in voxel
+    assert "geometry-preview-split-components" in voxel and "geometry-split-components" in voxel
+    assert "已有独立对象就复用" in voxel
+    assert "完成格定位后仍有未决范围" in voxel
+    assert "从这次回执的 selection.regions" not in full
+
+
+@pytest.mark.parametrize("brief", [None, {"task_statement": "验证各支撑面接触状态", "task_constraints": "", "brief": {}}])
+@pytest.mark.parametrize("profile", ["voxel", "full"])
+def test_solver_reports_each_requested_support_in_its_snapshot(brief, profile):
+    prompt = AgentRuntime._prompt("核对支撑部位", "a" * 32, DEFAULT_PROJECT_SETTINGS, profile, task_brief=brief)
+    assert "每个状态逐个核对" in prompt
+    assert "每个部位的测量值、状态所在的工程快照及对应的实际工具回执" in prompt
+    assert "其余部位缺证时逐项标为未核实" in prompt
 
 
 def test_full_prompt_keeps_surface_fallback_after_cube_evidence():

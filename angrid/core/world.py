@@ -187,6 +187,15 @@ def geometry_world(world):
     return {**world, "format_version": world["format_version"] if world["format_version"] >= 4 else 2, "entities": entities}
 
 
+def require_entity(world, entity_id):
+    if not isinstance(entity_id, str) or not entity_id.strip():
+        raise WorldError("entity IDs must be non-empty strings")
+    for entity in world["entities"]:
+        if entity["id"] == entity_id:
+            return entity
+    raise WorldError(f"unknown entity ID: {entity_id}")
+
+
 def subtree_entity_ids(world, ids):
     """Return the selected nodes and all their descendants once. World must be validated."""
     if not isinstance(ids, (list, tuple)) or not all(isinstance(i, str) for i in ids):

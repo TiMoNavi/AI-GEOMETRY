@@ -58,6 +58,7 @@ async function connectTools(server, options) {
 }
 
 export default defineConfig({
+  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   plugins: [{
     name: "angrid-local-tools",
     configureServer(server) { return connectTools(server, server.config.server); },

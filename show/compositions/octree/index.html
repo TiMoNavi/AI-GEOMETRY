@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>一颗方块，怎样描述空间？</title>
+<link rel="stylesheet" href="assets/style.css"><script src="assets/gsap.min.js"></script></head>
+<body><main id="octree" data-composition-id="octree" data-start="0" data-duration="9" data-width="1280" data-height="720" data-fps="30">
+  <header><span>AI + GEOMETRY</span><span>空间表示研究手记</span></header>
+  <section class="copy"><p class="eyebrow">OCTREE SUBDIVISION</p><h1>一颗方块，<br>怎样描述空间？</h1><p class="lead">沿长、宽、高各切一刀，<br>每个立方体就分成八份。</p>
+  <div class="readout"><div><small>递归层级</small><strong id="level">0</strong></div><div><small>当前叶节点</small><strong id="leaves">1</strong></div></div></section>
+  <div id="model" aria-label="从一颗立方体逐层展开的三维模型"></div>
+  <div id="inset"><svg id="axis-map" viewBox="0 0 84 76" aria-hidden="true"></svg><span>三轴等分</span></div>
+  <footer><span id="caption">从一个立方体开始，记录它占据的空间。</span><span id="index">L0</span></footer>
+</main><script src="assets/bundle.js"></script><script>
+  const tl = gsap.timeline({paused: true});
+  const clock = {get seconds() { return 0; }, set seconds(t) { window.drawFrame(t); }};
+  tl.fromTo(clock, { seconds: 0 }, { seconds: 9, duration: 9, ease: 'none' }, 0);
+  window.__timelines = window.__timelines || {};
+  window.__timelines['octree'] = tl;
+</script></body></html>

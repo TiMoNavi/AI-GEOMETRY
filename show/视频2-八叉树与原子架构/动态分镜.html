@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>八叉树与原子操作 · 动态分镜</title>
+<style>
+@font-face{font-family:"Field Sans";src:url("分镜素材/NotoSansSC.woff") format("woff");font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--bg:#10171b;--line:#35474b;--white:#edf2ef;--muted:#a4bbb9;--amber:#ffca8e;--mint:#a4d5ce;--mono:Consolas,monospace}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:400 15px/1.65 "Field Sans","Microsoft YaHei",sans-serif}
+main{max-width:1490px;margin:auto;padding:clamp(18px,3.3vw,54px)}header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;padding-bottom:clamp(20px,2.3vw,34px)}
+h1,h2,h3,p{margin:0}.eyebrow{color:var(--mint);font-size:13px;letter-spacing:.13em;margin-bottom:7px}h1{font-size:clamp(30px,3.2vw,51px);line-height:1.25;letter-spacing:-.045em;font-weight:510}a{color:var(--muted);text-underline-offset:5px}a:hover{color:var(--white)}
+button,input{font:inherit}button{border:0;cursor:pointer;color:var(--muted);background:transparent}button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+nav{display:flex;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);column-gap:clamp(10px,2.5vw,45px);margin-bottom:20px}nav button{padding:12px 1px 11px;border-bottom:2px solid transparent}nav button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) minmax(240px,25%);gap:clamp(20px,2.6vw,42px)}figure{margin:0;min-width:0}
+.screen{aspect-ratio:16/9;background:radial-gradient(ellipse at 53% 49%,#17252c 0%,#0d151c 48%,#070b11 89%);border:1px solid #2c3d42;position:relative;overflow:hidden}
+canvas{width:100%;height:100%;display:block}.transport{display:flex;gap:15px;align-items:center;margin-top:12px}.play{min-width:100px;height:38px;border:1px solid #55706f;border-radius:3px;color:#d9e9e4}.play:hover{background:#203334}.transport input{flex:1;min-width:40px;accent-color:var(--amber);cursor:pointer}.transport output{font:14px var(--mono);color:var(--muted);width:4ch;text-align:right}
+aside{border-left:1px solid var(--line);padding:5px 0 0 clamp(16px,2vw,29px)}h2{font-size:clamp(24px,2vw,34px);line-height:1.38;font-weight:500;letter-spacing:-.025em}
+#note{margin:15px 0 19px;color:#c9d9d7;line-height:1.85}#stops{display:grid;gap:1px}#stops button{text-align:left;padding:9px 0;display:flex;align-items:center;gap:12px;border-top:1px solid #304146}#stops button::before{content:"";width:5px;height:5px;border:1px solid #789895;flex:none}#stops button[aria-current=true]{color:var(--amber)}#stops button[aria-current=true]::before{background:var(--amber);border-color:var(--amber)}
+#source{display:inline-block;margin-top:15px;font-size:13px}.plans{margin-top:clamp(25px,3.3vw,50px);border-top:1px solid var(--line)}summary{cursor:pointer;padding:14px 0;color:var(--mint);font-weight:480}.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin:4px 0 18px}.notes h3{font-size:16px;font-weight:500;margin-bottom:6px}.notes p{color:#acbfbc;font-size:14px}.notes a{font-size:13px}
+@media(max-width:840px){main{padding:18px}.work{grid-template-columns:minmax(0,1fr)}aside{border:0;padding:0}#stops{display:flex;flex-wrap:wrap;gap:18px}#stops button{border-top:0}.notes{grid-template-columns:1fr}.plans{margin-top:18px}nav{margin-bottom:12px}.transport{gap:10px}}
+@media(max-width:520px){header{align-items:flex-start}header>a{font-size:13px;white-space:nowrap}nav{column-gap:14px}nav button{padding:8px 0;font-size:14px}#note{margin:8px 0}.screen{margin:0 -8px}.work{gap:18px}.eyebrow{font-size:12px}}
+.clock{font:14px var(--mono);white-space:nowrap;color:var(--muted)}
+#quote{font-size:17px;line-height:1.8;color:var(--white);margin:10px 0 6px}#quote span.active{color:var(--amber)}
+#links{display:flex;flex-wrap:wrap;gap:12px 22px;padding-top:14px}#detail{font-size:14px;color:var(--muted);line-height:1.75;margin:12px 0}
+#fs{white-space:nowrap}.screen:fullscreen{width:100vw;height:100vh;aspect-ratio:auto;background:#080d12}
+#workbench{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#080d12}
+</style></head><body><main>
+<header><div><p class="eyebrow">第二段 · 四镜预演</p><h1>八叉树与原子操作</h1></div><a href="几何证据.html">看逐格证据 ↗</a></header>
+<nav aria-label="四个镜头"></nav>
+<section class="work"><figure><div class="screen"><canvas id="frame" role="img" aria-label="四镜画面与字幕"></canvas>
+<video id="workbench" hidden muted playsinline preload="auto" src="分镜素材/题10-AI操作快放.mp4" aria-label="火箭转正、平移、下降入槽的 AI 操作快放"></video></div>
+<div class="transport"><button type="button" class="play">播放</button><input aria-label="全片进度" type="range" step=".01" min="0" max="71.7" value="0">
+<span class="clock">0:00.0 / 1:11.7</span><button type="button" id="fs">全屏</button></div>
+<audio id="voice" preload="auto" src="分镜素材/四镜完整旁白.m4a"></audio>
+<p><a href="视频2-八叉树与原子架构.mp4" download>下载视频 2 完整成片</a> · <a href="分镜素材/四镜完整旁白.m4a" download>下载完整旁白</a> · <a href="分镜素材/题10-AI操作快放.mp4">单看火箭快放（含旁白）↗</a> · <a href="题10-火箭查找与对接实机-完整工作台版.mp4">看完整工作台录屏 ↗</a></p></figure>
+<aside><p class="eyebrow">本镜口播</p><p id="quote"></p><p id="detail"></p><div id="stops" aria-label="按动作定位"></div></aside></section>
+<details class="plans"><summary>工程回放与几何依据</summary><div class="notes">
+<section><h3>第十题的原生快闪</h3><p>工程导入 18 个部件，第 95 次调用画出其中五个包围框。随后从部件清单进入 B001 的连通分量与源面，回到视口时能看到体素火箭和平台。此处保留原操作顺序，放慢定位、剪短重复翻页。随后的七件拆分来自同一模型的面区实验。</p><a href="分镜素材/题10-工程原生快闪.webm">看工程导出的完整快闪 ↗</a> · <a href="分镜素材/题10-查找火箭快闪剪辑.mp4">看查找火箭的剪辑 ↗</a></section>
+<section><h3>这次拆件怎样用到体素</h3><p>火箭原网格连成一体。先在源面上找出翼根闭环，再沿八叉树走到 200 mm 边界格，核对共享一条边的翼面 #1201 和箭体面 #506。按面区拆六次，留下七件。到平台再局部细化，同高截面上能辨认的封闭空区从 0 处增到 2 处、3 处。</p><a href="../../experiments/assembly/contest_appendage_regions.py">查看翼根两侧的源面 ↗</a></section>
+<section><h3>截面怎样说明投影</h3><p>直壁插脚在六个高度有相同的水平截面。沿 −Z 投到台面的截面恰好重合，占地 0.060 m²。通用表面投影直接投影源三角形并求平面并集。</p><a href="../../angrid/geometry/queries/geometry_footprint.py">源三角面的投影实现 ↗</a></section>
+</div><div id="links"><a href="http://127.0.0.1:5173/project/212c350dfdc0435cac8178f88d0b62d8/">打开第十题原工程 ↗</a><a href="分镜素材/题10-返工工程工作台连续录屏.webm">查看连续对接原片 ↗</a><a href="几何证据.html#slice">平台槽壁的世界坐标与法线 ↗</a><a href="../../outputs/task10-recursive-refinement/README.md">拆件与细化实验记录 ↗</a><a href="../../docs/skill-mcp工具调用与原子操作链路核查.md">MCP 与 Skill 的实际调用路径 ↗</a><a href="视频2-不定稿.md">前版旁白草稿 ↗</a></div></details>
+</main>
+<script src="分镜素材/handoff.js"></script><script src="分镜素材/pin-refinement.js"></script><script src="分镜素材/rocket.js"></script><script src="分镜素材/feature-geometry.js"></script><script src="分镜素材/feature-story.js"></script><script src="分镜素材/composition-tower.js"></script><script src="分镜素材/口播时间.js"></script><script src="分镜素材/project-flash.js"></script><script src="分镜素材/四镜时间线.js"></script>
+<script>
+const film=window.episode2;
+const $=s=>document.querySelector(s);
+const voice=$('#voice'), slider=$('input[type=range]'), play=$('.play'), canvas=$('canvas'), ctx=canvas.getContext('2d');
+const details=[
+  '看左侧切面的交点，再看右侧同一分支何时长出八个子节点。',
+  '先从包围框找到 B001。听到「这里是实际的 AI 操作回放」时，看整箭绕竖轴转正、平移到槽口上方，再垂直下降入槽。随后回到翼根拆件。',
+  '左侧的操作随口播接成工具，右侧沿同一个插脚把截面落到台面。',
+  '规划导入 AI 根据题面和已导入的工程列清单。解题 AI 参考 Skill，通过 MCP 调工具。复核 AI（防假成功）独立看快照、回执和导出模型。'
+];
+let selected=-1, time=0, req=0, ready=false, playing=false;
+function clock(t){const tenths=Math.round(t*10),s=Math.floor(tenths/10);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+'.'+tenths%10;}
+function sidebar(i){
+  selected=i;const shot=film.shots[i];
+  document.querySelectorAll('nav button').forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)));
+  const quote=$('#quote');quote.replaceChildren();
+  shot.cues.forEach(c=>{const s=document.createElement('span');s.textContent=c.text;quote.append(s);});
+  $('#detail').textContent=details[i];
+  const stops=$('#stops');stops.replaceChildren();
+  shot.stops.forEach(([p,label])=>{
+    const btn=document.createElement('button');btn.type='button';btn.textContent=label;
+    btn.onclick=()=>jump(film.toTime(i,p));stops.append(btn);
+  });
+}
+function paint(t){
+  time=Math.max(0,Math.min(film.duration,t));
+  const rect=canvas.getBoundingClientRect(), dpr=Math.min(devicePixelRatio,2);
+  const w=Math.max(1,Math.round(rect.width*dpr)), h=Math.max(1,Math.round(rect.height*dpr));
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  ctx.setTransform(w/rect.width,0,0,h/rect.height,0,0);film.drawGlobal(ctx,rect.width,rect.height,time);
+  const {index,shot,p,cue}=film.locate(time);
+  film.syncWorkbench($('#workbench'),time,playing);
+  if(selected!==index)sidebar(index);
+  document.querySelectorAll('#quote span').forEach((s,j)=>s.classList.toggle('active',shot.cues[j]===cue));
+  const active=shot.stops.reduce((prev,[at],j)=>p+.001>=at?j:prev,-1);
+  Array.from($('#stops').children).forEach((b,j)=>b.setAttribute('aria-current',String(active===j)));
+  slider.value=time;$('.clock').textContent=clock(time)+' / '+clock(film.duration);
+  if(!playing)play.textContent=time>=film.duration?'重播':'播放';
+}
+function pause(){playing=false;voice.pause();$('#workbench').pause();cancelAnimationFrame(req);}
+function jump(t){pause();if(ready)voice.currentTime=t;paint(t);}
+function tick(){
+  if(!playing)return;
+  paint(voice.currentTime);
+  if(time>=film.duration||voice.ended){pause();paint(film.duration);return;}
+  req=requestAnimationFrame(tick);
+}
+play.onclick=async()=>{
+  if(playing){pause();paint(voice.currentTime);return;}
+  if(!ready)return;
+  if(time>=film.duration)jump(0);
+  voice.currentTime=time;
+  try{await voice.play();playing=true;play.textContent='暂停';tick();}
+  catch{pause();play.textContent='重试播放';}
+};
+voice.addEventListener('ended',()=>{pause();paint(film.duration);});
+slider.max=film.duration;slider.oninput=()=>jump(slider.valueAsNumber);
+$('#fs').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('.screen').requestFullscreen();
+film.shots.forEach((shot,i)=>{
+  const b=document.createElement('button');b.type='button';b.textContent=shot.tab;
+  b.onclick=()=>{history.pushState(null,'','#'+shot.id);jump(shot.start);};$('nav').append(b);
+});
+function anchor(){
+  const id=location.hash.slice(1);
+  if(['flash','queue'].includes(id)){jump(film.toTime(1,film.shots[1].stops[0][0]));return;}
+  const stops={workbench:[1,.25],wing:[1,.415],parts:[1,.55],pin:[1,.82],slice:[1,.98],atoms:[2,.25],projection:[2,.72],tools:[3,.48],architecture:[3,.89],review:[3,.89]};
+  if(Object.hasOwn(stops,id)){jump(film.toTime(...stops[id]));return;}
+  const i=film.shots.findIndex(s=>s.id===id);jump(film.shots[Math.max(0,i)].start);
+}
+window.addEventListener('hashchange',anchor);window.addEventListener('boardassetready',()=>paint(time));
+$('#workbench').addEventListener('loadedmetadata',()=>paint(time));
+new ResizeObserver(()=>paint(time)).observe(canvas);
+document.fonts.ready.then(()=>paint(time));anchor();play.disabled=true;
+async function loadAudio(){
+  await Promise.all([film.prepareMedia(voice),film.prepareMedia($('#workbench')),window.projectFlash.ready]);
+  ready=true;voice.currentTime=time;play.disabled=false;
+}
+loadAudio().catch(()=>{play.textContent='素材载入失败';});
+</script></body></html>

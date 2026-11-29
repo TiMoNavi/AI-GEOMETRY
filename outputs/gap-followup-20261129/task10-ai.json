@@ -1,0 +1,1346 @@
+{
+  "fixed_input": "competition/比赛制作题目和文件路径描述/题10.md",
+  "prompt_sha256": "34e83f29aae1fa68c1f9385763ebec901f4baac6c660156b2e409683a5d8f472",
+  "files_sha256": {
+    "B-platform.glb": "ce6e447849fea33835f28bde1d1378ad9839fc3fe1db40c0acdf4238a4fbd2ba",
+    "B-rocket-regions.json": "736b199fc48871664dc9d70685e9889ac69e567230e747b0232a9367246c9348",
+    "B-rocket-regions.png": "2912e7ae5250f15b9e3f44b6a7648048b83486f2187f2b42ca78f4c998515b69",
+    "B-rocket.glb": "c583da7e8ef8a51a5d03a0ecf50fd8191411cad951cdfd8c5cd6dfef2e11c50a"
+  },
+  "tool_profile": "voxel",
+  "model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "project_settings": {
+    "import_voxel_size_m": 0.1,
+    "minimum_cell_size_m": 0.001
+  },
+  "document_id": "6144414e383d4791b2ed6baff3f8e0ec",
+  "trace_id": "29847a3d0dae4725ab71887595c2dfa6",
+  "isolated_db": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\angrid-gap-task10-dbkh5tdq\\work.sqlite3",
+  "port": 10943,
+  "started_utc": "2026-11-28T19:41:16.009254+00:00",
+  "status": "completed",
+  "duration_ms": 228875,
+  "error": null,
+  "tool_calls": 28,
+  "failed": 0,
+  "operation_counts": {
+    "history_read": 1,
+    "import_model": 2,
+    "model-instantiate-geometry-assets": 1,
+    "geometry-select-cells": 1,
+    "geometry-survey-surface-levels": 2,
+    "geometry-locate-bounds": 1,
+    "project-save-finding": 3,
+    "geometry-match-section-contours": 3,
+    "geometry-measure-section": 4,
+    "motion-check-cell-rotation": 1,
+    "geometry-rotate": 1,
+    "motion-check-cell-translation": 2,
+    "translate": 2,
+    "motion-check-translation": 2,
+    "model-export-geometry": 2
+  },
+  "answer_path": "outputs/gap-followup-20261129/task10-ai-answer.md",
+  "receipt_ids": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+  ],
+  "receipts": [
+    {
+      "id": 1,
+      "tool": "history_read",
+      "args": {
+        "limit": 2
+      },
+      "status": "ok",
+      "duration_ms": 16.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 2,
+      "tool": "import_model",
+      "args": {
+        "source_path": "competition/比赛制作题目和文件路径描述/模型/B-rocket.glb",
+        "projection_grids": [
+          {
+            "part_id": "B001",
+            "axis": "z",
+            "kind": "lower_support",
+            "pitch_m": 0.01
+          }
+        ],
+        "voxel_size_m": 0.1
+      },
+      "status": "ok",
+      "duration_ms": 5937.0,
+      "result": {},
+      "geometry_reads": {
+        "source_blob_reads": 1,
+        "source_blob_bytes": 42472,
+        "source_scene_decodes": 1,
+        "source_scene_faces_decoded": 1278,
+        "source_part_mesh_loads": 1,
+        "source_mesh_faces_loaded": 1278,
+        "stored_octree_node_rows": 5041,
+        "stored_planar_blocks": 1,
+        "import_clear_runs": 813,
+        "import_solid_runs": 149,
+        "import_solid_leaves": 1231
+      }
+    },
+    {
+      "id": 3,
+      "tool": "import_model",
+      "args": {
+        "source_path": "competition/比赛制作题目和文件路径描述/模型/B-platform.glb",
+        "projection_grids": [
+          {
+            "part_id": "B002",
+            "axis": "z",
+            "kind": "upper_support",
+            "pitch_m": 0.01
+          }
+        ],
+        "voxel_size_m": 0.1
+      },
+      "status": "ok",
+      "duration_ms": 1250.0,
+      "result": {},
+      "geometry_reads": {
+        "source_blob_reads": 1,
+        "source_blob_bytes": 3732,
+        "source_scene_decodes": 1,
+        "source_scene_faces_decoded": 60,
+        "source_part_mesh_loads": 1,
+        "source_mesh_faces_loaded": 60,
+        "stored_octree_node_rows": 3026,
+        "stored_planar_blocks": 277,
+        "import_clear_runs": 201,
+        "import_solid_runs": 189,
+        "import_solid_leaves": 1817
+      }
+    },
+    {
+      "id": 4,
+      "tool": "model-instantiate-geometry-assets",
+      "args": {
+        "base_version": 0,
+        "pose_space": "world",
+        "instances": [
+          {
+            "entity_id": "rocket",
+            "asset_ref": "sha256:61c81ff05d8bf188570888f7f4ad4204761ef71d4ab1687592321b32aa191469",
+            "translation_m": [
+              -0.17821156978607178,
+              -0.6588871479034424,
+              1.100000023841858
+            ]
+          },
+          {
+            "entity_id": "platform",
+            "asset_ref": "sha256:e175da8b32c4f52cd3ad86f526bd5a8cd704dba2d1620749ae27bc6be1eff857",
+            "translation_m": [
+              -1.7999999523162842,
+              -1.5,
+              0
+            ]
+          }
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 47.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 5,
+      "tool": "geometry-select-cells",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "rocket",
+        "part_id": "B001",
+        "local_box_m": [
+          [
+            0.206,
+            0.661,
+            0
+          ],
+          [
+            0.542,
+            0.92,
+            0.4
+          ]
+        ],
+        "depth": 3,
+        "scan_scope": "local"
+      },
+      "status": "ok",
+      "duration_ms": 15.0,
+      "result": {},
+      "geometry_reads": {
+        "indexed_node_lookups": 5,
+        "indexed_node_db_reads": 5,
+        "planar_block_directory_db_reads": 1
+      }
+    },
+    {
+      "id": 6,
+      "tool": "geometry-survey-surface-levels",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "rocket",
+        "part_id": "B001",
+        "range_m": [
+          0,
+          0.42
+        ],
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 47.0,
+      "result": {
+        "complete": true,
+        "stop_reason": "requested_domain_exhausted"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 470,
+        "indexed_node_db_reads": 470,
+        "indexed_surface_face_reads": 336,
+        "indexed_surface_face_bytes": 24192
+      }
+    },
+    {
+      "id": 7,
+      "tool": "geometry-survey-surface-levels",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "platform",
+        "part_id": "B002",
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 235.0,
+      "result": {
+        "complete": true,
+        "stop_reason": "requested_domain_exhausted"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 5870,
+        "indexed_node_db_reads": 2749,
+        "planar_block_node_reads": 3121,
+        "planar_block_directory_db_reads": 1,
+        "planar_block_profile_db_reads": 277,
+        "indexed_surface_face_reads": 60,
+        "indexed_surface_face_bytes": 4320
+      }
+    },
+    {
+      "id": 8,
+      "tool": "geometry-locate-bounds",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "platform",
+        "part_id": "B002"
+      },
+      "status": "ok",
+      "duration_ms": 0.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 9,
+      "tool": "project-save-finding",
+      "args": {
+        "id": "q10-basis",
+        "title": "对接原位和承托高度",
+        "summary": "空白 main@0 两件各导入一次，main@1 世界 Z 向上。箭端面 z=1.100000024，箭底承托面 z=1.500000000；平台顶面 z=0.600000024、三槽底 z=0.170000002。下降设计行程 0.899999976 m。",
+        "details": {
+          "tolerance_m": 0.001,
+          "rocket": "rocket/B001",
+          "fixed": "platform/B002",
+          "pending": [
+            "按闭环核验三脚与三槽对应、偏航和水平参照",
+            "覆盖整箭下降行程、复核终点承托和逐脚间隙、导出"
+          ]
+        },
+        "evidence_call_ids": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5",
+          "6",
+          {
+            "omitted_items": 2
+          }
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 15.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 10,
+      "tool": "geometry-match-section-contours",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "moving_entity_id": "rocket",
+        "moving_part_id": "B001",
+        "fixed_entity_id": "platform",
+        "fixed_part_id": "B002",
+        "moving_section_z_m": 0.2,
+        "fixed_section_z_m": 0.4,
+        "rms_tolerance_m": 0.001
+      },
+      "status": "ok",
+      "duration_ms": 31.0,
+      "result": {
+        "status": "unresolved",
+        "stop_reason": "expected_two_to_eight_equal_feature_counts"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 665,
+        "indexed_surface_face_reads": 32,
+        "indexed_surface_face_bytes": 2304
+      }
+    },
+    {
+      "id": 11,
+      "tool": "geometry-match-section-contours",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "moving_entity_id": "rocket",
+        "moving_part_id": "B001",
+        "fixed_entity_id": "platform",
+        "fixed_part_id": "B002",
+        "moving_section_z_m": 1.3,
+        "fixed_section_z_m": 0.4,
+        "rms_tolerance_m": 0.001
+      },
+      "status": "ok",
+      "duration_ms": 16.0,
+      "result": {
+        "status": "matched",
+        "accepted_count": 1,
+        "stop_reason": "correspondences_exhausted"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 743,
+        "indexed_surface_face_reads": 57,
+        "indexed_surface_face_bytes": 4104
+      }
+    },
+    {
+      "id": 12,
+      "tool": "geometry-measure-section",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "rocket",
+        "part_id": "B001",
+        "coordinate_space": "world",
+        "plane_point_m": [
+          0,
+          0,
+          1.3
+        ],
+        "plane_normal": [
+          0,
+          0,
+          1
+        ],
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 16.0,
+      "result": {
+        "stop_reason": "closed_source_contours"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 78,
+        "indexed_surface_face_reads": 25,
+        "indexed_surface_face_bytes": 1800
+      }
+    },
+    {
+      "id": 13,
+      "tool": "geometry-measure-section",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "platform",
+        "part_id": "B002",
+        "coordinate_space": "world",
+        "plane_point_m": [
+          0,
+          0,
+          0.4
+        ],
+        "plane_normal": [
+          0,
+          0,
+          1
+        ],
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 31.0,
+      "result": {
+        "stop_reason": "closed_source_contours"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 665,
+        "indexed_surface_face_reads": 32,
+        "indexed_surface_face_bytes": 2304
+      }
+    },
+    {
+      "id": 14,
+      "tool": "geometry-measure-section",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "rocket",
+        "part_id": "B001",
+        "coordinate_space": "world",
+        "plane_point_m": [
+          0,
+          0,
+          1.6
+        ],
+        "plane_normal": [
+          0,
+          0,
+          1
+        ],
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 62.0,
+      "result": {
+        "stop_reason": "closed_source_contours"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 307,
+        "indexed_node_db_reads": 203,
+        "indexed_surface_face_reads": 225,
+        "indexed_surface_face_bytes": 16200
+      }
+    },
+    {
+      "id": 15,
+      "tool": "motion-check-cell-rotation",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "moving": [
+          {
+            "entity_id": "rocket",
+            "part_id": "B001"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "platform",
+            "part_id": "B002",
+            "asset_ref": "sha256:e175da8b32c4f52cd3ad86f526bd5a8cd704dba2d1620749ae27bc6be1eff857"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "pivot_m": [
+          0.6499999761581421,
+          0.24999999999999994,
+          1.5
+        ],
+        "axis": "z",
+        "angle_range_deg": [
+          0,
+          40.00000083287413
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 234.0,
+      "result": {
+        "status": "clear",
+        "pair_tests": 1465
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 10915,
+        "indexed_node_db_reads": 7784,
+        "planar_block_node_reads": 3126,
+        "planar_block_profile_db_reads": 278
+      }
+    },
+    {
+      "id": 16,
+      "tool": "project-save-finding",
+      "args": {
+        "id": "q10-match",
+        "title": "三脚三槽与箭轴位姿",
+        "summary": "六个配对穷尽，唯一通过 1 mm 拟合阈值。按源面与闭环归属，插脚 1、2、3 分别对应 B002 内轮廓 1、3、2。三对最小侧隙均约 4 mm。",
+        "details": {
+          "initial_world_pivot_m": [
+            0.6499999761581421,
+            0.24999999999999994,
+            1.5
+          ],
+          "axis": "+Z",
+          "yaw_deg": 40.00000083287413,
+          "horizontal_world_delta_m": [
+            -0.6499999852503325,
+            -0.2500000008505264,
+            0
+          ],
+          "socket_centers_xy_m": [
+            [
+              -0.2722489610314369,
+              -0.38259705901145935
+            ],
+            [
+              0.45344793796539307,
+              -0.06469136849045753
+            ],
+            [
+              -0.09066438674926758,
+              0.4048209339380263
+            ]
+          ],
+          "candidate": {
+            "target_indices": [
+              1,
+              0,
+              2
+            ],
+            "rotation_deg": 40.00000083287413,
+            "rotation_determined": true,
+            "pivot_xy_m": [
+              0.6640186311447858,
+              0.2197578250092893
+            ],
+            "pivot_delta_xy_m": [
+              -0.63384043190468,
+              -0.23391365779071405
+            ],
+            "rms_m": 2.12631934226751e-08,
+            "max_residual_m": 2.7194874412660905e-08,
+            "pairs": [
+              {
+                "moving_contour_id": 0,
+                "socket_contour_id": 2,
+                "clearance_m": 0.003999951077606813,
+                "moving_area_m2": 0.05600000803999272,
+                "socket_area_m2": 0.05990398946920927
+              },
+              {
+                "moving_contour_id": 1,
+                "socket_contour_id": 1,
+                "clearance_m": 0.003999979627864939,
+                "moving_area_m2": 0.06000000405702033,
+                "socket_area_m2": 0.06406400566540872
+              },
+              {
+                "moving_contour_id": 2,
+                "socket_contour_id": 3,
+                "clearance_m": 0.0039999679427812134,
+                "moving_area_m2": 0.04080000152322902,
+                "socket_area_m2": 0.04414400122248142
+              }
+            ]
+          },
+          "pending": "对齐后检查连续竖直行程和终态承托"
+        },
+        "evidence_call_ids": [
+          "11",
+          "12",
+          "13",
+          "14"
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 15.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 17,
+      "tool": "geometry-rotate",
+      "args": {
+        "base_version": 1,
+        "ids": [
+          "rocket"
+        ],
+        "axis": "z",
+        "pivot_m": [
+          0.6499999761581421,
+          0.24999999999999994,
+          1.5
+        ],
+        "angle_deg": 40.00000083287413
+      },
+      "status": "ok",
+      "duration_ms": 16.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 18,
+      "tool": "motion-check-cell-translation",
+      "args": {
+        "branch": "main",
+        "step": 2,
+        "moving": [
+          {
+            "entity_id": "rocket",
+            "part_id": "B001"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "platform",
+            "part_id": "B002",
+            "asset_ref": "sha256:e175da8b32c4f52cd3ad86f526bd5a8cd704dba2d1620749ae27bc6be1eff857"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "delta_m": [
+          -0.6499999852503325,
+          -0.2500000008505264,
+          0
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 94.0,
+      "result": {
+        "status": "clear",
+        "pair_tests": 213
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 10915
+      }
+    },
+    {
+      "id": 19,
+      "tool": "translate",
+      "args": {
+        "base_version": 2,
+        "ids": [
+          "rocket"
+        ],
+        "unit": "m",
+        "delta": [
+          -0.6499999852503325,
+          -0.2500000008505264,
+          0
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 15.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 20,
+      "tool": "motion-check-cell-translation",
+      "args": {
+        "branch": "main",
+        "step": 3,
+        "moving": [
+          {
+            "entity_id": "rocket",
+            "part_id": "B001"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "platform",
+            "part_id": "B002",
+            "asset_ref": "sha256:e175da8b32c4f52cd3ad86f526bd5a8cd704dba2d1620749ae27bc6be1eff857"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "delta_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 500.0,
+      "result": {
+        "status": "unresolved",
+        "pair_tests": 17316
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 10915
+      }
+    },
+    {
+      "id": 21,
+      "tool": "motion-check-translation",
+      "args": {
+        "branch": "main",
+        "step": 3,
+        "moving_entity_id": "rocket",
+        "moving_part_id": "B001",
+        "fixed_entity_id": "platform",
+        "fixed_part_id": "B002",
+        "displacement_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ],
+        "max_cells": 1000000,
+        "triangle_budget": 1000000,
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 1297.0,
+      "result": {
+        "complete": true,
+        "penetration": false,
+        "first_boundary_contact_t_exact": "1",
+        "end_support_contact": true,
+        "support_witness": {
+          "moving_part_id": "B001",
+          "moving_face_id": 99,
+          "fixed_part_id": "B002",
+          "fixed_face_id": 18,
+          "polygon_m": [
+            [
+              -0.17742712073716815,
+              0.6249230944518166,
+              0.6000000238418579
+            ],
+            [
+              -0.19597348699577583,
+              0.651148528796499,
+              0.6000000238418579
+            ],
+            [
+              -0.15296672144403037,
+              0.6625716481512626,
+              0.6000000238418579
+            ],
+            [
+              -0.12783948331525052,
+              0.5981797671483597,
+              0.6000000238418579
+            ]
+          ]
+        },
+        "triangle_pairs_tested": 2185,
+        "candidate_pairs_checked": 28546,
+        "stop_reason": "separated_until_end"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 1412,
+        "indexed_node_db_reads": 12,
+        "indexed_surface_face_reads": 386,
+        "indexed_surface_face_bytes": 27792
+      }
+    },
+    {
+      "id": 22,
+      "tool": "translate",
+      "args": {
+        "base_version": 3,
+        "ids": [
+          "rocket"
+        ],
+        "unit": "m",
+        "delta": [
+          0,
+          0,
+          -0.8999999761581421
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 16.0,
+      "result": {},
+      "geometry_reads": {}
+    },
+    {
+      "id": 23,
+      "tool": "geometry-match-section-contours",
+      "args": {
+        "branch": "main",
+        "step": 4,
+        "moving_entity_id": "rocket",
+        "moving_part_id": "B001",
+        "fixed_entity_id": "platform",
+        "fixed_part_id": "B002",
+        "moving_section_z_m": 0.4,
+        "fixed_section_z_m": 0.4,
+        "rms_tolerance_m": 0.001
+      },
+      "status": "ok",
+      "duration_ms": 31.0,
+      "result": {
+        "status": "matched",
+        "accepted_count": 1,
+        "stop_reason": "correspondences_exhausted"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 743,
+        "indexed_surface_face_reads": 57,
+        "indexed_surface_face_bytes": 4104
+      }
+    },
+    {
+      "id": 24,
+      "tool": "motion-check-translation",
+      "args": {
+        "branch": "main",
+        "step": 4,
+        "moving_entity_id": "rocket",
+        "moving_part_id": "B001",
+        "fixed_entity_id": "platform",
+        "fixed_part_id": "B002",
+        "start_offset_m": [
+          0,
+          0,
+          0.8999999761581421
+        ],
+        "displacement_m": [
+          0,
+          0,
+          -0.8999999761581421
+        ],
+        "triangle_budget": 1000000,
+        "max_cells": 1000000,
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 1407.0,
+      "result": {
+        "complete": true,
+        "penetration": false,
+        "first_boundary_contact_t_exact": "1",
+        "end_support_contact": true,
+        "support_witness": {
+          "moving_part_id": "B001",
+          "moving_face_id": 99,
+          "fixed_part_id": "B002",
+          "fixed_face_id": 18,
+          "polygon_m": [
+            [
+              -0.17742712073716815,
+              0.6249230944518166,
+              0.6000000238418579
+            ],
+            [
+              -0.19597348699577583,
+              0.651148528796499,
+              0.6000000238418579
+            ],
+            [
+              -0.15296672144403037,
+              0.6625716481512626,
+              0.6000000238418579
+            ],
+            [
+              -0.12783948331525052,
+              0.5981797671483597,
+              0.6000000238418579
+            ]
+          ]
+        },
+        "triangle_pairs_tested": 2185,
+        "candidate_pairs_checked": 28546,
+        "stop_reason": "separated_until_end"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 1412,
+        "indexed_surface_face_reads": 386,
+        "indexed_surface_face_bytes": 27792
+      }
+    },
+    {
+      "id": 25,
+      "tool": "model-export-geometry",
+      "args": {
+        "branch": "main",
+        "step": 4,
+        "entity_ids": [
+          "rocket",
+          "platform"
+        ],
+        "surface": "indexed",
+        "mode": "parts",
+        "verify_mesh": true
+      },
+      "status": "ok",
+      "duration_ms": 31.0,
+      "result": {
+        "mesh_verification": {
+          "sha256": "79e95922a801877dec89456ab2a7a70f57afd875700c76574972f545765f6318",
+          "basis": "decoded_glb_per_node_exact_vertex_equality",
+          "meshes": [
+            {
+              "node": "B001",
+              "triangle_count": 1278,
+              "boundary_edge_count": 0,
+              "nonmanifold_edge_count": 0,
+              "duplicate_face_count": 0,
+              "degenerate_face_count": 0,
+              "watertight": true,
+              "winding_consistent": true
+            },
+            {
+              "node": "B002",
+              "triangle_count": 60,
+              "boundary_edge_count": 0,
+              "nonmanifold_edge_count": 0,
+              "duplicate_face_count": 0,
+              "degenerate_face_count": 0,
+              "watertight": true,
+              "winding_consistent": true
+            }
+          ]
+        }
+      },
+      "geometry_reads": {
+        "indexed_surface_face_reads": 1338,
+        "indexed_surface_face_bytes": 96336
+      }
+    },
+    {
+      "id": 26,
+      "tool": "geometry-measure-section",
+      "args": {
+        "branch": "main",
+        "step": 4,
+        "entity_id": "rocket",
+        "part_id": "B001",
+        "coordinate_space": "world",
+        "plane_point_m": [
+          0,
+          0,
+          0.700000023841858
+        ],
+        "plane_normal": [
+          0,
+          0,
+          1
+        ],
+        "surface_policy": "indexed_only"
+      },
+      "status": "ok",
+      "duration_ms": 203.0,
+      "result": {
+        "stop_reason": "closed_source_contours"
+      },
+      "geometry_reads": {
+        "indexed_node_lookups": 307,
+        "indexed_surface_face_reads": 225,
+        "indexed_surface_face_bytes": 16200
+      }
+    },
+    {
+      "id": 27,
+      "tool": "model-export-geometry",
+      "args": {
+        "branch": "main",
+        "step": 4,
+        "entity_ids": [
+          "rocket",
+          "platform"
+        ],
+        "surface": "indexed",
+        "mode": "parts",
+        "verify_mesh": true
+      },
+      "status": "ok",
+      "duration_ms": 47.0,
+      "result": {
+        "mesh_verification": {
+          "sha256": "79e95922a801877dec89456ab2a7a70f57afd875700c76574972f545765f6318",
+          "basis": "decoded_glb_per_node_exact_vertex_equality",
+          "meshes": [
+            {
+              "node": "B001",
+              "triangle_count": 1278,
+              "boundary_edge_count": 0,
+              "nonmanifold_edge_count": 0,
+              "duplicate_face_count": 0,
+              "degenerate_face_count": 0,
+              "watertight": true,
+              "winding_consistent": true
+            },
+            {
+              "node": "B002",
+              "triangle_count": 60,
+              "boundary_edge_count": 0,
+              "nonmanifold_edge_count": 0,
+              "duplicate_face_count": 0,
+              "degenerate_face_count": 0,
+              "watertight": true,
+              "winding_consistent": true
+            }
+          ]
+        }
+      },
+      "geometry_reads": {
+        "indexed_surface_face_reads": 1338,
+        "indexed_surface_face_bytes": 96336
+      }
+    },
+    {
+      "id": 28,
+      "tool": "project-save-finding",
+      "args": {
+        "id": "q10-final",
+        "title": "整箭对接终态与连续行程验收",
+        "summary": "main@4 已完成整箭绕世界 +Z 偏航、高位平移和垂直下降。索引面覆盖全下降行程，未穿入，首次接触在终点；箭底面 99 与平台面 18 有正面积接触。GLB 两网格闭合且绕序一致。",
+        "details": {
+          "tolerance_m": 0.001,
+          "world_reference_start_m": [
+            0.6499999761581421,
+            0.24999999999999994,
+            1.5
+          ],
+          "reference_end_m": [
+            0,
+            0,
+            0.6000000238418579
+          ],
+          "horizontal_delta_m": [
+            -0.6499999852503325,
+            -0.2500000008505264,
+            0
+          ],
+          "vertical_delta_m": [
+            0,
+            0,
+            -0.8999999761581421
+          ],
+          "part_to_socket": [
+            1,
+            3,
+            2
+          ],
+          "socket_centers_world_xy_m": [
+            [
+              -0.2722489610314369,
+              -0.38259705901145935
+            ],
+            [
+              0.45344793796539307,
+              -0.06469136849045753
+            ],
+            [
+              -0.09066438674926758,
+              0.4048209339380263
+            ]
+          ],
+          "engagement_m": 0.3999999761581421,
+          "bottom_gap_m": 0.03000004589557648,
+          "final_fit": {
+            "target_indices": [
+              0,
+              1,
+              2
+            ],
+            "rotation_deg": -2.654591449152707e-15,
+            "rotation_determined": true,
+            "pivot_xy_m": [
+              0.03017819924010573,
+              -0.014155832781424627
+            ],
+            "pivot_delta_xy_m": [
+              1.1102230246251565e-16,
+              -1.1102230246251565e-16
+            ],
+            "rms_m": 2.1263193472921366e-08,
+            "max_residual_m": 2.71948745323069e-08,
+            "pairs": [
+              {
+                "moving_contour_id": 0,
+                "socket_contour_id": 1,
+                "clearance_m": 0.00399997962786484,
+                "moving_area_m2": 0.060000004057020336,
+                "socket_area_m2": 0.06406400566540872
+              },
+              {
+                "moving_contour_id": 1,
+                "socket_contour_id": 2,
+                "clearance_m": 0.003999951077606767,
+                "moving_area_m2": 0.05600000803999272,
+                "socket_area_m2": 0.05990398946920927
+              },
+              {
+                "moving_contour_id": 2,
+                "socket_contour_id": 3,
+                "clearance_m": 0.0039999679427812395,
+                "moving_area_m2": 0.04080000152322911,
+                "socket_area_m2": 0.04414400122248142
+              }
+            ]
+          },
+          "contact": {
+            "moving_part_id": "B001",
+            "moving_face_id": 99,
+            "fixed_part_id": "B002",
+            "fixed_face_id": 18,
+            "polygon_m": [
+              [
+                -0.17742712073716815,
+                0.6249230944518166,
+                0.6000000238418579
+              ],
+              [
+                -0.19597348699577583,
+                0.651148528796499,
+                0.6000000238418579
+              ],
+              [
+                -0.15296672144403037,
+                0.6625716481512626,
+                0.6000000238418579
+              ],
+              [
+                -0.12783948331525052,
+                0.5981797671483597,
+                0.6000000238418579
+              ]
+            ]
+          },
+          "motion": {
+            "cell_pair_tests": 17316,
+            "cell_stop": "occupancy_resolution_limit",
+            "indexed_triangle_pair_tests": 2185,
+            "unresolved": [],
+            "first_contact_t": 1
+          },
+          "geometry_reads": {
+            "import_source_decodes": 2,
+            "final_motion_indexed_faces": 386,
+            "final_motion_source_bytes": 0,
+            "final_motion_source_decodes": 0
+          },
+          "split_count": 0,
+          "refinement_count": 0,
+          "export_sha256": "79e95922a801877dec89456ab2a7a70f57afd875700c76574972f545765f6318"
+        },
+        "evidence_call_ids": [
+          "6",
+          "7",
+          "11",
+          "12",
+          "13",
+          "14",
+          {
+            "omitted_items": 11
+          }
+        ]
+      },
+      "status": "ok",
+      "duration_ms": 16.0,
+      "result": {},
+      "geometry_reads": {}
+    }
+  ],
+  "independent_verdict": "pass_for_this_single_blind_run",
+  "direct_ai_deliverable": "第10题-火箭与发射台对接-79e95922.glb",
+  "deliverable_sha256": "79e95922a801877dec89456ab2a7a70f57afd875700c76574972f545765f6318",
+  "ai_tool_activity": {
+    "business_receipts": 28,
+    "business_errors": 0,
+    "powershell_events": 11,
+    "shell_use": "Skill reads, GLB base64 file write/chunked appends, delivered file hash. No benchmark solution files read by these shell commands. Additional introspection activity also exists."
+  },
+  "evaluation": {
+    "source": "actual delivered GLB read from disk, original two input GLBs, hash compared to actual run export, actual run motion receipts",
+    "triangle_counts": {
+      "B001": 1278,
+      "B002": 60
+    },
+    "mesh_errors": {
+      "moving_vs_input_rigid_m": 7.882572378678477e-08,
+      "fixed_vs_input_m": 1.043081283569336e-07,
+      "moving_vs_previous_checked_reference_m": 2.9802322387695312e-08
+    },
+    "rigid_pivot_m": [
+      0.6499999761581421,
+      0.24999999999999994,
+      1.5
+    ],
+    "rigid_angle_deg": 40.00000083287413,
+    "translation_stages_m": [
+      [
+        -0.6499999852503325,
+        -0.2500000008505264,
+        0
+      ],
+      [
+        0,
+        0,
+        -0.8999999761581421
+      ]
+    ],
+    "contact_triangle_ids": [
+      99,
+      18
+    ],
+    "contact_dimension": 2,
+    "contact_patch_m2": 0.0019303926993274973,
+    "fixed_top_z_m": 0.5999999642372131,
+    "slot_floor_z_m": 0.169999897480011,
+    "pin_hole_fit_in_decoded_glb": [
+      {
+        "pin": "insertion_pin_1",
+        "engagement_depth_m": 0.39999985694885254,
+        "tip_to_bottom_m": 0.03000020980834961,
+        "sections": [
+          {
+            "world_z_m": 0.30000007152557373,
+            "clearance_m": 0.003999970117127514,
+            "socket_world_centroid_xy_m": [
+              -0.272248955800487,
+              -0.3825970585144708
+            ]
+          },
+          {
+            "world_z_m": 0.40000003576278687,
+            "clearance_m": 0.003999970117127518,
+            "socket_world_centroid_xy_m": [
+              -0.272248955800487,
+              -0.3825970585144708
+            ]
+          },
+          {
+            "world_z_m": 0.5,
+            "clearance_m": 0.003999970117127521,
+            "socket_world_centroid_xy_m": [
+              -0.272248955800487,
+              -0.3825970585144707
+            ]
+          }
+        ]
+      },
+      {
+        "pin": "insertion_pin_2",
+        "engagement_depth_m": 0.39999985694885254,
+        "tip_to_bottom_m": 0.03000020980834961,
+        "sections": [
+          {
+            "world_z_m": 0.30000007152557373,
+            "clearance_m": 0.003999967713140445,
+            "socket_world_centroid_xy_m": [
+              -0.09066438444458841,
+              0.4048209286606544
+            ]
+          },
+          {
+            "world_z_m": 0.40000003576278687,
+            "clearance_m": 0.003999967713140449,
+            "socket_world_centroid_xy_m": [
+              -0.09066438444458842,
+              0.4048209286606543
+            ]
+          },
+          {
+            "world_z_m": 0.5,
+            "clearance_m": 0.003999967713140449,
+            "socket_world_centroid_xy_m": [
+              -0.09066438444458842,
+              0.4048209286606543
+            ]
+          }
+        ]
+      },
+      {
+        "pin": "insertion_pin_3",
+        "engagement_depth_m": 0.39999985694885254,
+        "tip_to_bottom_m": 0.03000020980834961,
+        "sections": [
+          {
+            "world_z_m": 0.30000007152557373,
+            "clearance_m": 0.003999941897469498,
+            "socket_world_centroid_xy_m": [
+              0.4534479379653932,
+              -0.06469136849045753
+            ]
+          },
+          {
+            "world_z_m": 0.40000003576278687,
+            "clearance_m": 0.0039999418974695005,
+            "socket_world_centroid_xy_m": [
+              0.45344793796539296,
+              -0.06469136849045753
+            ]
+          },
+          {
+            "world_z_m": 0.5,
+            "clearance_m": 0.0039999418974695,
+            "socket_world_centroid_xy_m": [
+              0.45344793796539307,
+              -0.06469136849045755
+            ]
+          }
+        ]
+      }
+    ],
+    "whole_vertical_motion_call_id": 21,
+    "repeat_motion_call_id": 24,
+    "prerotation_clear_call_id": 15,
+    "horizontal_travel_clear_call_id": 18
+  },
+  "efficiency_observations": {
+    "whole_part_geometry_measure_cells": 0,
+    "unresolved_registrations": [
+      10
+    ],
+    "unresolved_voxel_sweep_call": 20,
+    "voxel_sweep_pair_tests": 17316,
+    "exact_descendant_sweep_triangle_pairs_per_check": 2185,
+    "duplicate_exact_sweep": [
+      21,
+      24
+    ],
+    "duplicate_export": [
+      25,
+      27
+    ],
+    "high_altitude_motion_index_lookups_per_call": 10915,
+    "scope": "28 application receipts exclude MCP introspection and shell/attachment handling; this single run has no matched performance comparator."
+  }
+}

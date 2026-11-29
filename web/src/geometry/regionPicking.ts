@@ -10,6 +10,21 @@ export interface RegionAddress {
 }
 export interface RegionPick extends RegionAddress { world_bounds_m: Bounds; outline?: Bounds }
 
+function parentMinimum(min: Vec3, width: Vec3, morton: number): Vec3 {
+  const octant = morton % 8;
+  return min.map((lo, axis) => lo - ((octant >> axis) & 1) * width[axis]) as Vec3;
+}
+
+/** Immediate octree container, in the same coordinate system as the recorded cell. */
+export function parentCellBounds(bounds: Bounds, depth?: number, morton?: number): Bounds | undefined {
+  if (depth === undefined || !Number.isInteger(depth) || depth < 1 || depth > 17 ||
+      morton === undefined || !Number.isSafeInteger(morton) || morton < 0 || morton >= 8 ** depth) return;
+  const widths = bounds.max.map((hi, axis) => hi - bounds.min[axis]) as Vec3;
+  if (!widths.every(width => Number.isFinite(width) && width > 0)) return;
+  const min = parentMinimum(bounds.min, widths, morton);
+  return {min, max: min.map((lo, axis) => lo + 2 * widths[axis]) as Vec3};
+}
+
 /** Internal grid lines for the eight octants of a stored split, excluding the parent's outer edges. */
 export function subdivisionLines(bounds: Bounds, action?: string, reason?: string): [Vec3, Vec3][] {
   if (action !== "expand" || reason !== "stored_children") return [];
@@ -44,11 +59,10 @@ export function pickRegion(cube: Cube, cellSize: number, depth: number | null): 
 
   // Walk the stored leaf's ancestors. Number division keeps all 51 Morton bits at depth 17.
   const level = Math.min(address.depth, Math.max(0, Math.trunc(depth)));
-  const min: Vec3 = [...(cube.worldPose && cube.localCorner ? cube.localCorner : cube.corner)];
+  let min: Vec3 = [...(cube.worldPose && cube.localCorner ? cube.localCorner : cube.corner)];
   let morton = address.morton;
   for (let i = address.depth; i > level; i--) {
-    const octant = morton % 8;
-    for (let axis = 0; axis < 3; axis++) if (octant & (1 << axis)) min[axis] -= width;
+    min = parentMinimum(min, [width, width, width], morton);
     width *= 2;
     morton = Math.floor(morton / 8);
   }

@@ -1,0 +1,966 @@
+{
+  "status": "passed",
+  "summary": "32 项验收全部通过。七附件在同一副本上依次形成 4.8 m 方窗、6.0 m 方窗、6.0 m 等面积圆窗和 5.4 m 圆窗。末次只改净宽，洞心自动左移 0.300 m，最终距两侧内墙各 2.700 m。后墙实际开口在改圆前后的面积差约为 −2.07×10⁻⁸ m²；圆形网格相对理想圆的最大径向偏差为 0.159 mm，满足 1 mm 长度容差。地板、墙体、画框、门椅、窗框和玻璃均已按对应状态核对，可调工程和最终装配文件均已交付。",
+  "checks": [
+    {
+      "evidence": [
+        "snapshot:f9a7e862d44b4f99b463ad9a68df5091:main:7",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:7",
+        "input:b5f4a5b7058f52b6ac405d26609a933f:0.glb",
+        "input:b5f4a5b7058f52b6ac405d26609a933f:1.glb",
+        "input:b5f4a5b7058f52b6ac405d26609a933f:2.glb",
+        "input:b5f4a5b7058f52b6ac405d26609a933f:3.glb",
+        "input:b5f4a5b7058f52b6ac405d26609a933f:4.glb",
+        "input:b5f4a5b7058f52b6ac405d26609a933f:5.glb",
+        "input:b5f4a5b7058f52b6ac405d26609a933f:6.glb",
+        "call:261",
+        "call:262",
+        "call:263",
+        "call:264",
+        "call:265",
+        "call:266",
+        "call:267",
+        "input:f9a7e862d44b4f99b463ad9a68df5091:0.glb",
+        "input:f9a7e862d44b4f99b463ad9a68df5091:1.glb",
+        "input:f9a7e862d44b4f99b463ad9a68df5091:2.glb",
+        "input:f9a7e862d44b4f99b463ad9a68df5091:3.glb",
+        "input:f9a7e862d44b4f99b463ad9a68df5091:4.glb",
+        "input:f9a7e862d44b4f99b463ad9a68df5091:5.glb",
+        "input:f9a7e862d44b4f99b463ad9a68df5091:6.glb"
+      ],
+      "reason": "原工程与副本 main/7 的七个实体逐件引用对应源资产。按固定组、地板、后墙、右墙、画、窗框、玻璃排序，实例原点分别为 (4.370,−2,0)、(4.600,−2,−0.120)、(4.400,2,0)、(9.400,−2,0)、(9.320,−0.480,1.200)、(6.300,1.980,0.900)、(6.360,2.090,0.960) m，与源放置一致。对应局部点 (1,2,3) m 的世界坐标残差也逐件为零，未见轴交换或翻转。",
+      "requirement": "在同一原始装配快照中，逐件对照左墙门椅固定组、地板、后墙、右墙、画框与画芯、窗框、玻璃这七个附件的源放置，确认保留了它们的相对位置和朝向。",
+      "requirement_id": "R1",
+      "status": "passed",
+      "source": "七个文件共同组成原始房间，保留它们在文件中的相对位置。左侧固定组中的 C002 是左墙，C011 是门扇，C040 是整椅。其余附件可按文件名选取。",
+      "evidence_kind": "preserved_pose"
+    },
+    {
+      "evidence": [
+        "input:b5f4a5b7058f52b6ac405d26609a933f:0.glb",
+        "call:34",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "C002、C011、C040 均来自 C-room-fixed-left 的同一源资产。C002 截面为带门洞左墙的墙身；回读中 C011 为门位的 12 三角面板件，C040 为室内高 0.900 m 的 176 三角面整椅，未将门框或把手当作门扇。",
+      "requirement": "核对固定组内的对象引用：C002 为左墙，C011 为门扇，C040 为整椅。",
+      "requirement_id": "R2",
+      "status": "passed",
+      "source": "七个文件共同组成原始房间，保留它们在文件中的相对位置。左侧固定组中的 C002 是左墙，C011 是门扇，C040 是整椅。其余附件可按文件名选取。",
+      "evidence_kind": "state"
+    },
+    {
+      "evidence": [
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:7",
+        "call:50",
+        "call:96",
+        "call:135"
+      ],
+      "reason": "副本起点指向原工程 main/7。三次成功编辑的父步和结果步依次为 7→8、8→9、9→10：先设净宽 6 m 并保留源轮廓，再仅改圆形模式，最后在圆形模式下设净宽 5.4 m。不是三份独立试算。",
+      "requirement": "核对三次修改沿同一份原始房间副本连续进行，依次为加宽至 6.0 m、方洞改圆洞、调宽至 5.4 m，每次均以上一次结果为起点。",
+      "requirement_id": "R3",
+      "status": "passed",
+      "source": "在同一份原始房间副本上连续完成三次修改。展示各次修改前后的结果，用开口面积及窗中心至左右内墙的距离说明等面积和自动居中是否成立。长度容差为 1 mm。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:189",
+        "call:34",
+        "call:35",
+        "call:83",
+        "call:84",
+        "call:111",
+        "call:112",
+        "call:165",
+        "call:207"
+      ],
+      "reason": "正视相机沿 +Y、向右为 +X、向上为 +Z。四态均以 C002 最大 X 内面和 C004 最小 X 内面之差为净宽。Z=2.8 m 截面高于门洞，给出可延伸过门洞的左基准 X=4.599999905 m，未取门扇或门套边缘。",
+      "requirement": "核对各状态的左右基准均为从敞开侧向内看，净宽取左右墙内表面间距，在门洞处使用左墙内侧平面的延伸面。",
+      "requirement_id": "R4",
+      "status": "passed",
+      "source": "从房间敞开侧向内看定左右。净宽取左右墙内表面之间的距离，门洞处沿左墙内侧平面延伸。窗洞面积按后墙开口计算。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:37",
+        "call:86",
+        "call:114",
+        "call:167"
+      ],
+      "reason": "四次截面测量的对象均是后墙 C003，平面均为世界 Y=2.0001 m，截面闭合。开口可由外矩形面积减墙体截面实面积复算；例如末态为 5.800000668×3−15.440002507≈1.959999495 m²，未用窗框或玻璃面积替代。",
+      "requirement": "核对窗洞面积均取自后墙实际开口，而非窗框轮廓或玻璃面积。",
+      "requirement_id": "R5",
+      "status": "passed",
+      "source": "从房间敞开侧向内看定左右。净宽取左右墙内表面之间的距离，门洞处沿左墙内侧平面延伸。窗洞面积按后墙开口计算。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:34",
+        "call:84",
+        "call:114",
+        "call:165",
+        "call:167",
+        "call:207",
+        "call:255",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "以索引面截面和成品回读判定，不以 0.1 m 格界判定毫米级结果。各态净宽对目标的偏差约 0.00029 mm，左右洞心距离之差约 0.00048 mm，圆轮廓最大径向偏差约 0.159 mm；保留尺寸及贴合间隙亦在 1 mm 内。面积差另以 m² 报告，不套用长度容差。",
+      "requirement": "对目标长度、应保持不变的长度及居中距离的比较，按题定的 1 mm 长度容差核验。",
+      "requirement_id": "R6",
+      "status": "passed",
+      "source": "在同一份原始房间副本上连续完成三次修改。展示各次修改前后的结果，用开口面积及窗中心至左右内墙的距离说明等面积和自动居中是否成立。长度容差为 1 mm。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:34",
+        "call:35",
+        "call:83",
+        "call:84",
+        "call:50"
+      ],
+      "reason": "第7步净宽为 9.399999619−4.599999905=4.799999714 m；第8步为 10.599999619−4.599999905=5.999999714 m。左端不动，右端增加 1.200 m。",
+      "requirement": "实测第一次修改前后净宽，核对房间从 4.8 m 向右加宽至 6.0 m。",
+      "requirement_id": "R7",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:34",
+        "call:83",
+        "call:111",
+        "call:151",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "第7、8、9步 C002 内面均为世界 X=4.599999905 m；末次编辑不含固定组，末态文件中 C002 内侧极值为 4.599999952 m，与工程截面之差小于 0.00005 mm。",
+      "requirement": "在原态与各修改态的同一坐标基准下核对左墙内表面位置不变。",
+      "requirement_id": "R8",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:40",
+        "call:89",
+        "call:98",
+        "call:135",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "C001 左边始终约为 X=4.600 m；右边从 9.400 m 扩至 10.600 m。改圆时没有改地板，末次重建后文件右边为 9.999999571 m。地板覆盖宽度依次为 4.800、6.000、6.000、5.400 m，与内墙接边对应。",
+      "requirement": "比较两次调宽前后的地板覆盖范围，核对地板随房间净宽同步调整。",
+      "requirement_id": "R9",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:36",
+        "call:85",
+        "call:113",
+        "call:167",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "C003 左端约为 X=4.400 m，右端依次为 9.600、10.800、10.800、10.200 m；横跨两侧墙厚的后墙全长依次为 5.200、6.400、6.400、5.800 m。两次全长变化与净宽变化同量。",
+      "requirement": "比较两次调宽前后的后墙横向范围，核对后墙随房间净宽同步调整。",
+      "requirement_id": "R10",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:35",
+        "call:84",
+        "call:112",
+        "call:165"
+      ],
+      "reason": "C004 内面 X 依次为 9.399999619、10.599999619、10.599999619、9.999999619 m，即向右移 1.200 m，改形时不动，末次向左移 0.600 m。",
+      "requirement": "比较两次调宽前后的右墙位置，核对右墙依次移至对应 6.0 m 和 5.4 m 净宽的位置。",
+      "requirement_id": "R11",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:50",
+        "call:96",
+        "call:135",
+        "call:241",
+        "call:243",
+        "call:245",
+        "call:247",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "C-art 为同时含 C030 和 C031 的未换形资产；画框背面 X 依次为 9.400001、10.600001、10.600001、10.000001 m。两次均是整个实例与右墙等量平移（+1.200、−0.600 m），不是只移画框而留下画芯。",
+      "requirement": "对照两次调宽前后的位移，核对含画芯的画框随右墙同步移动。",
+      "requirement_id": "R12",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:241",
+        "call:242",
+        "call:243",
+        "call:244",
+        "call:245",
+        "call:246",
+        "call:247",
+        "call:248",
+        "call:250",
+        "call:252",
+        "call:254",
+        "call:255",
+        "call:257",
+        "call:258",
+        "call:259",
+        "call:260",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "逐态比较 C030 的 +X 环形背面（8 面）和 C004 的 −X 内面（2 面）。第7至10步的背面/墙面 X 分别为 9.400000572/9.399999619、10.600000572/10.599999619、10.600000572/10.599999619、10.000000572/9.999999619 m。每态背面投影均落入墙面的 Y=[−2,2]、Z=[0,3] m 范围，扣除中心孔后覆盖 0.310399801 m²，等于整个背面面积。墙面减背面的有符号间隙四次均为 −0.000954 mm；这是保持原有微小交叠，并非严格零间隙。末态文件两节点的位置与此相符。",
+      "requirement": "在原态及各修改态核对画框贴墙面与右墙对应实际面的投影重合范围和有符号间隙，按 1 mm 长度容差确认原有贴合关系保持。",
+      "requirement_id": "R13",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "relation"
+    },
+    {
+      "evidence": [
+        "call:34",
+        "call:36",
+        "call:83",
+        "call:85",
+        "call:111",
+        "call:113",
+        "call:165",
+        "call:167",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "敞开侧前沿 Y=−2.000 m，后墙内面 Y≈1.999999881 m；原态和三次编辑后的净深均约 3.999999881 m，未随 X 向调宽变化。",
+      "requirement": "逐态对照原房间实测净深，核对三次修改均未改变净深。",
+      "requirement_id": "R14",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:37",
+        "call:86",
+        "call:114",
+        "call:167",
+        "call:242",
+        "call:244",
+        "call:246",
+        "call:248",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "四态后墙外轮廓的上下界为 Z=0、3 m；右墙实际内面高度四次均为 3 m。左墙始终使用原固定组，成品 C002、C003、C004 的 Z 跨度分别均为 3.000 m。",
+      "requirement": "逐态对照左墙、后墙、右墙各自的原始墙高，核对墙高不变。",
+      "requirement_id": "R15",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:34",
+        "call:35",
+        "call:36",
+        "call:83",
+        "call:84",
+        "call:85",
+        "call:111",
+        "call:112",
+        "call:113",
+        "call:165",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "按法向取材料厚度：C002 沿 X 约 0.199999809 m，C003 沿 Y 约 0.199999928 m，C004 沿 X 约 0.200000763 m。四态分别对应原始厚度，未将后墙横向伸长误作整体缩放。",
+      "requirement": "逐态对照左墙、后墙、右墙各自的原始墙厚，核对墙厚不变。",
+      "requirement_id": "R16",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:7",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:8",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:9",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:10",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "四态固定组的资产引用与几何版本 0 始终相同，门扇和椅子均未重建或缩放。按末态文件世界轴包围盒分别核对，C011 跨度约 0.814456×0.408156×2.030 m（门扇保持原开启方向），C040 为 0.460×0.500×0.900 m。",
+      "requirement": "分别对照门扇 C011 和整椅 C040 的原始尺寸，核对两者在各修改态的尺寸均不变。",
+      "requirement_id": "R17",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:7",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:8",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:9",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:10",
+        "call:50",
+        "call:96",
+        "call:135",
+        "export:C-room-5p4m-centered-round-window.glb",
+        "snapshot:f9a7e862d44b4f99b463ad9a68df5091:main:7"
+      ],
+      "reason": "C002、C011、C040 同属未改动的固定资产，组原点四态均为 (4.370,−2.000,0) m，三次编辑均未旋转或移动该组。以 C002 内面 X=4.600 m 为零，成品中门扇最近 X 边在其右侧约 0.02655 m，椅子最近 X 边在其右侧约 0.470 m。因组内几何和组位姿相同，这两项相对位置以及各自朝向均沿用原态。",
+      "requirement": "用可追溯的原态与各修改态快照，在左墙基准下分别核对门扇 C011 和整椅 C040 的相对位置不变。",
+      "requirement_id": "R18",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "preserved_pose"
+    },
+    {
+      "evidence": [
+        "call:37",
+        "call:86"
+      ],
+      "reason": "两次实测方洞 X 范围分别约 [6.300,7.700]、[6.900,8.300] m，Z 范围均约 [0.900,2.300] m。由端点相减，两态洞口均为 1.400×1.400 m，只平移未拉宽。",
+      "requirement": "比较第一次修改前后后墙正方形窗洞的实际宽和高，核对加宽房间未改变窗洞尺寸。",
+      "requirement_id": "R19",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:83",
+        "call:84",
+        "call:86"
+      ],
+      "reason": "方洞 X 两端的中点为 7.600 m；减左内面得 3.000000095 m，右内面减该中点得 2.999999619 m，均在 3.000 m 的 1 mm 容差内。",
+      "requirement": "在 6.0 m 净宽的方窗状态，核对窗洞中心至左、右内墙的距离相等，目标各为 3.0 m。",
+      "requirement_id": "R20",
+      "status": "passed",
+      "source": "1. 将房间净宽从 4.8 m 改为 6.0 m，左墙内表面位置不变，向右加宽。同步调整地板、后墙和右墙；画框随右墙移动并保持贴在墙上。净深、墙高、墙厚不变；门和椅子的尺寸、相对左墙的位置不变。窗洞尺寸不变，并在后墙上左右居中。",
+      "evidence_kind": "relation"
+    },
+    {
+      "evidence": [
+        "call:86",
+        "call:96",
+        "call:114",
+        "call:134"
+      ],
+      "reason": "第8步 C003 内环有四条直边；第9步在净宽不变时重建后墙、窗框和玻璃，内环改为 128 边圆形网格。按方洞面积换算理想半径为 0.789865319 m；网格相对理想圆的最大径向偏差约 0.159 mm，小于 1 mm。",
+      "requirement": "对照第二次修改前后的后墙开口轮廓，核对在 6.0 m 净宽下将正方形窗洞改成圆形窗洞。",
+      "requirement_id": "R21",
+      "status": "passed",
+      "source": "2. 接着，将正方形窗洞改为面积相同的圆形窗洞，中心位置不变。同步调整窗框和玻璃，使它们与新开口匹配。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:85",
+        "call:86",
+        "call:113",
+        "call:114"
+      ],
+      "reason": "第8、9步后墙外矩形均为 6.400000572×3 m，墙体截面实面积分别为 17.240002201、17.240002221 m²。相减所得洞口分别为 1.959999516、1.959999495 m²，圆洞比方洞小约 2.07×10⁻⁸ m²。网格实现了等面积设计；不将两次实测值称为严格相同。",
+      "requirement": "比较改圆前的方洞面积和改圆后的圆洞面积，核对两者等面积。",
+      "requirement_id": "R22",
+      "status": "passed",
+      "source": "2. 接着，将正方形窗洞改为面积相同的圆形窗洞，中心位置不变。同步调整窗框和玻璃，使它们与新开口匹配。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:86",
+        "call:96",
+        "call:114",
+        "call:93",
+        "call:134"
+      ],
+      "reason": "在同一后墙 Y=2.0001 m 截面，按内环对称中心比较，第8和9步的 (X,Z) 均为 (7.600,1.600) m。改形编辑没有平移窗组件。",
+      "requirement": "在同一后墙基准下比较方洞中心和改圆后圆洞中心的位置，核对中心未因改形而移动。",
+      "requirement_id": "R23",
+      "status": "passed",
+      "source": "2. 接着，将正方形窗洞改为面积相同的圆形窗洞，中心位置不变。同步调整窗框和玻璃，使它们与新开口匹配。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:50",
+        "call:114",
+        "call:135",
+        "call:167",
+        "call:169",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:9",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:10",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "C020 外环与 C003 洞边由同一 128 边轮廓生成。末态洞边与框外缘上端分别为 Z=2.390023887、2.390023857 m，直径均约 1.580048 m，框的 Y 范围为 1.980–2.220 m，跨过墙厚。由第9到10步，框资产不变且与洞口同向平移 −0.300 m；因此两种净宽下轮廓和安装位置均相配。",
+      "requirement": "核对调整后的窗框轮廓、尺寸和安装位置与新圆洞匹配，并在最终调宽后仍与圆洞对应。",
+      "requirement_id": "R24",
+      "status": "passed",
+      "source": "2. 接着，将正方形窗洞改为面积相同的圆形窗洞，中心位置不变。同步调整窗框和玻璃，使它们与新开口匹配。",
+      "evidence_kind": "relation"
+    },
+    {
+      "evidence": [
+        "call:50",
+        "call:135",
+        "call:169",
+        "call:172",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:9",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:10",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "C021 与框内缘使用相同的内缩 0.060 m 轮廓。末态在 Y=2.100 m 的两截面上端均为 Z=2.330011815 m，中心 X=7.300 m，玻璃外径约 1.460024 m。成品玻璃位于 Y=2.090–2.110 m，处在框内。第9步是相同框和玻璃资产，二者到第10步同移 −0.300 m，没有相对错位。",
+      "requirement": "核对调整后的玻璃轮廓、尺寸和安装位置与新圆窗开口匹配，并在最终调宽后仍与圆窗对应。",
+      "requirement_id": "R25",
+      "status": "passed",
+      "source": "2. 接着，将正方形窗洞改为面积相同的圆形窗洞，中心位置不变。同步调整窗框和玻璃，使它们与新开口匹配。",
+      "evidence_kind": "relation"
+    },
+    {
+      "evidence": [
+        "call:111",
+        "call:112",
+        "call:135",
+        "call:165",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "第9步两内面之差为 10.599999619−4.599999905=5.999999714 m；第10步同一左基准至右内面 9.999999619 m 的距离为 5.399999714 m，实际收窄 0.600 m。",
+      "requirement": "实测第三次修改前后的左右内墙间距，核对净宽由 6.0 m 改为 5.4 m。",
+      "requirement_id": "R26",
+      "status": "passed",
+      "source": "3. 继续将房间净宽改为 5.4 m，验证圆窗仍能自动居中。可自行建立参数和联动关系；提交可继续修改参数的模型或生成程序，以及验证结果。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:50",
+        "call:135",
+        "call:151",
+        "call:114",
+        "call:167"
+      ],
+      "reason": "早在第8步已绑定洞口、窗框内外环和玻璃沿 X 移动净宽变化量的一半。第10步操作仅输入新净宽，没有输入任何窗心坐标；计算位移 (5.4−6.0)/2=−0.300 m，与两步洞心从 X=7.600 到 7.300 m 的截面结果一致。",
+      "requirement": "核对修改净宽时圆窗中心由联动关系自动更新，而非事后手动移至中点。",
+      "requirement_id": "R27",
+      "status": "passed",
+      "source": "3. 继续将房间净宽改为 5.4 m，验证圆窗仍能自动居中。可自行建立参数和联动关系；提交可继续修改参数的模型或生成程序，以及验证结果。",
+      "evidence_kind": "change"
+    },
+    {
+      "evidence": [
+        "call:165",
+        "call:167",
+        "call:207",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "末态洞心 X=7.300000000 m。相对左内面 4.599999905 m、右内面 9.999999619 m，左距 2.700000095 m、右距 2.699999619 m；均满足 2.700 m 目标。",
+      "requirement": "在 5.4 m 净宽的最终状态实测圆窗中心至左、右内墙的距离，核对两距相等且目标各为 2.7 m。",
+      "requirement_id": "R28",
+      "status": "passed",
+      "source": "3. 继续将房间净宽改为 5.4 m，验证圆窗仍能自动居中。可自行建立参数和联动关系；提交可继续修改参数的模型或生成程序，以及验证结果。",
+      "evidence_kind": "relation"
+    },
+    {
+      "evidence": [
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:10",
+        "call:135",
+        "export:C-room-5p4m-centered-round-window.glb"
+      ],
+      "reason": "已提交可调工程模型：当前 main/10 的 C-wall-back 仍保存 width_m=5.4、profile_mode=circle、源资产和联动规则，末次编辑已实际验证该参数有效。另有同一步整装配的索引曲面 GLB 回读：七实体、14 个网格、2908 个三角面，各网格均闭合、绕向一致，未见非流形边或退化面。可编辑性由工程证明，不依赖静态 GLB。",
+      "requirement": "核对已提交可继续修改参数的模型或生成程序，二者择一即可，并可据此复核房间净宽与圆窗中心的联动。",
+      "requirement_id": "R29",
+      "status": "passed",
+      "source": "3. 继续将房间净宽改为 5.4 m，验证圆窗仍能自动居中。可自行建立参数和联动关系；提交可继续修改参数的模型或生成程序，以及验证结果。",
+      "evidence_kind": "model_or_generator"
+    },
+    {
+      "evidence": [
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:7",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:8",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:9",
+        "snapshot:b5f4a5b7058f52b6ac405d26609a933f:main:10"
+      ],
+      "reason": "报告中的四行分别对应同一副本可回看的四个快照：第7步 4.8 m 方窗、第8步 6.0 m 方窗、第9步 6.0 m 圆窗、第10步 5.4 m 圆窗。每次编辑的起点和终点均有对应状态。",
+      "requirement": "核对提交的结果展示覆盖每次修改前后，即原始 4.8 m 方窗、6.0 m 方窗、6.0 m 圆窗和最终 5.4 m 圆窗四个连续状态。",
+      "requirement_id": "R30",
+      "status": "passed",
+      "source": "在同一份原始房间副本上连续完成三次修改。展示各次修改前后的结果，用开口面积及窗中心至左右内墙的距离说明等面积和自动居中是否成立。长度容差为 1 mm。",
+      "evidence_kind": "state"
+    },
+    {
+      "evidence": [
+        "call:37",
+        "call:86",
+        "call:114",
+        "call:167",
+        "call:207"
+      ],
+      "reason": "按第7至10步，后墙开口实测分别为 1.959999516、1.959999516、1.959999495、1.959999495 m²。改形引入的面积差约 −2.07×10⁻⁸ m²；两次纯调宽均未改变对应形状的开口面积。",
+      "requirement": "核对验证结果按状态给出后墙开口面积的实测值，并依据改圆前后的面积比较说明等面积是否成立。",
+      "requirement_id": "R31",
+      "status": "passed",
+      "source": "在同一份原始房间副本上连续完成三次修改。展示各次修改前后的结果，用开口面积及窗中心至左右内墙的距离说明等面积和自动居中是否成立。长度容差为 1 mm。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "evidence": [
+        "call:34",
+        "call:35",
+        "call:37",
+        "call:83",
+        "call:84",
+        "call:86",
+        "call:111",
+        "call:112",
+        "call:114",
+        "call:135",
+        "call:165",
+        "call:167"
+      ],
+      "reason": "按洞心减左内面、右内面减洞心分别计算，第7至10步的左/右距离依次为 2.400/2.400、3.000/3.000、3.000/3.000、2.700/2.700 m（取至毫米）。结合末次仅改净宽的编辑回执，可确认居中来自既有联动。",
+      "requirement": "核对验证结果按状态分别给出窗中心到左、右内墙的实测距离，并依据调宽前后的两侧距离及联动结果说明自动居中是否成立。",
+      "requirement_id": "R32",
+      "status": "passed",
+      "source": "在同一份原始房间副本上连续完成三次修改。展示各次修改前后的结果，用开口面积及窗中心至左右内墙的距离说明等面积和自动居中是否成立。长度容差为 1 mm。",
+      "evidence_kind": "geometry"
+    }
+  ],
+  "feedback": "[打开可编辑工程](/project/b5f4a5b7058f52b6ac405d26609a933f/)可回看 main 第7–10步；继续调宽时，在 C-wall-back 的联动轮廓中修改 width_m 即可，无需移动窗框或玻璃。[下载已回读的最终装配 GLB](/api/documents/f9a7e862d44b4f99b463ad9a68df5091/verified-exports/503414c5dfc24d9e8aeea1086104690e/C-room-5p4m-centered-round-window.glb)。",
+  "artifacts": [
+    {
+      "filename": "C-room-5p4m-centered-round-window.glb",
+      "document_id": "b5f4a5b7058f52b6ac405d26609a933f",
+      "branch": "main",
+      "step": 10,
+      "world_version": 10,
+      "entity_ids": [
+        "C-room-fixed-left",
+        "C-floor",
+        "C-wall-back",
+        "C-wall-right",
+        "C-art",
+        "C-window-frame",
+        "C-window-pane"
+      ],
+      "part_ids": [],
+      "surface": "indexed",
+      "sources": [
+        {
+          "entity_id": "C-room-fixed-left",
+          "part_id": "C002",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c"
+        },
+        {
+          "entity_id": "C-room-fixed-left",
+          "part_id": "C005",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c"
+        },
+        {
+          "entity_id": "C-room-fixed-left",
+          "part_id": "C006",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c"
+        },
+        {
+          "entity_id": "C-room-fixed-left",
+          "part_id": "C007",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c"
+        },
+        {
+          "entity_id": "C-room-fixed-left",
+          "part_id": "C011",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c"
+        },
+        {
+          "entity_id": "C-room-fixed-left",
+          "part_id": "C012",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c"
+        },
+        {
+          "entity_id": "C-room-fixed-left",
+          "part_id": "C040",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f07cec9a1c815463368c5e11091011966e8c2f5cac2785aacd1c4adb7c90332c"
+        },
+        {
+          "entity_id": "C-floor",
+          "part_id": "C001",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:f6667cc0685ab556469d97c2a5d64155f4859a3060a1b96faae2768e12b6a93b"
+        },
+        {
+          "entity_id": "C-wall-back",
+          "part_id": "C003",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:b926b0eb70eefb0c131496b2eccb3d6faf1b92b822db577e21e5ee9d9be0ae46"
+        },
+        {
+          "entity_id": "C-wall-right",
+          "part_id": "C004",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:708d7cfd62597d328aa55723c52ae4d0d482d54f6aa6864f96ef16f20225a7b3"
+        },
+        {
+          "entity_id": "C-art",
+          "part_id": "C030",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:8d1df769c82466bec866a4830fcd4b3a35319c4b40a54ffcd35a9f37fe6eb018"
+        },
+        {
+          "entity_id": "C-art",
+          "part_id": "C031",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:8d1df769c82466bec866a4830fcd4b3a35319c4b40a54ffcd35a9f37fe6eb018"
+        },
+        {
+          "entity_id": "C-window-frame",
+          "part_id": "C020",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:a83e0b9260172dd0ce0afb9e9ef9835400e322d1b87b910667c2b582b84cf97c"
+        },
+        {
+          "entity_id": "C-window-pane",
+          "part_id": "C021",
+          "geometry_basis": "indexed_surface_triangles",
+          "asset_ref": "sha256:3f1a5d305d0b1707636bc5d95712bc805470c9230ac96d4691b802baef2a4bcc"
+        }
+      ],
+      "download_url": "/api/documents/f9a7e862d44b4f99b463ad9a68df5091/verified-exports/503414c5dfc24d9e8aeea1086104690e/C-room-5p4m-centered-round-window.glb",
+      "sha256": "3454ad7a63d5bf59d8d0f681df6c6b3edceb72075a77db615cc3b8b01d646def",
+      "byte_length": 69256,
+      "triangle_count": 2908,
+      "mesh_count": 14,
+      "meshes": [
+        {
+          "node": "C001",
+          "triangle_count": 12,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              4.599999952316285,
+              -2.0,
+              -0.11999994143843651
+            ],
+            [
+              9.999999570846558,
+              2.0,
+              -5.587935447692871e-08
+            ]
+          ]
+        },
+        {
+          "node": "C002",
+          "triangle_count": 28,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              4.400000143051148,
+              -2.0,
+              -5.587935447692871e-08
+            ],
+            [
+              4.599999952316285,
+              2.0,
+              2.9999999441206455
+            ]
+          ]
+        },
+        {
+          "node": "C003",
+          "triangle_count": 528,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              4.39999966621399,
+              1.9999998807907104,
+              -5.587935447692871e-08
+            ],
+            [
+              10.200000333786011,
+              2.1999998092651367,
+              2.9999999441206455
+            ]
+          ]
+        },
+        {
+          "node": "C004",
+          "triangle_count": 12,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              9.999999570846558,
+              -2.0,
+              -5.587935447692871e-08
+            ],
+            [
+              10.200000333786011,
+              2.0,
+              2.9999999441206455
+            ]
+          ]
+        },
+        {
+          "node": "C005",
+          "triangle_count": 12,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              4.369999933242799,
+              -1.5499999523162842,
+              -5.587935447692871e-08
+            ],
+            [
+              4.6300001621246345,
+              -1.5,
+              2.0999999083578587
+            ]
+          ]
+        },
+        {
+          "node": "C006",
+          "triangle_count": 12,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              4.369999933242799,
+              -0.6000000238418579,
+              -5.587935447692871e-08
+            ],
+            [
+              4.6300001621246345,
+              -0.5500000715255737,
+              2.0999999083578587
+            ]
+          ]
+        },
+        {
+          "node": "C007",
+          "triangle_count": 12,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              4.369999933242799,
+              -1.5,
+              2.0499997176229954
+            ],
+            [
+              4.6300001621246345,
+              -0.5999999642372131,
+              2.0999999083578587
+            ]
+          ]
+        },
+        {
+          "node": "C011",
+          "triangle_count": 12,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              4.626547384262086,
+              -1.508126139640808,
+              0.009999934583902359
+            ],
+            [
+              5.441003370285035,
+              -1.099969744682312,
+              2.0399999655783176
+            ]
+          ]
+        },
+        {
+          "node": "C012",
+          "triangle_count": 528,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              5.3260708332061775,
+              -1.2360084056854248,
+              0.9649999774992466
+            ],
+            [
+              5.395804452896119,
+              -1.1662747859954834,
+              1.0349999703466892
+            ]
+          ]
+        },
+        {
+          "node": "C020",
+          "triangle_count": 1024,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              6.509976077079774,
+              1.9799998998641968,
+              0.8099759854376316
+            ],
+            [
+              8.090023922920228,
+              2.2199997901916504,
+              2.3900238312780857
+            ]
+          ]
+        },
+        {
+          "node": "C021",
+          "triangle_count": 508,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              6.569988119602204,
+              2.0899999141693115,
+              0.869988027960062
+            ],
+            [
+              8.030011880397797,
+              2.109999895095825,
+              2.3300117887556553
+            ]
+          ]
+        },
+        {
+          "node": "C030",
+          "triangle_count": 32,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              9.92000060081482,
+              -0.4800001382827759,
+              1.2000000514090061
+            ],
+            [
+              10.000000524520875,
+              0.7199999094009399,
+              2.0999999083578587
+            ]
+          ]
+        },
+        {
+          "node": "C031",
+          "triangle_count": 12,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              9.959999608993531,
+              -0.4000001549720764,
+              1.2799999751150608
+            ],
+            [
+              9.984999227523804,
+              0.6399999260902405,
+              2.019999984651804
+            ]
+          ]
+        },
+        {
+          "node": "C040",
+          "triangle_count": 176,
+          "boundary_edge_count": 0,
+          "nonmanifold_edge_count": 0,
+          "duplicate_face_count": 0,
+          "degenerate_face_count": 0,
+          "watertight": true,
+          "winding_consistent": true,
+          "world_bounds_m": [
+            [
+              5.069999742507935,
+              -0.6299999952316284,
+              -5.587935447692871e-08
+            ],
+            [
+              5.529999780654908,
+              -0.12999999523162842,
+              0.8999999798834324
+            ]
+          ]
+        }
+      ],
+      "unit": "m",
+      "world_up_axis": "Z",
+      "format": "glb"
+    }
+  ],
+  "export_run_id": "503414c5dfc24d9e8aeea1086104690e"
+}

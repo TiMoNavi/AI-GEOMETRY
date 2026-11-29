@@ -13,9 +13,11 @@ from time import monotonic
 from uuid import uuid4
 
 from ..protocol.tool_profiles import DEFAULT_TOOL_PROFILE
+from ..persistence.project_data import read_project_settings, read_task, write_project_settings
 from ..transport.call_log import visualization_receipt
 from .config import DEFAULT_CONFIG_PATH, PROJECT_ROOT, load_config, project_codex_home, subprocess_environment, write_codex_config
 from .store import AgentStore
+from .task_status import task_outcome
 
 
 MAX_MESSAGE_LENGTH = 20_000
@@ -23,11 +25,13 @@ MAX_MESSAGE_LENGTH = 20_000
 
 class AgentRuntime:
     def __init__(self, state_directory: Path, port: int, *, config_path: Path = DEFAULT_CONFIG_PATH,
-                 codex_command: str | None = None):
+                 codex_command: str | None = None, documents=None, calls=None):
         self.state_directory = Path(state_directory) / "agent-workspaces"
         self.port = port
         self.config_path = config_path
         self.codex_command = codex_command
+        self.documents = documents
+        self.calls = calls
         self._lock = Lock()
         self._store_lock = Lock()
         self._stores: dict[str, AgentStore] = {}
@@ -75,23 +79,50 @@ class AgentRuntime:
         except ValueError:
             state.update({"configured": False, "model": None, "reasoning_effort": None, "tool_profile": None,
                           "codex_available": self._find_command(self.codex_command or "codex") is not None})
-        state["project_settings"] = store.project_settings(document_id)
+        state["project_settings"] = self.project_settings(document_id)
         with self._lock:
-            state["status"] = "running" if document_id in self._threads else state["status"]
+            busy = document_id in self._threads
+            state["status"] = "running" if busy else state["status"]
+        job = state["verification"]
+        if job:
+            job["can_retry"] = not busy and store.verification_inputs(document_id, job) is not None
+            if job["can_retry"] and self.documents is not None:
+                with self.documents.use(document_id) as session, session.locked_store() as project_store:
+                    task = read_task(project_store.db)
+                job["can_retry"] = self._matching_brief(task, job)
+        state["task_outcome"] = task_outcome(state)
         return state
 
     def replay_notes(self, document_id: str, trace_ids: tuple[str, ...], *, after: int = 0, limit: int = 200):
         return self._store(document_id).replay_notes(document_id, trace_ids, after=after, limit=limit)
 
+    def prior_attempt_trace(self, document_id, trace_id):
+        return self._store(document_id).prior_attempt_trace(document_id, trace_id)
+
     def project_settings(self, document_id: str):
+        if self.documents is not None:
+            with self.documents.use(document_id) as session, session.locked_store() as store:
+                return read_project_settings(store.db)
         return self._store(document_id).project_settings(document_id)
 
+    def published_export(self, document_id, run_id, filename):
+        return self._store(document_id).published_export(document_id, run_id, filename)
+
     def update_project_settings(self, document_id: str, settings: dict):
+        if self.documents is not None:
+            with self.documents.use(document_id) as session, session.locked_store() as store:
+                return write_project_settings(store.db, settings)
         return self._store(document_id).update_project_settings(document_id, settings)
 
-    def send(self, document_id: str, message: str):
+    def send(self, document_id: str, message: str, *, task_brief: dict | None = None, skip_review=False):
+        if type(skip_review) is not bool:
+            raise ValueError("skip_review must be boolean")
         if not isinstance(message, str) or not message.strip() or len(message) > MAX_MESSAGE_LENGTH:
             raise ValueError(f"消息长度必须在 1–{MAX_MESSAGE_LENGTH} 个字符之间")
+        if not task_brief or task_brief.get("status") != "ready":
+            raise ValueError("请先完成本工程的独立拆题")
+        if self.documents is None or self.calls is None:
+            raise ValueError("工程证据服务尚未就绪")
         store = self._store(document_id)
         config = load_config(self.config_path)
         executable = self._find_command(self.codex_command or config.codex_command)
@@ -102,18 +133,155 @@ class AgentRuntime:
         with self._lock:
             if document_id in self._threads:
                 raise ValueError("该工程的 AI 正在处理上一条消息")
-            started_monotonic = monotonic()
             store.add_event(document_id, "user", "message", clean_message, trace_id)
-            store.start_turn(document_id, trace_id, model=config.model,
-                             reasoning_effort=config.reasoning_effort)
             store.set_status(document_id, "running")
             self._cancelled.discard(document_id)
-            worker = Thread(target=self._run_turn,
-                            args=(document_id, clean_message, trace_id, config, executable, started_monotonic),
+            job = {"run_id": trace_id, "status": "solving", "rounds": [],
+                   "brief_version": task_brief.get("brief_version", 1)}
+            if skip_review:
+                job["skip_review"] = True
+            store.save_verification(document_id, job)
+            worker = Thread(target=self._solve_and_verify,
+                            args=(document_id, clean_message, job, config, executable, task_brief),
                             name=f"angrid-agent-{document_id[:8]}", daemon=True)
             self._threads[document_id] = worker
             worker.start()
         return self.get_state(document_id)
+
+    @staticmethod
+    def _matching_brief(task, job):
+        return bool(task and task.get("status") == "ready"
+                    and task.get("brief_version", 1) == job.get("brief_version", 1))
+
+    def retry_verification(self, document_id, *, task_brief, expected_run_id=None, retry_id=None):
+        store = self._store(document_id)
+        if self.documents is None or self.calls is None:
+            raise ValueError("工程证据服务尚未就绪")
+        with self._lock:
+            job = store.session(document_id)["verification"]
+            if not job or (expected_run_id is not None and expected_run_id != job["run_id"]):
+                raise ValueError("需要重试的验收运行已改变")
+            with self.documents.use(document_id) as session, session.locked_store() as project_store:
+                current_task = read_task(project_store.db)
+            if not self._matching_brief(task_brief, job) or not self._matching_brief(current_task, job):
+                raise ValueError("原运行的拆题版本与当前工程不一致")
+            duplicate = retry_id is not None and retry_id in job.get("retry_ids", [])
+            if not duplicate and document_id in self._threads:
+                if retry_id is not None or not job.get("retry_ids"):
+                    raise ValueError("该工程的 AI 正在运行")
+                duplicate = True
+            if not duplicate:
+                inputs = store.verification_inputs(document_id, job)
+                if inputs is None:
+                    raise ValueError("当前运行没有可恢复验收的已完成求解答复")
+                user_request, traces, reports = inputs
+                config = load_config(self.config_path)
+                job.setdefault("retry_ids", []).append(retry_id or uuid4().hex)
+                job.pop("error", None)
+                job["status"] = "verifying"
+                store.save_verification(document_id, job)
+                store.set_status(document_id, "running")
+                self._cancelled.discard(document_id)
+                worker = Thread(target=self._solve_and_verify,
+                                args=(document_id, user_request, job, config, None, task_brief),
+                                kwargs={"traces": traces, "reports": reports},
+                                name=f"angrid-review-{document_id[:8]}", daemon=True)
+                self._threads[document_id] = worker
+                try:
+                    worker.start()
+                except RuntimeError as exc:
+                    self._threads.pop(document_id, None)
+                    job.update(status="failed", error=str(exc))
+                    store.save_verification(document_id, job)
+                    store.set_status(document_id, "failed", str(exc))
+                    raise
+        return self.get_state(document_id)
+
+    def _solve_and_verify(self, document_id, user_request, job, config, executable, task_brief, *,
+                          traces=None, reports=None):
+        from .delivery_review import review_delivery
+
+        store = self._store(document_id)
+        traces = [] if traces is None else traces
+        reports = [] if reports is None else reports
+
+        def cancelled():
+            with self._lock:
+                return document_id in self._cancelled
+
+        def publish(status):
+            job["status"] = status
+            store.save_verification(document_id, job)
+
+        try:
+            for attempt in range(len(job["rounds"]) + 1, 3):
+                if cancelled():
+                    raise InterruptedError("本轮运行已停止")
+                if attempt <= len(reports):
+                    trace, answer = traces[attempt - 1], reports[attempt - 1]
+                else:
+                    if executable is None:
+                        executable = self._find_command(self.codex_command or config.codex_command)
+                        if executable is None:
+                            raise ValueError("验收要求返工，但没有找到 Codex CLI。")
+                    trace = job["run_id"] if attempt == 1 else uuid4().hex
+                    traces.append(trace)
+                    job["active_trace_id"] = trace
+                    message = user_request
+                    if attempt == 2:
+                        publish("revising")
+                        store.add_event(document_id, "system", "progress", "按验收反馈进行唯一一次自动返工", trace)
+                        result = job["rounds"][0]
+                        missing = [check for check in result["checks"] if check["status"] != "passed"]
+                        message = (f"原执行请求\n{user_request}\n\n独立验收反馈（仅此次返工）\n"
+                                   f"{result['summary']}\n{result['feedback']}\n"
+                                   f"{json.dumps(missing, ensure_ascii=False)}\n"
+                                   "逐项处理未通过的要求，复用同一对象和快照已有的回执。若问题是答复夸大了"
+                                   "测量范围或给出了题面未要求的精确读数，可据实修正表述或撤回该读数。"
+                                   "仅在原题要求仍缺证或修改影响已验结果时补测，说明剩余缺项。")
+                    store.start_turn(document_id, trace, model=config.model, reasoning_effort=config.reasoning_effort)
+                    status, answer, error = self._run_turn(document_id, message, trace, config, executable,
+                                                           task_brief=task_brief, managed=True)
+                    if cancelled() or status == "cancelled":
+                        raise InterruptedError("本轮运行已停止")
+                    if status != "completed":
+                        raise ValueError(error or "解题会话未正常结束")
+                    reports.append(answer)
+                if job.get("skip_review") is True:
+                    if cancelled():
+                        raise InterruptedError("本轮运行已停止")
+                    store.add_event(document_id, "system", "progress", "按用户要求跳过独立验收", trace)
+                    publish("skipped")
+                    break
+                review_answer = (answer if attempt == 1 else
+                                 f"首次报告\n{reports[0]}\n\n返工报告（修正内容以本次报告及工程证据为准）\n{answer}")
+                publish("verifying")
+                result = review_delivery(self.documents, self.calls, document_id, traces, task_brief,
+                                         review_answer, user_request, config, publish, cancelled, job)
+                if cancelled():
+                    raise InterruptedError("本轮运行已停止")
+                result.update(attempt=attempt, trace_id=trace)
+                job["rounds"].append(result)
+                if result["status"] == "passed":
+                    publish("passed")
+                    break
+                if attempt == 2:
+                    publish("stopped")
+                    break
+                publish("revising")
+            store.set_status(document_id, "idle")
+        except InterruptedError as exc:
+            job["error"] = str(exc)
+            publish("cancelled")
+            store.set_status(document_id, "idle")
+        except Exception as exc:
+            job["error"] = self._redact(str(exc) or "工程验收中断", config.api_key)
+            publish("failed")
+            store.set_status(document_id, "failed", job["error"])
+        finally:
+            with self._lock:
+                self._threads.pop(document_id, None)
+                self._cancelled.discard(document_id)
 
     def cancel(self, document_id: str):
         with self._lock:
@@ -126,7 +294,7 @@ class AgentRuntime:
         return self.get_state(document_id)
 
     def _run_turn(self, document_id: str, message: str, trace_id: str, config, executable: str,
-                  started_monotonic: float | None = None):
+                  started_monotonic: float | None = None, task_brief: dict | None = None, *, managed=False):
         store = self._store(document_id)
         process = None
         failure = None
@@ -140,19 +308,31 @@ class AgentRuntime:
         with tempfile.TemporaryFile(mode="w+t", encoding="utf-8", errors="replace") as stderr_capture:
             try:
                 thread_id = store.session(document_id)["thread_id"]
-                project_settings = store.project_settings(document_id)
+                if task_brief and thread_id == task_brief.get("prior_thread_id"):
+                    thread_id = None
+                project_settings = self.project_settings(document_id)
                 with self._store_lock:
-                    write_codex_config(document_id, config, self.port, trace_id)
+                    write_codex_config(document_id, config, self.port, trace_id, task_brief is not None)
                     self._provisioned.add(document_id)
-                arguments = ["exec", "--json", "--dangerously-bypass-approvals-and-sandbox",
-                             "--model", config.model, "--config",
+                work_directory = PROJECT_ROOT
+                arguments = ["exec", "--json", "--model", config.model, "--config",
                              f'model_reasoning_effort="{config.reasoning_effort}"', "--skip-git-repo-check"]
-                if thread_id:
-                    arguments.extend(["resume", thread_id, "-"])
+                if task_brief is None:
+                    arguments.append("--dangerously-bypass-approvals-and-sandbox")
                 else:
-                    arguments.extend(["--cd", str(PROJECT_ROOT), "-"])
+                    # Outside the source tree so the CLI does not discover competition skills in its ancestors.
+                    work_directory = Path.home() / ".angrid" / "solver-workspaces" / document_id
+                    work_directory.mkdir(parents=True, exist_ok=True)
+                if thread_id:
+                    arguments.extend(["resume", thread_id])
+                else:
+                    arguments.extend(["--cd", str(work_directory)])
+                if task_brief is not None and not thread_id:
+                    for image_path in task_brief.get("solver_image_paths", []):
+                        arguments.extend(["--image", str(image_path)])
+                arguments.append("-")
                 command, use_shell = self._process_command(executable, arguments)
-                process = subprocess.Popen(command, cwd=PROJECT_ROOT,
+                process = subprocess.Popen(command, cwd=work_directory,
                                            env=subprocess_environment(document_id, config, trace_id),
                                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr_capture,
                                            text=True, encoding="utf-8", errors="replace", bufsize=1,
@@ -163,7 +343,8 @@ class AgentRuntime:
                 if cancel_now:
                     process.terminate()
                 if process.stdin is not None:
-                    process.stdin.write(self._prompt(message, document_id, project_settings, config.tool_profile))
+                    process.stdin.write(self._prompt(message, document_id, project_settings, config.tool_profile,
+                                                     task_brief=task_brief))
                     process.stdin.close()
                 for line in process.stdout or ():
                     event = self._parse_event(line)
@@ -209,7 +390,8 @@ class AgentRuntime:
                     cancelled = document_id in self._cancelled
                 if cancelled:
                     store.add_event(document_id, "system", "cancelled", "本轮运行已停止")
-                    store.set_status(document_id, "idle")
+                    if not managed:
+                        store.set_status(document_id, "idle")
                     turn_status = "cancelled"
                     turn_error = "本轮运行已停止"
                 elif failure or stream_error:
@@ -218,7 +400,8 @@ class AgentRuntime:
                 elif return_code == 0:
                     if last_answer:
                         store.add_event(document_id, "assistant", "message", last_answer, trace_id)
-                    store.set_status(document_id, "idle")
+                    if not managed:
+                        store.set_status(document_id, "idle")
                     turn_status = "completed"
                 else:
                     stderr_capture.flush()
@@ -247,34 +430,108 @@ class AgentRuntime:
                 finally:
                     with self._lock:
                         self._processes.pop(document_id, None)
-                        self._threads.pop(document_id, None)
-                        self._cancelled.discard(document_id)
+                        if not managed:
+                            self._threads.pop(document_id, None)
+                            self._cancelled.discard(document_id)
+        return turn_status, last_answer, turn_error
 
     @staticmethod
-    def _prompt(message: str, document_id: str, settings: dict, tool_profile: str = DEFAULT_TOOL_PROFILE) -> str:
+    def _prompt(message: str, document_id: str, settings: dict, tool_profile: str = DEFAULT_TOOL_PROFILE,
+                *, task_brief: dict | None = None) -> str:
+        copy_guidance = (
+            "需要独立工作副本时，在原工程调用 branch_project。接下来在同一 MCP 的 call_tool 外层传 "
+            "working_copy_id=result.document.id，先用 history_read 取副本的 session_id、revision 和 world_version，"
+            "再在每次副本读写中沿用 working_copy_id。报告引用副本 ID、分支、步骤和执行回执。"
+        )
+        geometry_checks = (
+            "有摆放公差时，先在同一坐标系核实目标与参照的实际表面。每次移动后按原基准回读有符号偏差。"
+            "偏差区间跨越公差边界时细查决定该边界的选区，确认超差后按偏差修正并复测。"
+            "要求多个支撑部位分别接触时，先从几何中清点支撑部位，再按题目指定的每个状态逐个核对。"
+            "例如平面支撑可在承托面截取共面三角形，按连通面片检查位置、法向、重叠面积和有符号间隙。"
+            "报告每个部位的测量值、状态所在的工程快照及对应的实际工具回执。"
+            "一条回执覆盖多个部位时可共用；用刚体变换推导另一状态时同时引用变换和参照面的证据。"
+            "整件最低点只能定位最低的部位，其余部位缺证时逐项标为未核实。"
+            "连续运动需核实当前位姿与题目零位的关系、运动轴和随动部件，"
+            "报告实际覆盖的区间，区分边界接触与内部重叠。"
+            "仅凭几何识别时，用中性编号记录对象或面区。候选解释涉及宿主时，在候选处和相邻对照处检验同一几何特征。"
+        )
+        voxel_guidance = (
+            "voxel 模式按当前谓词先用占据格取证。复用已证空格、实格和整格界限，仅展开仍影响结果的混合或边界分支。"
+            "筛选后返回零格只说明本次局部范围、深度和状态条件没有返回匹配格；核对 mixed 与未读分支，再决定是否细查。"
+            "转用索引面前，在 source_message 指明已有格回执和仍跨越的阈值、误差或角域。"
+            "题面要求保留原网格曲面、精确裁切或封口时，也先用已有体素树定位目标区域和边界；再写明交付要求，并只对必要的原网格执行精确编辑或回读。"
+            "常规测量仍先用格证据。报告分别列出格已证明的量、索引面补证或执行的操作及未决项。"
+            "只有本轮回执确认实际采用 Jev 才能归因给 Jev。"
+            "Jev 只提出待检区域，不测量高度、距离或角度；数值结论必须来自几何回执。"
+            "用户明确要求立方格操作时，不得用 linked_profiles、索引网格或参数化编辑替代后仍称为立方格完成。现有 geometry-extrude-cells 和 geometry-clip-cells 生成新的体素资产，不能原位拉伸导入的墙体网格；需要精确编辑时，分别说明体素观察和实际编辑方式。"
+            "已有体素树时，先用覆盖目标区域的粗层实格判断范围，再只展开会改变结论的边界分支；沿原回执的 selection.regions 和同一快照递归细化，不得把新局部盒查询称为递归。"
+            "选格返回零项时先读 state_filter.accepted_states 与 excluded_counts_by_state，再核对层级、范围和未读区域；空结果本身不能证明几何不存在。"
+            "用 voxel 识别未定位的对象或局部特征时，从当前快照的浅层占据格观察形状与相邻关系。"
+            "仍有多种解释时，从这次回执的 selection.regions 中选出能区分解释的格，"
+            "将所选地址和原快照传给下一次局部查询。提高 depth 看子格，或检测该选区的几何关系。"
+            "在 source_message 写明上次观察到了什么、为何选这支。局部结构尚未定位、粗查给出许多有结构的候选时，"
+            "先安排本轮能精查的区域数 region_budget，调用 geometry-prioritize-cell-regions（strategy=auto）"
+            "按当前要区分的形状排序，再用原快照和入选地址做局部观察；查完仍有歧义时换对照区或对候选作定向截面。"
+            "用策略回执的 strategy_used 记录实际选择者，推迟的区域保持未决。若位置已有依据，可直接检验该处。"
+            "整幅切片留下 unknown 或拓扑预览只给出分区时，继续做能区分解释的局部检验。"
+            "已有独立对象就复用，整件内的候选可用原位选区或截面核验。若几何仍被遮挡、分组能区分剩余解释，可用 geometry-preview-split-components 查候选壳体。"
+            "需要独立实例才能完成移动、编辑或观察且工作副本允许时，用 geometry-split-components 保位拆分，记录子件在原件中的位置。"
+            "拆件读取源拓扑，识别依据仍须来自几何形状与原位关系。证据足够就停止，"
+            "完成格定位后仍有未决范围，或题目要求精确保留原曲面并裁切、封口时，才用必要的索引面或截面补证或编辑；若已有体素树却没有格定位回执，记录为流程缺口。不能把索引面步骤说成格内探索。每项结论引用实际执行的测格回执，并列出尚未排除的范围或误差。"
+        ) if tool_profile == "voxel" else ""
+        if task_brief is not None:
+            scene = task_brief.get("planning_scene")
+            guidance = task_brief.get("solution_guidance")
+            method = f"可选参考流程（按原题选用）\n{guidance}\n\n" if guidance else ""
+            snapshot = ("拆题时的工程快照\n" + json.dumps(scene, ensure_ascii=False) + "\n"
+                        if scene is not None else "")
+            return (
+                f"你是 AnGrid 解题 AI，当前工程 {document_id}，工具模式 {tool_profile}。"
+                "根据原题、限制和当前用户要求独立解题。拆题单中的步骤是建议，采用前核对公式和适用条件，几何结论以本工程实际回执为依据。"
+                "模型导入和几何操作使用绑定本工程的 MCP。用中英文操作词或完整工具名搜索目录，按需查看参数和读写性质。"
+                "先读当前工程状态，按拆题快照核对实体、部件和位姿。已就位的输入直接使用，只补充尚缺的模型。"
+                "先核实各子问共用的基准，把所选对象、坐标系、量纲和证据回执存为工程事实。"
+                f"{geometry_checks}"
+                "按已确认的口径取证；用户允许自选时记录实际选择。口径改变时复测受影响的量。"
+                "对投影中心与投影并集面积、边界接触与内部重叠、网格实测与理想几何分别说明依据。"
+                f"{copy_guidance}"
+                f"{voxel_guidance}"
+                "需要交付模型时，把每种成品保存在工程快照中，报告交付对象、分支、步骤及实际几何证据。"
+                "最终 GLB 的导出、文件回读和发布统一交给验证 AI。"
+                "任务资料仅使用用户提供的题面、附件和本工程记录。题目另行要求的脚本、表格等文件保存在当前目录。"
+                "答复给出已验证的结果、关键回执和未决项。\n"
+                f"默认导入格宽 {settings['import_voxel_size_m']} m，最小格宽 {settings['minimum_cell_size_m']} m。\n"
+                f"当前清单版本 {task_brief.get('brief_version', 1)}。按最新澄清理解原题。\n"
+                f"原题\n{task_brief['task_statement']}\n\n用户给定限制与补充口径\n{task_brief['task_constraints']}\n\n"
+                f"{method}"
+                f"{snapshot}"
+                f"随题附件\n{json.dumps(task_brief.get('attachment_names', []), ensure_ascii=False)}\n"
+                f"模型文件与导入 source_path 对照\n{json.dumps(task_brief.get('model_sources', {}), ensure_ascii=False)}\n"
+                f"拆题单\n{json.dumps(task_brief['brief'], ensure_ascii=False)}\n\n当前用户要求\n{message}"
+            )
         if tool_profile == "voxel":
             two_round_guidance = (
                 "装配配合按两轮组织。第一轮根据部件、视图和局部观察提出配合对象、区域、基准面、轴线、孔或销等候选；这些语义名称先当作假设。"
                 "用 geometry-fit-cell-datum、geometry-match-section-contours 或 geometry-match-cell-features 核验坐标、配对、拟合误差和不确定区域。"
-                "需要拆出可独立操作的面区域时，先用 analyze_geometry_components 和 geometry-inspect-surface-region 复核源面候选及闭合边界；诊断工具调用显式启用 include_diagnostics=true。"
-                "只有边界证据完整且切口可闭合时才调用 geometry-detach-surface-region；记录源面归属、接口封口和结果，再用 geometry-create-assembly、geometry-reparent-entity 保留父子关系及世界位姿。"
+                "任务要求把一个部件拆成独立实体时，用 geometry-preview-split-components 核对备选壳体，确认后用 geometry-split-components 拆分，再用 geometry-create-assembly、geometry-reparent-entity 保留父子关系及世界位姿。连在主体上的面区从选定边界叶核验，记录已核验边界与待办编辑。"
                 "第二轮按已核实的特征对应求相对位姿，检查终态间隙、接触或穿入及完整连续运动。先用 geometry-select-cells 的 local_box_m 和浅层级生成候选 selection.regions，再提高 depth 细查。"
-                "仅当未决边界仍影响结论时，沿该区域显式诊断调用 geometry-refine-region 并复算；复核通过后才显式提交 geometry-rotate 或 translate。缓存命中、对象拆分和八叉树访问量分别记录。"
+                "未决边界仍影响结论时，复查该区域已存叶格与索引截面，并报告剩余误差。复核通过后才显式提交 geometry-rotate 或 translate。缓存命中、对象拆分和八叉树访问量分别记录。"
             )
             workflow = "`.agents/skills/angrid-geometry/references/voxel-workflows.md`"
             evidence_guidance = (
                 "本轮工具模式为 voxel。几何计算、观测和编辑只使用绑定本工程的 MCP 所开放的操作，"
                 "以当前目录为准，包括恢复旧对话时。不能通过 HTTP、Python、shell、数据库或直接解析模型文件绕过工具模式。"
+                f"{voxel_guidance}"
                 "区间跨阈值时依据回执在局部续查。证据或操作能力不足就报告未决范围和缺少的证据。"
                 "最细格仍跨阈值时，geometry-measure-section 可按叶格面索引测闭合轮廓，"
-                "geometry-match-section-contours 可对准多个插脚与槽口。直接用 motion-check-rotation 或 "
-                "motion-check-translation 验证全程和承托，核对 complete、预算及未决区间。"
+                "geometry-match-section-contours 可对准多个插脚与槽口。先用格运动查询验证角域或位移路径，"
+                "仅对仍未决的部件对用 motion-check-rotation 或 motion-check-translation 补证，核对 complete、预算及未决区间。"
                 "找范围时复用已有包围盒或调用 geometry-locate-bounds 获取当前位姿下的保守包围盒。批量摆放前核算基准点在同一坐标系的相对位置，"
                 "测实际尺寸、接触或间隙时再用相关选区核验并报告误差。"
                 "用 geometry_reads 核对本次读取，区分导入建树与查询阶段的证据。"
             )
             diagnostics = (
-                "需要复查时，沿用回执中的选区。读取指定格的占据可用 geometry-observe-cells，按目录要求显式启用诊断。"
+                "需要复查时，沿用回执中的选区。读取指定格的占据可用 geometry-observe-cells，读边界叶的面片可用 geometry-read-cell-surface，按目录要求在外层传 include_diagnostics=true。"
                 "旧工程缺少面坐标索引时用 model-prepare-surface-index 显式补建。导出当前刚体表面用 "
                 "model-export-geometry 的 surface=indexed、mode=parts，交付占据外壳时用 surface=voxel。"
             )
@@ -305,23 +562,25 @@ class AgentRuntime:
             )
         return ("你在 AnGrid 几何工作台中处理当前工程。先阅读 `.agents/skills/angrid-geometry/SKILL.md`"
                 f" 和本模式的工作流 {workflow}，使用已绑定本工程的 AnGrid MCP。"
+                f"{copy_guidance}"
                 "在 Windows PowerShell 中读取文本文件时必须显式指定 `Get-Content -Encoding UTF8`；"
                 "避免默认系统代码页破坏中文。"
                 "立方格层级是共同的空间模型。先把任务整理为目标对象、坐标系、几何谓词或测量量，以及题目容差。"
                 "多步任务列出子问题、前置事实和验收条件，先验证后续步骤共用的基准或假设。"
+                f"{geometry_checks}"
                 "将后续要用的事实和关键未决项用 project-save-finding 存入工程，关联实际回执编号。"
                 "续办时用 project-list-findings 找到本任务的记录，核对快照、选区与容差再复用。"
                 "有已建索引的部件时，普通几何判断先用与目标对应的体素组合工具。"
                 "对象未定位时用 geometry-select-cells 粗查，geometry-group-cells 返回按面相连的区域。"
                 "geometry-measure-cells 可求投影并集、截面、体积和支撑区间。让内核遍历相关格子，不要为普通查询逐格、逐面或逐页发起工具调用。"
                 "复用返回的 selection，可用 geometry-align-cells 求居中或端部对齐位移，geometry-measure-cell-clearance 求材料集合间距，"
-                "geometry-extrude-cells 沿局部轴挤出轮廓。按目标面积查高度用 geometry-find-cell-sections，按回报区分已证高度带和候选带。"
+                "geometry-extrude-cells 沿局部轴挤出轮廓。按目标面积查高度用 geometry-find-cell-sections，按回报区分已证高度带和候选带。Jev 只提出待检区域，不测量高度、距离或角度；数值结论必须来自几何回执。"
                 "用 geometry-compare-cell-footprints 判断占地越界。用 geometry-measure-cell-footprint-distance 测占地边缘到世界平面线段的距离。"
                 "实际特征的身份要由宿主几何核验。查找落地开口时，对所有可能的宿主墙在地板顶高检查材料是否中断；区分开口、高处有框的洞和连续墙。"
                 "题目要求距洞口的净距且墙、地面和被测物各有独立部件时，用 geometry-measure-cell-opening-distance。可指定导入 projection_grids 或按需传 indexed_grid_pitch_m。自填线段只支持该线段的距离。"
-                "在单一合并网格上识别宿主关系时，沿墙厚和支承高度对比候选区域与旁侧的索引截面。"
+                "在单一合并网格上识别宿主关系时，先比较候选处与旁侧对照区的格占据。若路径经过未知格，记录未决范围，再查该处的宿主截面。"
                 "检验轴对齐支撑面接触时，为两件导入对应的下支撑格或上支撑格，再用 geometry-measure-cell-support-contact 检验等高及正面积交叠。"
-                "测封闭网格体积用 geometry-measure-volume；要求格体积上下界时用 geometry-bound-cell-volume。体积、格对距离、连续转动回执带 continuation_ref 时，用原工具和最新引用续查；"
+                "先用 geometry-bound-cell-volume 得到体积区间；题面明确要求原网格积分或当前区间跨越所需精度时，用 geometry-measure-volume。体积、格对距离、连续转动回执带 continuation_ref 时，用原工具和最新引用续查；"
                 "转动可用 focus_angle_deg 优先检查未决角窗。叶格读尽后按回执的资产局部盒，在测量副本以 import_model.local_refinement 补建所需区域。"
                 "保留网格曲面并封口用 geometry-split-part(keep_side)，按格裁切用 geometry-clip-cells。"
                 "局部空域贯通用 geometry-check-cell-passage，跨切层形态用 geometry-track-cell-layers，"
@@ -331,8 +590,8 @@ class AgentRuntime:
                 "geometry-measure-cell-datum-angle 给出拟合假设、精度及局部复查选区；分别记录候选和已证结论。"
                 "体素组连续转动或直线滑动分别用 motion-check-cell-rotation、motion-check-cell-translation。"
                 "当前快照为相对转角零度。配合可用 geometry-match-cell-features 从多个实格和局部空格特征求一个刚体位姿，再验全程干涉和终态承托。"
-                "格证据已确定阈值或达到所需精度时，直接回答该子问。整件直线行程要求末端面承托或亚格精度时，"
-                "直接用 motion-check-translation(displacement_m)；它先核验全程占据包围盒，再按需检查候选索引面。"
+                "格证据已确定阈值或达到所需精度时，直接回答该子问。若格运动回执不能区分末端承托和穿入，"
+                "用 motion-check-translation(displacement_m) 检查相应部件对的运动，按回执记录它实际使用的依据。"
                 f"{evidence_guidance}"
                 "识别与定位可先用 geometry-locate-bounds 和 depth<=3 的选格提出候选，再细查命中的局部。"
                 "只要单层格截面就用 geometry-measure-cells 的 measure=section 和 slice_m。传递选区时复用回执的 selection 对象；批量检查先用一个候选验证实参和返回证据。"
@@ -573,12 +832,13 @@ class AgentRuntime:
     def close(self):
         with self._lock:
             processes = list(self._processes.values())
+            workers = list(self._threads.values())
             self._cancelled.update(self._threads)
         for process in processes:
             if process.poll() is None:
                 process.terminate()
-        for thread in list(self._threads.values()):
-            thread.join(timeout=5)
+        for thread in workers:
+            thread.join()
         with self._store_lock:
             stores = list(self._stores.values())
             self._stores.clear()

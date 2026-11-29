@@ -1,0 +1,612 @@
+{
+  "run_id": "fbe6475971db452cb2650422dfe07906",
+  "status": "passed",
+  "rounds": [
+    {
+      "status": "passed",
+      "summary": "验收通过，25 项要求全部满足。核验范围为原始单实例的 14 个部件、原位与绕地板前左角竖直轴旋转 90° 后的状态、两态位置记录及 1 mm 长度容差。两态中，椅心均在门洞中心投影右侧 0.800 m、向里 0.670 m；椅子到门扇、窗框、画框的实测最短距离依次为 0.469970、2.276666、3.801856 m，门扇与左墙室内面的较小夹角均为 65.000°。俯视逆时针旋转改变了定位点的场景水平坐标，未改变高度或上述相对几何量。",
+      "checks": [
+        {
+          "evidence": [
+            "input:38ac2a92d51b4829a533b1d12ec0bb8d:0.glb",
+            "call:5341",
+            "call:5397"
+          ],
+          "reason": "附件 Q01-room.glb 对应实体 Q01-room。原工程 main/1 从空场景实例化后只有 1 个实体、1 个几何资产；资产清单有 14 个命名部件、924 个三角面，与源模型数量一致。后续测量直接使用该实体下的部件名。",
+          "requirement": "核对新工程已上传 Q01-room.glb，整个房间为一个实例，内部部件可按原名选取。",
+          "requirement_id": "R1",
+          "status": "passed",
+          "source": "在新工程中上传 [模型/Q01-room.glb](模型/Q01-room.glb)。使用文件中的原始摆放。整个房间为一个实例，内部可以按部件名选取。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "input:38ac2a92d51b4829a533b1d12ec0bb8d:0.glb",
+            "snapshot:38ac2a92d51b4829a533b1d12ec0bb8d:main:1",
+            "call:5341",
+            "call:5397",
+            "call:5517",
+            "call:5520"
+          ],
+          "reason": "首轮测量在原工程 main/1。Q01-room 的资产引用与附件一致，几何版本为 0，实例平移 (4.369999886, −2, −0.119999997) m 与附件源摆放相同，朝向为恒等轴 [1,2,3]。例如局部 Chair 范围加该平移即还原源场景 X=5.070～5.530、Y=−0.630～−0.130 m；Floor 角点也与源范围一致。14 件共用该实例位姿，没有单件重摆。",
+          "requirement": "对照源文件与工程初态，核对首轮测量使用房间及其所有部件在文件场景中的原始位置和朝向。",
+          "requirement_id": "R2",
+          "status": "passed",
+          "source": "在新工程中上传 [模型/Q01-room.glb](模型/Q01-room.glb)。使用文件中的原始摆放。整个房间为一个实例，内部可以按部件名选取。",
+          "evidence_kind": "preserved_pose"
+        },
+        {
+          "evidence": [
+            "call:5341",
+            "call:5397",
+            "call:5518",
+            "call:5520"
+          ],
+          "reason": "工程为米制、Z 向上。BackWall 位于地板较大 Y 端，LeftWall 位于较小 X 端；从敞开侧向内看，右、里、上分别为 +X、+Y、+Z。Floor 顶面前边为 Y=−2.000、Z=0 m，其左端 X=4.600 m。",
+          "requirement": "核对房间方向以从敞开侧向内看为准，正方向分别为右、向里、向上，前边界为 Floor 顶面靠观察者的一边。",
+          "requirement_id": "R3",
+          "status": "passed",
+          "source": "- 从房间敞开的一侧向内看，定义右、向里和向上为三个正方向。地板顶面靠观察者的一边为前边界。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5374",
+            "call:5465",
+            "call:5518",
+            "call:5520"
+          ],
+          "reason": "5374→5465 续查了 LeftWall 深度 3、Morton 4 的候选区；精确边界由 5518 在 Z=1 m 的完整截面确定。墙截面在 Y=−1.550 至 −0.550 m 间断开，内外面 X=4.600、4.400 m。两组端值分别取中点，投至 Floor 顶面延伸平面 Z=0，得 D=(4.500, −1.050, 0) m。未以门框净宽代替墙洞宽。",
+          "requirement": "核对位置参照点取自宿主墙实际开口中心，位于内外墙面的墙厚中面，并垂直投影至可延伸到门洞下方的地板平面。",
+          "requirement_id": "R4",
+          "status": "passed",
+          "source": "- 门洞以宿主墙的开口为准。本题约定门洞中心位于内外墙面之间的墙厚中面，地板平面可延伸至门洞下方。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5397",
+            "call:5517"
+          ],
+          "reason": "对整个 176 面 Chair 取水平两轴的精确支撑极值：X=[5.070,5.530]、Y=[−0.630,−0.130] m。整椅投影并集与整椅在这两轴上的极值相同；区间中点配合 Floor 顶面得到 C=(5.300,−0.380,0) m，与锚点回读一致。",
+          "requirement": "核对 Chair 占地中心取整椅全部部件在地板上垂直投影的并集，沿房间左右、前后两轴作外接矩形并取其中心。",
+          "requirement_id": "R5",
+          "status": "passed",
+          "source": "- 整椅占地取全部部件在地板上的垂直投影并集。沿房间左右、前后两轴取投影外接矩形，其中心为占地中心。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5517",
+            "call:5518"
+          ],
+          "reason": "原位沿右轴 +X 的分量为 Cx−Dx=5.300−4.500=+0.800 m，即右侧 0.800 m。",
+          "requirement": "核对原态报告给出椅子占地中心相对门洞中心地板投影的左或右判定，以及沿左右轴的距离。",
+          "requirement_id": "R6",
+          "status": "passed",
+          "source": "1. 以门洞中心在地板平面上的垂直投影为参照，报告椅子占地中心在其左侧还是右侧、前方还是后方，并给出两个方向上的距离。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5517",
+            "call:5518"
+          ],
+          "reason": "原位沿向里轴 +Y 的分量为 Cy−Dy=−0.380−(−1.050)=+0.670 m，即后方（更靠房间深处）0.670 m。",
+          "requirement": "核对原态报告给出椅子占地中心相对门洞中心地板投影的前或后判定，以及沿前后轴的距离。",
+          "requirement_id": "R7",
+          "status": "passed",
+          "source": "1. 以门洞中心在地板平面上的垂直投影为参照，报告椅子占地中心在其左侧还是右侧、前方还是后方，并给出两个方向上的距离。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5467",
+            "call:5473",
+            "call:5474"
+          ],
+          "reason": "原工程 main/1 的索引三角面全局最短距离，按 Chair–DoorLeaf、Chair–WindowFrame、Chair–PictureFrame 分别为 0.469969749、2.276665654、3.801855729 m。最近面编号分别为 (6,6)、(144,0)、(144,0)，后两对的目标属于不同部件。三次均为 distance_exact=true、remaining_pairs=0；报告值逐项符合 1 mm 容差。",
+          "requirement": "逐对核对原态 Chair 到 DoorLeaf、WindowFrame、PictureFrame 的三个最短距离值，每个值均以该对对象的实际表面为准。",
+          "requirement_id": "R8",
+          "status": "passed",
+          "source": "2. 计算椅子到门扇、窗框和画框的最短表面距离，按由近到远排序。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5467",
+            "call:5473",
+            "call:5474"
+          ],
+          "reason": "0.469970 < 2.276666 < 3.801856 m，故由近到远为门扇、窗框、画框，未将把手、窗片或画芯计入。",
+          "requirement": "核对原态报告将 DoorLeaf、WindowFrame、PictureFrame 三者按到 Chair 的实测最短表面距离由近到远排列。",
+          "requirement_id": "R9",
+          "status": "passed",
+          "source": "2. 计算椅子到门扇、窗框和画框的最短表面距离，按由近到远排序。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5519",
+            "call:5580",
+            "call:5581"
+          ],
+          "reason": "DoorLeaf 水平截面的长边对应宽面；面 8、9 共面，面积 1.786400 m²，法向约 (−0.422618,0.906308,0)。LeftWall 室内面 16–21 位于 X=4.600 m，法向 (1,0,0)。单位法向点积取绝对值再取反余弦，较小夹角为 65.000012°。",
+          "requirement": "核对原态报告给出 DoorLeaf 宽面所在平面与门洞宿主墙室内侧平面之间的较小夹角值。",
+          "requirement_id": "R10",
+          "status": "passed",
+          "source": "3. 计算门扇所在平面与门所在墙面之间的较小夹角。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5397",
+            "snapshot:38ac2a92d51b4829a533b1d12ec0bb8d:main:1",
+            "call:5655",
+            "call:5686",
+            "snapshot:9b9dd8d88d8457bf90628272929b3488:main:2"
+          ],
+          "reason": "副本从原工程 main/1 分出。第 2 步实际旋转的是唯一实例 Q01-room，提交后仍为同一资产、几何版本 0。故 Floor、三面墙、两根门柱、门顶框、门扇、把手、窗框、窗片、画框、画芯、Chair 共 14 件均受同一次刚体变换，未漏选或分别旋转。",
+          "requirement": "核对工程变换覆盖 Floor、LeftWall、BackWall、RightWall、DoorFramePost1、DoorFramePost2、DoorFrameHeader、DoorLeaf、DoorHandle、WindowFrame、WindowPane、PictureFrame、PicturePanel、Chair 全部 14 个部件，且它们共同作一次刚体旋转。",
+          "requirement_id": "R11",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "change"
+        },
+        {
+          "evidence": [
+            "call:5376",
+            "call:5464",
+            "call:5520",
+            "call:5655",
+            "call:5686",
+            "call:5700"
+          ],
+          "reason": "5376→5464 沿 Floor 深度 3、Morton 0 的候选区续查；5520 以源面 min X、min Y、max Z 定出前左上角 P=(4.599999905,−2,0) m。提交回执及终态回读均为绕过 P 的 Z 轴转 90°，5700 复测同一角点位移为 0 m。",
+          "requirement": "核对实际旋转轴为经过 Floor 顶面前左角的竖直轴，旋转角度大小为 90°。",
+          "requirement_id": "R12",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "change"
+        },
+        {
+          "evidence": [
+            "call:5655",
+            "call:5686",
+            "call:5517",
+            "call:5697"
+          ],
+          "reason": "实际提交为绕 +Z 转 +90°，即从上方俯视逆时针。以 P 为原点，椅心水平向量从 (0.700,1.620) 变为 (−1.620,0.700) m，也验证了报告的正向。",
+          "requirement": "核对报告标明绕轴的旋转正向，所述转向与工程中的实际变换一致。",
+          "requirement_id": "R13",
+          "status": "passed",
+          "source": "- 标明旋转正向，区分文件场景坐标和随房间转动的坐标。长度容差为 1 mm。用测量值、所选对象及误差说明支撑结论。",
+          "evidence_kind": "change"
+        },
+        {
+          "evidence": [
+            "call:5517",
+            "call:5655",
+            "call:5697",
+            "call:5703"
+          ],
+          "reason": "位置表使用同一固定 Z-up 文件场景系；方向分量使用随房间转动的轴。原位右、里为 +X、+Y，终态为 +Y、−X。终态固定系位移 (−0.670,+0.800,0) m 因而不能读成椅子移到了门洞左侧。",
+          "requirement": "核对报告区分固定的文件场景坐标与随房间转动的坐标，并明确位置记录和方向分量各用哪个参照系。",
+          "requirement_id": "R14",
+          "status": "passed",
+          "source": "- 标明旋转正向，区分文件场景坐标和随房间转动的坐标。长度容差为 1 mm。用测量值、所选对象及误差说明支撑结论。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5655",
+            "call:5697",
+            "call:5703"
+          ],
+          "reason": "副本 main/2 的墙截面给出墙厚中面 Y=−2.100 m、洞宽中点 X=3.650 m。椅心为 (2.980,−1.300,0) m；沿终态右轴 +Y，分量为 −1.300−(−2.100)=+0.800 m，仍在右侧。",
+          "requirement": "核对旋转后在随房间转动的左右轴上重新给出椅子占地中心相对门洞中心地板投影的左或右判定及距离。",
+          "requirement_id": "R15",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5655",
+            "call:5697",
+            "call:5703"
+          ],
+          "reason": "终态实际洞口两端 X=3.150、4.150 m，中点为 3.650 m。椅心 X=2.980 m；向里轴是 −X，故向里分量为 −(2.980−3.650)=+0.670 m，仍在后方。",
+          "requirement": "核对旋转后在随房间转动的前后轴上重新给出椅子占地中心相对门洞中心地板投影的前或后判定及距离。",
+          "requirement_id": "R16",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5687",
+            "call:5691",
+            "call:5688"
+          ],
+          "reason": "副本 main/2 对 Chair 分别与 DoorLeaf、WindowFrame、PictureFrame 复测，最短表面距离为 0.469969749、2.276665654、3.801855729 m。三次均搜索至剩余候选对为 0，并返回终态世界坐标最近点对，不只是用刚体不变量预测终值。",
+          "requirement": "逐对核对旋转后 Chair 到 DoorLeaf、WindowFrame、PictureFrame 实际表面的三个最短距离值。",
+          "requirement_id": "R17",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5687",
+            "call:5691",
+            "call:5688"
+          ],
+          "reason": "终态实测 0.469970 < 2.276666 < 3.801856 m，报告按门扇、窗框、画框列出，顺序正确。",
+          "requirement": "核对旋转后的报告按复测值给出 DoorLeaf、WindowFrame、PictureFrame 到 Chair 由近到远的次序。",
+          "requirement_id": "R18",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5708",
+            "call:5705",
+            "call:5655"
+          ],
+          "reason": "终态重新选中 DoorLeaf 面 8、9 与 LeftWall 面 16–21。将回执中的资产局部法向按已提交的旋转转换至场景系，分别为 (−0.906308,−0.422618,0)、(0,1,0)。其绝对点积约 0.422618，较小夹角仍为 65.000012°。",
+          "requirement": "核对旋转后报告再次给出 DoorLeaf 宽面所在平面与宿主墙室内侧平面之间的较小夹角值。",
+          "requirement_id": "R19",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "input:38ac2a92d51b4829a533b1d12ec0bb8d:0.glb",
+            "call:5397",
+            "call:5520",
+            "call:5655",
+            "call:5686",
+            "call:5774"
+          ],
+          "reason": "报告逐件列出全部 14 对位置。原位取题附源网格各轴范围的中点，终态追踪同一随体点，不以占据格中心替代。用实测轴点及转向回代，至所列精度有 (X′,Y′,Z′)=(2.600−Y,X−6.600,Z) m；地板、三墙、五件门组件、两件窗组件、两件画组件及椅子的记录均符合。例如门扇由 (5.0338,−1.3040,1.025) 到 (3.9040,−1.5662,1.025) m。窗框与窗片中心重合并非漏项。",
+          "requirement": "核对房间各物体均有旋转前、后两组文件场景位置记录，每一对记录使用该物体上可对应的同一位置基准。",
+          "requirement_id": "R20",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5520",
+            "call:5655",
+            "call:5700",
+            "call:5517",
+            "call:5697",
+            "call:5518",
+            "call:5703",
+            "call:5774"
+          ],
+          "reason": "逐行比较，14 个定位点及 C、D 的场景 X 和 Y 值均改变，Z 均不变。例如 D 从 (4.500,−1.050,0) 到 (3.650,−2.100,0) m。报告将此判断限定于所列点，并正确指出轴点 P 的三个分量均未变。",
+          "requirement": "核对报告依据前后位置记录指出哪些文件场景坐标分量的值发生变化，哪些未变。",
+          "requirement_id": "R21",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5517",
+            "call:5518",
+            "call:5655",
+            "call:5697",
+            "call:5703"
+          ],
+          "reason": "两态由椅心减门洞投影所得场景水平向量分别为 (+0.800,+0.670)、(−0.670,+0.800) m。投到各自的房间右、里轴均为 (+0.800,+0.670) m，相对门洞的方向和两项轴向距离都未改变。",
+          "requirement": "核对报告比较两态的左右、前后判定及轴向距离，据此说明椅子相对门洞的位置是否改变。",
+          "requirement_id": "R22",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "relation"
+        },
+        {
+          "evidence": [
+            "call:5467",
+            "call:5687",
+            "call:5473",
+            "call:5691",
+            "call:5474",
+            "call:5688"
+          ],
+          "reason": "逐对比较两态精确距离区间：门扇为 0.469969749 m，窗框为 2.276665654 m，画框为 3.801855729 m；每对的前后区间端点均一致。三项净距均未改变。",
+          "requirement": "核对报告逐对比较两态 Chair 到 DoorLeaf、WindowFrame、PictureFrame 的最短表面距离，并说明是否改变。",
+          "requirement_id": "R23",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5580",
+            "call:5581",
+            "call:5708",
+            "call:5705",
+            "call:5655"
+          ],
+          "reason": "原位及终态同一对实际面片的场景法向虽不同，绝对点积均为 0.422618079；两次计算的较小夹角同为 65.000012°，与报告的 65.000° 一致。",
+          "requirement": "核对报告比较旋转前后的门扇与宿主墙较小夹角，并说明是否改变。",
+          "requirement_id": "R24",
+          "status": "passed",
+          "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5379",
+            "call:5386",
+            "call:5391",
+            "call:5517",
+            "call:5518",
+            "call:5697",
+            "call:5703",
+            "call:5467",
+            "call:5473",
+            "call:5474",
+            "call:5687",
+            "call:5691",
+            "call:5688",
+            "call:5580",
+            "call:5581",
+            "call:5708",
+            "call:5705"
+          ],
+          "reason": "0.1 m 占据格只给出三对分离下界 0.400000、2.140093、3.705401 m，没有被当成精确净距。两态最终定位采用精确支撑极值和完整墙截面，截面容差为 0.000001 m；角度有指定面片和法向。六次精确测距均有对象、最近面、点对及收敛区间。六位小数米的净距显示舍入误差不超过 0.0005 mm，轴向距离与坐标回代均在 1 mm 容差内。",
+          "requirement": "核对两态结论均可追溯到所选对象及相应测量值，报告说明测量误差，长度结果按 1 mm 容差核验。",
+          "requirement_id": "R25",
+          "status": "passed",
+          "source": "- 标明旋转正向，区分文件场景坐标和随房间转动的坐标。长度容差为 1 mm。用测量值、所选对象及误差说明支撑结论。",
+          "evidence_kind": "geometry"
+        }
+      ],
+      "feedback": "无需返工。原工程保留原位，副本保存了实际旋转终态；现有工程回执足以复查两态测量，本题不要求另交模型文件。",
+      "artifacts": [],
+      "export_run_id": null,
+      "attempt": 1,
+      "trace_id": "fbe6475971db452cb2650422dfe07906"
+    }
+  ],
+  "brief_version": 1,
+  "active_trace_id": "fbe6475971db452cb2650422dfe07906",
+  "requests": [
+    {
+      "context": {
+        "stage": "requirements",
+        "request_id": "1faf0fe6c4c943ef892af3ffca950b85"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963176.6684844,
+      "sending_ms": 47,
+      "body_sent_ms": 3578,
+      "headers_ms": 6735,
+      "first_event_ms": 6922,
+      "first_output_ms": 6953,
+      "last_event_ms": 39328,
+      "last_output_ms": 38250,
+      "last_sse_ms": 39328,
+      "max_sse_gap_ms": 766,
+      "heartbeat_count": 0,
+      "event_count": 1605,
+      "output_chars": 3817,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 39328
+    },
+    {
+      "context": {
+        "stage": "review",
+        "request_id": "d1d5110b3f8344419d11e1fb22a876e4"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963216.228986,
+      "sending_ms": 0,
+      "body_sent_ms": 2578,
+      "headers_ms": 8593,
+      "first_event_ms": 8656,
+      "first_output_ms": 8672,
+      "last_event_ms": 13515,
+      "last_output_ms": 13265,
+      "last_sse_ms": 13515,
+      "max_sse_gap_ms": 344,
+      "heartbeat_count": 0,
+      "event_count": 229,
+      "output_chars": 406,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 13515
+    },
+    {
+      "context": {
+        "stage": "review",
+        "request_id": "f715c86407a0461d96c3b9f356d17872"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963229.7539105,
+      "sending_ms": 0,
+      "body_sent_ms": 2313,
+      "headers_ms": 7469,
+      "first_event_ms": 7547,
+      "first_output_ms": 7547,
+      "last_event_ms": 98844,
+      "last_output_ms": 98391,
+      "last_sse_ms": 98844,
+      "max_sse_gap_ms": 781,
+      "heartbeat_count": 0,
+      "event_count": 4556,
+      "output_chars": 9003,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 98860
+    }
+  ],
+  "requirements": [
+    {
+      "requirement_id": "R1",
+      "requirement": "核对新工程已上传 Q01-room.glb，整个房间为一个实例，内部部件可按原名选取。",
+      "source": "在新工程中上传 [模型/Q01-room.glb](模型/Q01-room.glb)。使用文件中的原始摆放。整个房间为一个实例，内部可以按部件名选取。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R2",
+      "requirement": "对照源文件与工程初态，核对首轮测量使用房间及其所有部件在文件场景中的原始位置和朝向。",
+      "source": "在新工程中上传 [模型/Q01-room.glb](模型/Q01-room.glb)。使用文件中的原始摆放。整个房间为一个实例，内部可以按部件名选取。",
+      "evidence_kind": "preserved_pose"
+    },
+    {
+      "requirement_id": "R3",
+      "requirement": "核对房间方向以从敞开侧向内看为准，正方向分别为右、向里、向上，前边界为 Floor 顶面靠观察者的一边。",
+      "source": "- 从房间敞开的一侧向内看，定义右、向里和向上为三个正方向。地板顶面靠观察者的一边为前边界。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R4",
+      "requirement": "核对位置参照点取自宿主墙实际开口中心，位于内外墙面的墙厚中面，并垂直投影至可延伸到门洞下方的地板平面。",
+      "source": "- 门洞以宿主墙的开口为准。本题约定门洞中心位于内外墙面之间的墙厚中面，地板平面可延伸至门洞下方。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R5",
+      "requirement": "核对 Chair 占地中心取整椅全部部件在地板上垂直投影的并集，沿房间左右、前后两轴作外接矩形并取其中心。",
+      "source": "- 整椅占地取全部部件在地板上的垂直投影并集。沿房间左右、前后两轴取投影外接矩形，其中心为占地中心。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R6",
+      "requirement": "核对原态报告给出椅子占地中心相对门洞中心地板投影的左或右判定，以及沿左右轴的距离。",
+      "source": "1. 以门洞中心在地板平面上的垂直投影为参照，报告椅子占地中心在其左侧还是右侧、前方还是后方，并给出两个方向上的距离。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R7",
+      "requirement": "核对原态报告给出椅子占地中心相对门洞中心地板投影的前或后判定，以及沿前后轴的距离。",
+      "source": "1. 以门洞中心在地板平面上的垂直投影为参照，报告椅子占地中心在其左侧还是右侧、前方还是后方，并给出两个方向上的距离。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R8",
+      "requirement": "逐对核对原态 Chair 到 DoorLeaf、WindowFrame、PictureFrame 的三个最短距离值，每个值均以该对对象的实际表面为准。",
+      "source": "2. 计算椅子到门扇、窗框和画框的最短表面距离，按由近到远排序。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R9",
+      "requirement": "核对原态报告将 DoorLeaf、WindowFrame、PictureFrame 三者按到 Chair 的实测最短表面距离由近到远排列。",
+      "source": "2. 计算椅子到门扇、窗框和画框的最短表面距离，按由近到远排序。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R10",
+      "requirement": "核对原态报告给出 DoorLeaf 宽面所在平面与门洞宿主墙室内侧平面之间的较小夹角值。",
+      "source": "3. 计算门扇所在平面与门所在墙面之间的较小夹角。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R11",
+      "requirement": "核对工程变换覆盖 Floor、LeftWall、BackWall、RightWall、DoorFramePost1、DoorFramePost2、DoorFrameHeader、DoorLeaf、DoorHandle、WindowFrame、WindowPane、PictureFrame、PicturePanel、Chair 全部 14 个部件，且它们共同作一次刚体旋转。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "change"
+    },
+    {
+      "requirement_id": "R12",
+      "requirement": "核对实际旋转轴为经过 Floor 顶面前左角的竖直轴，旋转角度大小为 90°。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "change"
+    },
+    {
+      "requirement_id": "R13",
+      "requirement": "核对报告标明绕轴的旋转正向，所述转向与工程中的实际变换一致。",
+      "source": "- 标明旋转正向，区分文件场景坐标和随房间转动的坐标。长度容差为 1 mm。用测量值、所选对象及误差说明支撑结论。",
+      "evidence_kind": "change"
+    },
+    {
+      "requirement_id": "R14",
+      "requirement": "核对报告区分固定的文件场景坐标与随房间转动的坐标，并明确位置记录和方向分量各用哪个参照系。",
+      "source": "- 标明旋转正向，区分文件场景坐标和随房间转动的坐标。长度容差为 1 mm。用测量值、所选对象及误差说明支撑结论。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R15",
+      "requirement": "核对旋转后在随房间转动的左右轴上重新给出椅子占地中心相对门洞中心地板投影的左或右判定及距离。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R16",
+      "requirement": "核对旋转后在随房间转动的前后轴上重新给出椅子占地中心相对门洞中心地板投影的前或后判定及距离。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R17",
+      "requirement": "逐对核对旋转后 Chair 到 DoorLeaf、WindowFrame、PictureFrame 实际表面的三个最短距离值。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R18",
+      "requirement": "核对旋转后的报告按复测值给出 DoorLeaf、WindowFrame、PictureFrame 到 Chair 由近到远的次序。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R19",
+      "requirement": "核对旋转后报告再次给出 DoorLeaf 宽面所在平面与宿主墙室内侧平面之间的较小夹角值。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R20",
+      "requirement": "核对房间各物体均有旋转前、后两组文件场景位置记录，每一对记录使用该物体上可对应的同一位置基准。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R21",
+      "requirement": "核对报告依据前后位置记录指出哪些文件场景坐标分量的值发生变化，哪些未变。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R22",
+      "requirement": "核对报告比较两态的左右、前后判定及轴向距离，据此说明椅子相对门洞的位置是否改变。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "relation"
+    },
+    {
+      "requirement_id": "R23",
+      "requirement": "核对报告逐对比较两态 Chair 到 DoorLeaf、WindowFrame、PictureFrame 的最短表面距离，并说明是否改变。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R24",
+      "requirement": "核对报告比较旋转前后的门扇与宿主墙较小夹角，并说明是否改变。",
+      "source": "4. 将房间连同其中所有物体作为一个刚体，绕地板前左角的竖直轴旋转 90°，重复上述计算。记录旋转前后物体在文件场景中的位置，说明哪些坐标值发生变化，以及相对位置、距离和夹角是否改变。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R25",
+      "requirement": "核对两态结论均可追溯到所选对象及相应测量值，报告说明测量误差，长度结果按 1 mm 容差核验。",
+      "source": "- 标明旋转正向，区分文件场景坐标和随房间转动的坐标。长度容差为 1 mm。用测量值、所选对象及误差说明支撑结论。",
+      "evidence_kind": "geometry"
+    }
+  ],
+  "can_retry": false
+}

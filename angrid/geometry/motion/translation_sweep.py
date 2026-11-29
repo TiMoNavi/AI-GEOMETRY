@@ -7,15 +7,15 @@ from math import gcd
 
 from ..spatial.primitives import _along, _box_extent, _cross, _dot, _edges, _subtract
 from ..queries.geometry_point import _vector
-from ..queries.geometry_relations import _entity
 from ..queries.queries import MAX_CELLS
 from ..spatial.oriented_box import BoxFrame, occupied_world_bounds
 from ..assets.source_mesh import load_source_part_mesh
 from ..assets.source_surfaces import source_surface
 from ..spatial.triangle_contact import normal, triangle_contact
 from ..assets.volume import part_volume_status
+from ..editing.operations import translate
 from ...core.errors import SurfaceIndexUnavailable, WorldError
-from ...core.world import geometry_world
+from ...core.world import geometry_world, require_entity
 
 
 def _clip_time(interval, a_min, a_max, b_min, b_max, speed):
@@ -138,12 +138,44 @@ def _inspect_contact(a, b, interval, displacement, certified, pair, report):
         }
 
 
+def _first_contact_target(snapshot, world, report, first, offset, displacement, initially_separate):
+    """Express the contact displacement in metres and check its actual stored pose."""
+    exact = tuple(first * d for d in displacement)
+    numeric = [float(d) for d in exact]
+    target = {"displacement_exact_m": [str(d) for d in exact],
+              "displacement_m": None, "translate_args": None}
+    if tuple(map(Fraction, numeric)) != exact:
+        return {**target, "status": "displacement_not_representable"}
+    target["displacement_m"] = numeric
+    if first == 0 or any(offset):
+        return {**target, "status": "contact_at_start" if first == 0 else "virtual_start_pose"}
+    if not initially_separate or report.get("has_uncertified_solids"):
+        return {**target, "status": "initial_separation_or_solid_topology_unresolved"}
+
+    moving, fixed = report["moving_entity_id"], report["fixed_entity_id"]
+    args = {"base_version": snapshot["version"], "ids": [moving], "unit": "m", "delta": numeric}
+    try:
+        moved = geometry_world(translate(snapshot, **args))
+    except (WorldError, OverflowError):
+        return {**target, "status": "target_pose_not_representable"}
+    for key, expected in ((moving, exact), (fixed, (0, 0, 0))):
+        before = require_entity(world, key)["translation_m"]
+        after = require_entity(moved, key)["translation_m"]
+        shift = tuple(Fraction(b) - Fraction(a) for a, b in zip(before, after))
+        if shift != expected:
+            return {**target, "status": "target_pose_not_representable"}
+    # Only the path ending at first is under consideration here. The old,
+    # longer query retains its original penetration and support conclusions.
+    return {**target, "status": "target_pose_representable", "translate_args": args}
+
+
 def query_translation_sweep(world, moving_entity_id, fixed_entity_id, displacement_m, *,
                             moving_part_id=None, fixed_part_id=None, start_offset_m=(0, 0, 0),
                             max_cells=100_000, triangle_budget=100_000,
                             geometry_assets=None, source_loader=None, surface_policy="source_mesh"):
     """Check current world poses at offset + t * displacement for the entire closed interval [0,1]."""
-    world = geometry_world(world)
+    snapshot = world
+    world = geometry_world(snapshot)
     if surface_policy not in ("source_mesh", "indexed_only"):
         raise WorldError("surface_policy must be source_mesh or indexed_only")
     displacement = _vector(displacement_m, "displacement_m")
@@ -176,11 +208,12 @@ def query_translation_sweep(world, moving_entity_id, fixed_entity_id, displaceme
                                  else "continuous_translation_source_triangles"),
               "complete": False, "penetration": None, "end_support_contact": None,
               "first_boundary_contact_t": None, "first_boundary_contact_t_exact": None,
+              "first_contact_target": None,
               "first_boundary_witness": None, "end_area_witness": None, "support_witness": None,
               "penetration_witness": None, "visited_pairs": 0, "candidate_pairs_checked": 0,
               "triangle_pairs_tested": 0, "next_pair": None}
     for entity_id, part_id in ((moving_entity_id, moving_part_id), (fixed_entity_id, fixed_part_id)):
-        entity = _entity(world, entity_id)
+        entity = require_entity(world, entity_id)
         root, _ = source_surface(world, entity, part_id, assets, load_mesh,
                                  indexed_only=surface_policy == "indexed_only")
         if root is None:
@@ -206,15 +239,19 @@ def query_translation_sweep(world, moving_entity_id, fixed_entity_id, displaceme
         if surface_policy == "indexed_only":
             envelopes.append(_occupied_bounds(entity, parts, root))
 
-    if (surface_policy == "indexed_only" and all(envelopes) and not report.get("has_uncertified_solids")
-            and _bounds_time(*envelopes, offset, displacement) is None):
-        return {**report, "complete": True, "penetration": False, "end_support_contact": False,
-                "stop_reason": "disjoint_swept_occupied_envelopes",
-                "separation_proof": {"basis": "stored_occupied_bounds", "parameter_interval": [0, 1],
-                                     "world_bounds_exact_m": [[[str(v) for v in side] for side in box]
-                                                              for box in envelopes]}}
     initial_bounds_time = _bounds_time(*bounds, offset, displacement)
     initially_separate = initial_bounds_time is None or initial_bounds_time[0] > 0
+    if surface_policy == "indexed_only" and all(envelopes) and not report.get("has_uncertified_solids"):
+        # The selected parts can start disjoint even when both instances use
+        # the same full-scene asset and its bounds overlap at all times.
+        occupied_time = _bounds_time(*envelopes, offset, displacement)
+        if occupied_time is None:
+            return {**report, "complete": True, "penetration": False, "end_support_contact": False,
+                    "stop_reason": "disjoint_swept_occupied_envelopes",
+                    "separation_proof": {"basis": "stored_occupied_bounds", "parameter_interval": [0, 1],
+                                         "world_bounds_exact_m": [[[str(v) for v in side] for side in box]
+                                                                  for box in envelopes]}}
+        initially_separate = initially_separate or occupied_time[0] > 0
     first = first_witness = None
     seen = set()
     pending = [tuple(roots)]
@@ -284,4 +321,7 @@ def query_translation_sweep(world, moving_entity_id, fixed_entity_id, displaceme
     elif report["penetration"] is False:
         report.update(end_support_contact=True, support_witness=area)
     report["stop_reason"] = reason
+    if first is not None:
+        report["first_contact_target"] = _first_contact_target(
+            snapshot, world, report, first, offset, displacement, initially_separate)
     return report

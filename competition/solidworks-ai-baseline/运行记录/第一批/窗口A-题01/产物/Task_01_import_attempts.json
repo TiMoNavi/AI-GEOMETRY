@@ -1,0 +1,50 @@
+{
+  "scope": "Read-only import attempts for Task 01. The input and output files are retained in this task's 产物 folder.",
+  "attempts": [
+    {
+      "file": "AI_Geometry_Input.ifc",
+      "operation": "mcp__solidworks__solidworks_open_document",
+      "read_only": true,
+      "silent": true,
+      "result": "failed",
+      "error_type": "com_error",
+      "error": "(-2147023170, '远程过程调用失败。', None, None)"
+    },
+    {
+      "file": "AI_Geometry_Input.ifc",
+      "operation": "mcp__solidworks__solidworks_open_document",
+      "read_only": true,
+      "silent": false,
+      "result": "failed",
+      "error_type": "com_error",
+      "error": "(-2147023170, '远程过程调用失败。', None, None)"
+    },
+    {
+      "file": "AI_Geometry_Input.obj",
+      "operation": "mcp__solidworks__solidworks_open_document",
+      "read_only": true,
+      "silent": true,
+      "result": "failed",
+      "error_type": "com_error",
+      "error": "(-2147023170, '远程过程调用失败。', None, None)"
+    },
+    {
+      "file": "Room_C_all_meshes_mm.stl",
+      "operation": "mcp__solidworks__solidworks_open_document",
+      "result": "failed",
+      "error_type": "SolidWorksDocumentOpenError",
+      "error_code": "SW_FILE_REQUIRES_REPAIR",
+      "file_load_errors": 2097152,
+      "note": "SolidWorks' OpenDoc6 path treats mesh-reference STL as a native part path. The documented LoadFile4 mesh import helper successfully imported the same file with error code 0."
+    },
+    {
+      "file": "Cube_A_welded_mm.stl",
+      "operation": "D:\\model\\solidworks-automation-skill\\scripts\\sw_import_mesh_reference.py",
+      "result": "failed",
+      "error_type": "TypeError",
+      "error": "The Python instance can not be converted to a COM object",
+      "note": "Retry with the dynamic SolidWorks COM proxy and LoadFile4 succeeded. The final import helper records that path."
+    }
+  ],
+  "successful_workaround": "Convert GLB mesh-scene geometry to STL coordinates in millimetres, import OBJ/STL through LoadFile4 with a typed empty dispatch variant using a dynamic SolidWorks COM proxy, then save the active document as SLDPRT."
+}

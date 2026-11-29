@@ -44,6 +44,17 @@ class TranslationSweepTests(unittest.TestCase):
             crossing = call(tool, **query, displacement_m=[0, 0, -4])
             self.assertIs(crossing["penetration"], True)
             self.assertEqual(crossing["first_boundary_contact_t_exact"], "1/4")
+            target = crossing["first_contact_target"]
+            self.assertEqual(target["displacement_exact_m"], ["0", "0", "-1"])
+            self.assertEqual(target["translate_args"]["delta"], target["displacement_m"])
+            prefix = call(tool, **query, displacement_m=target["displacement_m"])
+            self.assertIs(prefix["penetration"], False)
+            self.assertIs(prefix["end_support_contact"], True)
+            call("translate", **prefix["first_contact_target"]["translate_args"])
+            stored = call(tool, **query, start_offset_m=[0, 0, 1], displacement_m=[0, 0, -1])
+            self.assertIs(stored["end_support_contact"], True)
+            self.assertIs(stored["penetration"], False)
+            self.assertIsNone(stored["first_contact_target"]["translate_args"])
             # Discard only the test document's optional coordinate index. The
             # octree and occupied envelope remain available to the same query.
             session._store.db.execute("DELETE FROM surface_face_sets")
@@ -98,6 +109,41 @@ class TranslationSweepTests(unittest.TestCase):
         self.assertIsNone(contained["penetration"])
         self.assertEqual(contained["stop_reason"], "initial_interiors_undetermined")
 
+    def test_selected_parts_start_apart_with_overlapping_multi_part_asset_bounds(self):
+        from contextlib import closing
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from angrid.application.documents import EMPTY_WORLD
+        from angrid.application.session import Session
+        from angrid.core.world import read_json
+        from tests.test_geometry_point import MODEL_ROOT
+
+        scene = trimesh.Scene()
+        unit_box = trimesh.creation.box()
+        scene.add_geometry(unit_box, node_name="fixture")
+        # A second component makes the shared asset bounds taller than four metres.
+        scene.add_geometry(unit_box.copy(), node_name="upper",
+                           transform=trimesh.transformations.translation_matrix([0, 4, 0]))
+        with TemporaryDirectory(dir=MODEL_ROOT) as directory, closing(Session(read_json(EMPTY_WORLD))) as session:
+            path = Path(directory) / "two-parts.glb"
+            scene.export(path)
+            def call(tool, **args):
+                reply = session.invoke(tool, args, expected_revision=session.revision)
+                self.assertEqual(reply["status"], "ok", reply.get("error"))
+                return reply["result"]
+
+            ref = call("import_model", source_path=str(path), voxel_size_m=.125)["asset_ref"]
+            for entity, z in (("moving", 2), ("fixed", 0)):
+                call("instantiate_geometry_asset", entity_id=entity, asset_ref=ref,
+                     translation_m=[0, 0, z], base_version=session.world["version"])
+            selected = session._store.get_asset(ref)["parts"][0]["part_id"]
+            receipt = call("motion-check-translation", moving_entity_id="moving", fixed_entity_id="fixed",
+                           moving_part_id=selected, fixed_part_id=selected, displacement_m=[0, 0, -1],
+                           surface_policy="indexed_only")
+            self.assertIs(receipt["penetration"], False)
+            self.assertIs(receipt["end_support_contact"], True)
+            self.assertEqual(receipt["first_boundary_contact_t_exact"], "1")
+
     def test_non_quarter_turn_instance_keeps_continuous_end_contact(self):
         from angrid.geometry.editing.operations import rotate
 
@@ -129,6 +175,21 @@ class TranslationSweepTests(unittest.TestCase):
         self.assertIs(result["penetration"], True)
         self.assertIs(result["end_support_contact"], False)
         self.assertIsNotNone(result["penetration_witness"])
+
+    def test_contact_displacement_cannot_be_rounded_into_a_commit(self):
+        # At the first contact on this oblique path the lateral displacement is 1/12 m.
+        result = cubes([0, 0, 1], [0, 0, 0], [.25, 0, -2.25])
+        target = result["first_contact_target"]
+        self.assertEqual(target["displacement_exact_m"], ["1/12", "0", "-3/4"])
+        self.assertIsNone(target["displacement_m"])
+        self.assertIsNone(target["translate_args"])
+        # Even an exactly representable displacement can be rounded away when
+        # added to the stored entity translation at a large world coordinate.
+        result = cubes([0, 0, 1e16 + 2], [0, 0, 1e16], [0, 0, -3])
+        target = result["first_contact_target"]
+        self.assertEqual(target["displacement_m"], [0., 0., -1.75])
+        self.assertEqual(target["status"], "target_pose_not_representable")
+        self.assertIsNone(target["translate_args"])
 
     def test_contained_start_without_boundary_crossing_stays_undetermined(self):
         asset, blob, _ = import_mesh(trimesh.creation.box(extents=[2, 2, 2]), voxel_size_m=1)

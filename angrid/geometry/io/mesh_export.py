@@ -51,10 +51,11 @@ def _selected_parts(world, geometry_assets, entity_ids, part_ids, *, source_expo
     if part_ids is not None and (
         not isinstance(part_ids, list) or not part_ids
         or any(not isinstance(part_id, str) or not part_id for part_id in part_ids)
-        or len(set(part_ids)) != len(part_ids) or len(selected) != 1
+        or len(set(part_ids)) != len(part_ids)
     ):
-        raise WorldError("part_ids must select distinct parts of one geometry entity")
+        raise WorldError("part_ids must list distinct part IDs")
     parts = set(part_ids or ())
+    matched = set()
     validated = set()
     load_asset = geometry_assets if callable(geometry_assets) else geometry_assets.get
     for entity in geometry_world(world)["entities"]:
@@ -70,15 +71,20 @@ def _selected_parts(world, geometry_assets, entity_ids, part_ids, *, source_expo
                 validate_voxel_asset(asset)
                 validated.add(ref)
         asset_parts = asset["parts"] if asset else [None]
-        if parts and not parts.issubset({part["part_id"] for part in asset_parts if part}):
-            raise WorldError(f"unknown part_ids for {entity['id']}")
         for part in asset_parts:
             part_id = part["part_id"] if part else None
             if parts and part_id not in parts:
                 continue
+            if parts:
+                if part_id in matched:
+                    raise WorldError(f"ambiguous part_id {part_id!r} across selected entities; "
+                                     "select one owning entity or omit part_ids to export the full assembly")
+                matched.add(part_id)
             description = {"entity_id": entity["id"], "part_id": part_id, "asset_ref": ref,
                            "geometry_version": entity["geometry_version"]}
             yield entity, asset, part, description
+    if parts - matched:
+        raise WorldError(f"unknown part_ids in the selected geometry: {sorted(parts - matched)}")
 
 
 def _geometry_boxes(world, selected, surface, max_cells):
@@ -281,12 +287,30 @@ def _load_source_meshes(selected, source_loader, triangle_budget, *, indexed=Fal
 
 
 def _indexed_export_origins(selected, meshes):
-    """Use one float32 coordinate frame on overlapping spans of each world axis."""
+    """Preserve exact source axes where possible. Otherwise touching parts share a frame."""
     spans = [[], [], []]
     origins = np.empty((len(selected), 3))
+    exact = np.zeros((len(selected), 3), dtype=bool)
     for index, (entity, asset, part, _) in enumerate(selected):
         mesh = meshes[asset["asset_ref"], part["part_id"]]
-        vertices = mesh.vertices @ np.asarray(rotation_matrix(entity.get("rotation_axes", IDENTITY))).T
+        rotation = np.asarray(rotation_matrix(entity.get("rotation_axes", IDENTITY)))
+        vertices = mesh.vertices @ rotation.T
+        translation = np.asarray(entity["translation_m"])
+        # GLB imports can shift float32 vertices into a normalized asset frame.
+        # Undoing that shift in the vertex buffer can represent the whole axis
+        # exactly using the node translation, including a sub-ULP assembly gap.
+        source_to_asset = asset.get("source", {}).get("source_to_asset")
+        candidates = [translation]
+        if source_to_asset is not None:
+            asset_origin = np.asarray(source_to_asset).reshape(4, 4)[:3, 3]
+            candidates.append(translation + rotation @ asset_origin)
+        for candidate in candidates:
+            local = vertices + (translation - candidate)
+            with np.errstate(over="ignore"):
+                stored = local.astype(np.float32).astype(np.float64)
+            matches = np.all((stored == local) & (stored + candidate == vertices + translation), axis=0)
+            origins[index, matches] = candidate[matches]
+            exact[index] |= matches
         low, high = vertices.min(axis=0), vertices.max(axis=0)
         for axis, shift in enumerate(entity["translation_m"]):
             spans[axis].append((shift + low[axis], shift + high[axis], index))
@@ -300,8 +324,9 @@ def _indexed_export_origins(selected, meshes):
                 high = max(high, intervals[stop][1])
                 stop += 1
             origin = low * .5 + high * .5
-            for _, _, index in intervals[start:stop]:
-                origins[index, axis] = origin
+            group = [index for _, _, index in intervals[start:stop]]
+            if not np.all(exact[group, axis]):
+                origins[group, axis] = origin
             start = stop
     return origins
 
@@ -449,7 +474,7 @@ def export_mesh(world, geometry_assets, *, entity_ids=None, part_ids=None, mode=
         if mode == "assembly" and len(indices) > 1:
             raise WorldError(f"{surface} export across multiple parts requires mode='parts'")
         source_meshes = _load_source_meshes(selected, source_loader, max_triangles, indexed=surface == "indexed")
-        origins = _indexed_export_origins(selected, source_meshes) if surface == "indexed" and len(selected) > 1 else None
+        origins = _indexed_export_origins(selected, source_meshes) if surface == "indexed" else None
     else:
         boxes, frames = _geometry_boxes(world, selected, surface, max_cells)
         indices = [index for index, part_boxes in enumerate(boxes) if part_boxes]

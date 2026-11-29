@@ -9,7 +9,7 @@ from shapely.errors import ShapelyError, UnsupportedGEOSVersionError
 
 from .mesh_partition import _cap, _volume
 from .part_editing import _rebuilt_asset, _subset
-from ..topology.boundary import boundary_edges, boundary_rings
+from ..topology.boundary import boundary_edges, boundary_rings, recorded_contours
 from ..topology.solid_topology import SolidTopology
 from ..assets.source_mesh import load_source_part_mesh
 from ...core.errors import WorldError
@@ -108,6 +108,7 @@ def detach_region(asset, source, part_id, face_ids, interface_triangles=None):
 
     source_volume = _volume(mesh.vertices, mesh.faces, origin)
     report = {"operation": "detach_surface_region", "root_loop_vertex_ids": list(map(int, ring)),
+              "loop_count": 1, "seam_edge_count": len(ring), "seam_contours_m": recorded_contours(mesh.vertices, rings),
               "interface_basis": "explicit_triangle_disk" if interface_triangles is not None else "planar_root_loop",
               "interface_triangle_vertex_ids": cap.tolist(), "source_volume_m3": source_volume}
     built, decoded, stored_exterior = {}, {}, np.empty_like(mesh.triangles)

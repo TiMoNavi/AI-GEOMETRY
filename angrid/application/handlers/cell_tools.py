@@ -17,7 +17,7 @@ from .cell_motion import CellMotionHandlers
 from .cell_anchor import CellAnchorHandlers
 from .cell_openings import CellOpeningHandlers
 from .cell_evidence import CellEvidenceHandlers
-from .cell_priority import CellPriorityHandlers
+from .cell_priority import CellPriorityHandlers, priority_hint
 
 
 def _check_scan_scope(tool, scope, tree, regions, *, bounded, alternative):
@@ -208,7 +208,9 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
             atoms = [{"label": "遍历选区", "operation": "geometry-select-cells", "start": 0, "count": len(events)}]
             trace = target.operation_trace("geometry-select-cells", context, walk, events, atoms)
             result = {**context, **target.receipt(walk), "coordinate_space": "asset_local", "slice_axis": slice_axis,
-                      "slice_m": slice_m, "operation_trace": trace}
+                      "slice_m": slice_m, "operation_trace": trace,
+                      "state_filter": {"accepted_states": sorted(accepted),
+                                       "excluded_counts_by_state": walk["state_filter_counts"]}}
             if format == "ascii":
                 result["ascii_slice"] = ascii_cell_slice(target.tree, walk, depth)
                 result["subject"] = target.ref
@@ -216,6 +218,10 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
             else:
                 result["cells"] = cells
                 result["selection"]["regions"] = [{"depth": cell["depth"], "morton": cell["morton"]} for cell in cells]
+                if slice_m is None and walk["complete"] and scan_scope in (_OMITTED, "local"):
+                    hint = priority_hint(cells, target.tree["max_depth"])
+                    if hint:
+                        result["followup_hint"] = hint
             if local_box_m is not None:
                 result["selection_search"] = {"local_box_m": local_box_m,
                                               "coarse_depth": depth,

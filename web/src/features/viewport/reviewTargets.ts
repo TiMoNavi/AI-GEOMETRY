@@ -1,4 +1,4 @@
-import type { Cube } from "../../model/replay.ts";
+import { decodeMorton, type Cube, type Vec3 } from "../../model/replay.ts";
 import type { VisualizationReceipt, VisualizationCell, VisualizationTarget } from "../../model/visualization.ts";
 import type { Bounds, Pose } from "../../geometry/pose";
 
@@ -17,12 +17,12 @@ export interface ReviewTarget {
 
 export function reviewTargets(receipt: VisualizationReceipt, cells: VisualizationCell[]): ReviewTarget[] {
   const recordedParts = new Set(cells.map(cell => JSON.stringify([cell.entity_id, cell.part_id])));
-  const targets = receipt.targets.filter(target => target.role !== "subject" ||
+  const targets = receipt.targets.filter(target => target.state || target.role !== "subject" ||
     !recordedParts.has(JSON.stringify([target.entity_id, target.part_id])));
   return [
     ...targets.map(target => ({
       entityId: target.entity_id, partId: target.part_id, depth: target.depth, morton: target.morton,
-      role: target.role, state: receipt.traversal_event?.action, reason: receipt.traversal_event?.reason,
+      role: target.role, state: receipt.traversal_event?.action ?? target.state, reason: receipt.traversal_event?.reason,
       traversal: !!receipt.traversal_event, localBounds: target.local_bounds_m, worldPose: target.world_pose,
     })),
     ...cells.map(cell => ({
@@ -78,6 +78,17 @@ export function reviewStyle(target: ReviewTarget): ReviewStyle {
 const mortonStart = (depth: number, morton: number) => morton * 8 ** (17 - depth);
 interface CubeGroup { cubes: Cube[]; addressed?: {start: number; cube: Cube}[] }
 
+// A leaf in this snapshot fixes the origin and pitch of every address in its part's octree.
+function addressBounds(cube: Cube | undefined, depth: number, morton: number): Bounds | undefined {
+  if (!cube?.cellAddress || !cube.localCorner || !cube.size) return;
+  const {size, localCorner, cellAddress} = cube;
+  const known = decodeMorton(cellAddress.morton, cellAddress.depth);
+  const requested = decodeMorton(morton, depth);
+  const width = size * 2 ** (cellAddress.depth - depth);
+  const min = localCorner.map((value, axis) => value - known[axis] * size + requested[axis] * width) as Vec3;
+  return {min, max: min.map(value => value + width) as Vec3};
+}
+
 export class ReviewCubeIndex {
   private groups = new Map<string, CubeGroup>();
 
@@ -131,6 +142,7 @@ export class ReviewCubeIndex {
       if (ancestor?.start === ancestorStart && ancestor.cube.cellAddress!.depth === ancestorDepth)
         matches.push(ancestor.cube);
     }
-    return {matches, pose};
+    const bounds = localBounds ?? (target.partId ? addressBounds(group.addressed[0]?.cube, depth, morton) : undefined);
+    return {matches, pose, bounds};
   }
 }

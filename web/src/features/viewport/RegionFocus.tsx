@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useContext, useMemo, useState } from "react";
 import { ChevronUp, MousePointer2, Scan, X } from "lucide-react";
 import Scene from "./Scene";
+import { ViewportControlsHost } from "./ViewportControlsHost";
 import { LeafSurfaceButton } from "./LeafSurfaceView";
 import { RefineLeaf } from "../geometry/RefineLeaf";
 import { nextPickRegion, type RegionAddress } from "../../geometry/regionPicking";
@@ -51,6 +52,7 @@ function formatMetres(number: number) {
 export default function RegionViewport({ cubes, ghosts, cellSize, branch, step, version, canFocus, canEdit,
   shared, draft, showSnapshot, publish, selectEntity, frame, act, mixedSurface, onMixedSurfaceChange,
   visualization, targetLabel, onReviewReady }: Props) {
+  const controlsHost = useContext(ViewportControlsHost);
   const [requestedDepth, setRequestedDepth] = useState<number | null>(null);
   const displaySnapshot = useMemo(() => frame.cubes.some(cube => cube.sourceReadable)
     ? {branch, step, cubes: frame.cubes} : undefined, [branch, step, frame.cubes]);
@@ -121,8 +123,7 @@ export default function RegionViewport({ cubes, ghosts, cellSize, branch, step, 
     c.partId === targetPart && c.boundary ? Math.max(width, c.size ?? 0) : width, 0),
     [cubes, modelId, targetPart]);
 
-  return <>
-    {!visualization && <div className="region-tools">
+  const regionControls = !visualization && <div className="region-tools">
       <label><MousePointer2 size={14}/>选区粒度
         <input aria-label="选区粒度" type="range" min="0" max={maxDepth} step="1" value={depth} aria-valuetext={depthLabel}
           disabled={!maxDepth} onChange={event => setRequestedDepth(Number(event.target.value))}/>
@@ -138,13 +139,16 @@ export default function RegionViewport({ cubes, ghosts, cellSize, branch, step, 
           max_child_tests: 65536, max_triangle_tests: 1000000 }, `细化 ${modelId} / ${targetPart} 的边界格至 ${formatMetres(coarseWidth / 2)} m`)}>
         细化部件至 {formatMetres(coarseWidth / 2)} m</button>}
       <span>{maxDepth ? "点选物体，在框内继续点选局部" : "点选物体"}</span>
-    </div>}
+    </div>;
+
+  return <>
+    {!controlsHost && regionControls}
     <div className="view">
       <Scene cubes={cubes} cellSize={cellSize} ghosts={ghosts} displaySnapshot={displaySnapshot} displayFocus={displayFocus} targetLabel={targetLabel}
         visualization={showSnapshot && (!visualization?.snapshot || (visualization.snapshot.branch === branch &&
           visualization.snapshot.step === step && (visualization.snapshot.world_version == null ||
             visualization.snapshot.world_version === version))) ? visualization : null} onReviewReady={onReviewReady}
-        mixedSurface={mixedSurface} onMixedSurfaceChange={onMixedSurfaceChange}
+        mixedSurface={mixedSurface} onMixedSurfaceChange={onMixedSurfaceChange} regionControls={regionControls}
         inspected={localPreview && picked ? picked.id : null}
         onInspect={id => setInspected(id ? { id, branch, step } : null)}
         onPickRegion={pick} hoverRegion={cube => {

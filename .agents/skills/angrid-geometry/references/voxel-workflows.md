@@ -1,14 +1,22 @@
 # 用体素工具处理当前工程
 
+已有体素树时，即使最终交付需要精确的曲面裁切，也先用粗实格定位对象和目标区域，再只展开影响结论的边界格，最后按交付精度要求使用索引面编辑。若历史记录没有格定位阶段，应明确标出流程缺口，不能把索引面八叉树筛选说成立方格探索。用户明确要求立方格编辑时，不得用轮廓、索引网格或参数化编辑替代后称为体素操作。当前 `geometry-extrude-cells` 和 `geometry-clip-cells` 会生成新的不可变体素资产，不能原位拉伸导入的墙体网格；需要精确修改既有模型时，分别说明体素观察与实际编辑方式。
+
 需要从外形定位陌生对象且允许使用视图时，可用 `capture_view(entity_id, part_id, layout="sheet")` 取得同一快照、共用比例尺的带方向拼图。省略 `part_id` 可以观察整件或装配。若多个轮廓看起来相似，用 `geometry-select-cells` 对候选局部读取 `format="ascii"`，指定 `selection`、`slice_axis`、局部米制 `slice_m` 和 `depth`。按回执的首格中心、行列方向、格宽和图例定位。未读格与较粗边界格覆盖都需要补查。区分墙洞与挂画时，在框内沿墙厚检查宿主墙，另取旁边一块墙面作对照。
 
-**候选多于精查名额时选格。** 能用连通分量加形状验证在预算内提取整件时，优先走该路径。所有候选都查得起时直接读格。需要按预算安排精查时，`geometry-prioritize-cell-regions` 默认用本地排序。例如只许在匿名房间里精查两格时，传入该部件的 `selection`、`goal="优先覆盖同一把椅子的座面、靠背和腿"` 和 `region_budget=2`。要试验 Jev 对粗格形状的选区能力且时限允许时，显式指定 `strategy="jev"`，将目标和匿名候选观察交给 Jev。对照时固定快照、候选、观察深度和精查名额。`candidate_depth` 决定在哪一层列候选，`observation_levels` 决定额外观察几层子格，设为 0 时只用格状态和范围。`max_nodes` 限制本次粗观察的节点读取。
+按当前子问先检查存储立方格中的粗实、空、混合和表面边界。封闭物体的内部可以由大实格表示，靠近外壳时才需按候选区域读取更小的格。读取稀有的边界三角面线索时使用局部边界格，不要先把整个面或部件的 interior filter 成空。选格返回零只适用于该局部盒、深度与状态过滤；读取 `state_filter.accepted_states` 与 `state_filter.excluded_counts_by_state`，核对父格状态和未读区域后再调整查询条件。
+
+真正的递归必须把上一调用的非空 `selection.regions` 和同一快照传给后续查询。更深层但从根按新局部盒发起的请求是一项新的限定范围查询。回放或说明中只在存在真实地址依赖时使用“递归”或“逐层细化”。遇到空结果时写明未命中的状态过滤，再展示后续调用使用了哪个新选区。
+
+识别尚未定位的几何时，用 `geometry-select-cells` 观察浅层占据，并保留返回的快照与格地址。从形状和相邻关系提出候选。在已有观察中选择能区分候选解释的分支，复用选中的 `selection.regions` 提高深度或检验局部关系。在 `source_message` 写明上一层看到的差异和本次选择的理由。上一轮没有候选地址时，先调整错误过滤或建立明确的新局部候选，不能声称沿空结果继续递归。回答已确定时停止。最细边界格仍有歧义时，可在该格读取索引面或取穿过已定位特征的截面。
+
+**候选多于精查名额时选格。** 所有候选都查得起时直接读格。目标位置未定且需要按预算安排精查时，把形状目标 `goal`、原快照、候选范围 `selection` 和本轮精查名额 `region_budget` 交给 `geometry-prioritize-cell-regions`。默认 `strategy="auto"` 在有结构的候选超出名额时尝试已配置的 Jev。指定 `local` 可仅在本地排序。Jev 只提出待检区域，不测量高度、距离或角度；数值结论必须来自几何回执。对照时固定快照、候选、观察深度和精查名额。`candidate_depth` 决定在哪一层列候选，`observation_levels` 决定额外观察几层子格，设为 0 时只用格状态和范围。`max_nodes` 限制本次粗观察的节点读取。
 
 先读 `result.status` 和 `result.strategy_used`。候选都查得起时，`all` 会保留全部候选。总数超过名额时，只有观测到几何结构的区域参加排序，数量见 `eligible_candidate_count`。其中有几何结构的都查得起时，`all_eligible` 直接给出这些区域，纯未知候选留在 `deferred_selection`。若超过名额的候选全都只有未知格，`insufficient_evidence` 表示缺少选区依据，按暂缓范围报告未决。遇到 `incomplete_observation` 可减少粗观察层数，遇到 `candidate_limit` 可选较浅的候选层或收窄输入选区。Jev 回退时按 `fallback_reason` 记录实际路径。
 
 取得 `proposed` 后，将结果中的 `branch`、`step` 和非空 `selection` 交给 `geometry-select-cells`，提高 `depth` 读取证据，按实际精查的不同区域数扣减名额。跨层递归沿用总预算。保留推迟精查的候选和未读区域，预算耗尽时报告已覆盖的范围与未决项。确认对象身份或特征完整性时，还要核对局部形状、连通性或任务所需的其他几何见证。
 
-需要把导入 GLB 的一个部件拆成可独立移动的实体时，先调用 `geometry-preview-split-components(asset_ref, part_id)`。它按共享源边识别壳体，并把封闭内腔归到所属实体。核对候选件数、局部范围和面数后，用 `geometry-split-components(base_version, entity_id, part_id, asset_ref)` 提交，再用回执中的子实体 ID 各自取景。若插脚、尾翼等局部特征与主体连成一件，转用下文的面区拆分流程。
+一个导入部件包含多个待辨物体时，先用已有选区或截面检查足以区分候选的几何。若仍被遮挡或确需独立操作，可调用 `geometry-preview-split-components(asset_ref, part_id)`。它读取源拓扑，按共享源边识别壳体，并把封闭内腔归到所属实体。核对候选件数、局部范围和面数。需要独立实例才能完成移动、编辑或观察时，可在允许的工作副本用 `geometry-split-components(base_version, entity_id, part_id, asset_ref)` 保位拆分，按回执中的子实体 ID 对应回原件。同一壳体里的不同特征仍可通过局部区域分别标注。
 
 本轮采用 `voxel` 模式。通过绑定工程的 MCP 搜索、描述和调用当前开放的操作。导入后用 `asset_ref` 实例化，与已有模型一起按 `branch` 和 `step` 核对位置。点、位移和角度要注明局部或世界坐标。
 
@@ -20,7 +28,7 @@
 
 从 `import_model` 或 `list_geometry_parts` 读取部件的粗层几何摘要。`prismatic_profile_summary` 给出等厚轮廓的轴向、厚度和环数。`radial_bounds` 给出经网格验证的同心内外球。中心 `center_m` 使用资产局部坐标。距中心小于 `inner_radius_m` 的点在材料内，大于 `outer_radius_m` 的点在材料外。测量靠近球壳的接触或开口时，把候选位置限定在仍可能含边界的区域。调用 `geometry-measure-section` 时工具会自动利用可用的界限筛选索引面；回执中的 `radial_pruned_nodes` 记录球界剪掉的节点数。
 
-要求网格体积时，用 `geometry-measure-volume` 对选定部件积分一次，核对 `status`、`geometry_basis`、壳体闭合及体积区间。要求保留曲面的平面裁切时，用 `geometry-split-part` 指定资产局部切面及 `keep_side`，从新快照以 `model-export-geometry(surface="indexed", verify_mesh=true)` 导出并核对封口。两项操作在 voxel 模式使用已存索引面。
+测体积、定位材料范围或排除不相关空间时优先复用认证实格与格界。体素误差区间足以回答时，不再完整积分源网格。题面要求 1 mm 且格界跨越所需精度时，先记录该区间及相应的粗格回执，再用 `geometry-measure-volume` 读取源面确认。要求保留原曲面的平面裁切或拓扑精度时，可用 `geometry-split-part` 指定资产局部切面及 `keep_side`，从新快照以 `model-export-geometry(surface="indexed", verify_mesh=true)` 导出并核对封口。说清格查询与源网格操作各自解决的子问。
 
 多个拆件共享贯穿孔、边框或嵌件轮廓时，先取宿主和附件的截面，确认原始外环、内环、厚度和基准。对等截面的直棱柱，搜索 `geometry-edit-linked-profiles`。首次用 `members` 将每个角色绑定到当前 `entity_id`、`asset_ref`；`owner_id` 选一个绑定实体保存参数。两个正交轴用世界坐标表达。`binding.rings` 中的 `part_id` 指成员角色，`ring_index=0` 是外环，后续是按平面界限排序的孔。`extrusions` 为宿主和附件指定各自的外环及孔，可共同引用同一个环。等面积圆使用 `circle_source`，同心内缘可用 `radial_offset_m`。按宽度移动整个实例用 `translations`，固定基准用系数 0；局部轮廓居中用 `move_factor`。调用后查 `rebuilt_entities` 和 `translated_entities`，复测孔内、孔旁实材和装配界面。再次修改只需传当前版本、原 `owner_id` 和新参数。复用已验证的固定件证据时核对其几何与相对位姿。
 
@@ -43,8 +51,8 @@
 
 - 定位时可用 `geometry-locate-bounds(entity_id, part_id)` 读取当前快照的资产局部与世界包围盒。它用于找范围，接触、间隙和精确支撑点需要另外取证。把候选高度带或接口位置转成资产局部 `local_box_m`，用 `geometry-select-cells` 的浅层 `depth` 取得可复用的 `selection.regions`。不知道位置时，可从根以深度 1–3 粗查，选出有关分支后再提高深度。局部盒向外覆盖到粗格，可能包含邻接部分。
 - MCP 的选格、分组、分层与综合格测量默认 `scan_scope=local`。已有候选选区时，把返回的整个 `selection` 对象传入 `geometry-measure-cells`；已知候选盒时，也可直接传部件选区、`local_box_m` 和 `depth`。深度限制会影响可证精度，查看回执的区间。测一个轴向格截面可用 `measure="section"`、`axis` 和 `slice_m`。批量查询先在一个候选上核对参数和坐标系。题目确需整件统计时，按工具定义选择相应的 `whole_*` 目标，并在 `source_message` 说明所需的整件量。完整运动和碰撞使用专用工具覆盖所要求的行程。
-- **对象层拆分。** 只有任务需要部件独立命名、移动或组织装配时才拆对象。先结合视图、截面和格证据提出语义候选，再用源面证据核验候选边界。`analyze_geometry_components(asset_ref, part_id)` 返回共享顶点连通关系，不负责判断哪个区域是插脚、尾翼或主体；若网格整体连通，不能据此推断没有独立语义部件。用 `geometry-read-cell-surface(entity_id, part_id, depth, morton)` 从候选边界叶读取源面 ID，再通过外层 `include_diagnostics=true` 调用 `geometry-inspect-surface-region(asset_ref, part_id, face_ids)`，检查面片连通、边界环、邻面和完整性。证据完整后，调用 `geometry-detach-surface-region(base_version, entity_id, part_id, asset_ref, new_entity_id, face_ids)`；非平面接口只有在有明确依据时才提供 `interface_triangles`，并在记录中标明推定封口。拆分会写入新几何版本，逐次使用最新 `world_version`、`asset_ref` 和 `part_id`。需要显式父子层级时，调用 `geometry-create-assembly` 建立装配，再对每个部件调用 `geometry-reparent-entity(..., parent_id=assembly_id, keep_world=true)` 保留世界位姿。用 `geometry-list-children`、当前快照和 `model-export-geometry(surface=source, mode=parts, verify_mesh=true)` 核对层级、位置及闭合性。
-- **数据层细化。** 粗查与细查优先使用只读的 `geometry-select-cells(selection, local_box_m, depth)`。把粗查回执的 `selection.regions` 传回该工具并提高 `depth`，仅扩展相关分支。只有局部边界格仍影响任务结论，且需要把更细格宽保存到当前实例时，才通过外层 `include_diagnostics=true` 调用写操作 `geometry-refine-region`。参数使用当前 `base_version=state.world_version`、`entity_id`、`part_id`、当前 `asset_ref`、资产局部的 `region_m=[[xmin,ymin,zmin],[xmax,ymax,zmax]]` 和目标 `target_cell_size_m`；按预算需要设置 `max_child_tests` 与 `max_triangle_tests`。`include_diagnostics` 属于 MCP 外层选项，不放进工具参数。调用后读取新 `state` 与 `asset_ref`，检查 `met_surface_resolution`、`unresolved_boundary_leaves`、`unknown_volume_leaves`、`visited_nodes` 和停止原因，再用新版本复算受影响的查询。只读选区细查与写入几何细化分别记录，不能把前者的访问量减少归因给后者。
+- **对象层拆分。** 从已定位的格选区用 `geometry-group-cells` 检查占据格之间的连接。需要核验边界叶上的面时，通过外层 `include_diagnostics=true` 调用 `geometry-read-cell-surface`，记下仍需切出的面区。任务要求独立编辑壳体时可按上文预览并拆出。用 `geometry-create-assembly` 建立装配，用 `geometry-reparent-entity(..., keep_world=true)` 保留部件的世界位姿。用 `geometry-list-children`、当前快照及 `model-export-geometry(surface=indexed, mode=parts)` 核对结果。
+- **局部细查。** 把粗查回执的 `selection.regions` 传回 `geometry-select-cells` 并提高 `depth`，只展开任务相关分支。若已读到最细叶格，按需要读取索引截面、复算相关查询并核对停止原因。记录仍跨越容差的区间和需要更高分辨率的区域。
 - **配合两轮。** 第一轮提出配合对象、局部区域和基准特征候选，把语义识别保留为假设；用 `geometry-fit-cell-datum`、`geometry-match-cell-features` 或 `geometry-match-section-contours` 核对坐标、误差与未决区域。第二轮按已核实的特征对应求姿态，检查终态间隙、接触或穿入及完整运动路径。只细化会改变结论的区域，复算通过后再提交变换。对象层拆分解决部件身份与装配层级，数据层细化解决同一部件内部的局部格精度，两者分别计量。
 - 识别有歧义的局部形状时，将中性编号绑定到当前快照的选区。视图或截面可提出候选。选取候选解释预测不同的位置与方向去查，例如薄件背后的基体是否连续。可在邻近、已识别的基体材料上做同方向对照。按编号记录实际观测。若几何上仍有多种解释，报告能确定的结构并保留用途未决。
 - 粗查定位后，将候选本身的资产局部 `local_box_m` 和若干 `positions_m` 传给 `geometry-track-cell-layers`。先比较盒子与部件包围盒在三个方向的跨度。若几乎重合，局部识别可改取穿过候选的索引截面，或只框入候选及一小块对照区。`detail=summary` 压缩回执，遍历范围仍由选区决定。看薄件外形可选 `state=boundary`。层间投影重叠只提供对应候选。查开口时将 `geometry-check-cell-passage` 的局部域限定在候选内部，两端跨过基体厚度，读回已知空格路径或待补证格。若选区同时含嵌入件，阻断只说明组合在此处不通。可用横截面或有独立几何依据的基体选区确认阻挡物的归属。

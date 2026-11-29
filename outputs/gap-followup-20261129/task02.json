@@ -1,0 +1,1375 @@
+{
+  "scope": "Deterministic verifier, fixed split GLB inputs, not an autonomous AI run. Closed triangular meshes are the measured bodies. All distances are metres, all volumes cubic metres.",
+  "centering": "Center of each original mesh source AABB, not its rounded nominal dimensions. Imported identity poses restored to original glTF positions. Every alternative starts from the same closed baseline snapshot; bases copied into isolated temp files.",
+  "methods": "Use public indexed anchor calls at the registered original pose for all six shape extrema, reuse the same rigid meshes translated to each placement, geometry-locate-bounds for the actual rigid translation, and verify against independently decoded GLBs. Distances to the six supporting planes are exact extrema on triangles. Cube closure, volume and coplanarity of all faces verified. For the one crossing placement only one cube plane intersects the sphere. Call read-only geometry-measure-volume with an asset-local plane and one complete part. Per-face oriented-volume contributions are weighted by the fraction of triangle area on each side; the plane contributes zero to the integral. Independently compare every state to a manifold3d float64 intersection and difference of the two original transformed closed source meshes. Ideal analytic volumes are reported separately.",
+  "length_tolerance_m": 0.001,
+  "ideal_area_volume_relative_tolerance": 0.003,
+  "input_sha256": {
+    "ball": "21743f782dede69646e4723620667a77eae2cb4f762f6406a6a5ef2f8afa1e77",
+    "cube": "09f60f9ecfc8de19f3b1ec477a485b144133c7c5ad4187b874439b3cfa3a6924"
+  },
+  "base_grid_m": 0.1,
+  "geometry_placements": [
+    {
+      "offset_m": 0.0,
+      "actual_center_world_m": [
+        -5.25,
+        0.0,
+        1.25
+      ],
+      "axial_residual_m": 0.0,
+      "transverse_residual_m": 0.0,
+      "support_margins_min_xyz_max_xyz_m": [
+        [
+          0.2500007152557373,
+          0.2500012218952179,
+          0.25
+        ],
+        [
+          0.2500007152557373,
+          0.2500012218952179,
+          0.25
+        ]
+      ],
+      "exact_mesh_relation": "contained",
+      "distance_between_mesh_boundaries_m": 0.25,
+      "inside_mesh_volume_m3": 4.184582186970585,
+      "outside_mesh_volume_m3": 0.0,
+      "independent_boolean_inside_outside_m3": [
+        4.184582186970585,
+        0.0
+      ],
+      "ideally_tangent_within_length_tolerance": false,
+      "ideal_ball_outside_m3": 0.0,
+      "ideal_ball_inside_m3": 4.1887902047863905
+    },
+    {
+      "offset_m": 0.25,
+      "actual_center_world_m": [
+        -5.0,
+        0.0,
+        1.25
+      ],
+      "axial_residual_m": 0.0,
+      "transverse_residual_m": 0.0,
+      "support_margins_min_xyz_max_xyz_m": [
+        [
+          0.5000007152557373,
+          0.2500012218952179,
+          0.25
+        ],
+        [
+          7.152557373046875e-07,
+          0.2500012218952179,
+          0.25
+        ]
+      ],
+      "exact_mesh_relation": "contained",
+      "distance_between_mesh_boundaries_m": 7.152557373046875e-07,
+      "inside_mesh_volume_m3": 4.184582186970585,
+      "outside_mesh_volume_m3": 0.0,
+      "independent_boolean_inside_outside_m3": [
+        4.184582186970585,
+        0.0
+      ],
+      "ideally_tangent_within_length_tolerance": true,
+      "ideal_ball_outside_m3": 0.0,
+      "ideal_ball_inside_m3": 4.1887902047863905
+    },
+    {
+      "offset_m": 0.75,
+      "actual_center_world_m": [
+        -4.5,
+        0.0,
+        1.25
+      ],
+      "axial_residual_m": 0.0,
+      "transverse_residual_m": 0.0,
+      "support_margins_min_xyz_max_xyz_m": [
+        [
+          1.0000007152557373,
+          0.2500012218952179,
+          0.25
+        ],
+        [
+          -0.4999992847442627,
+          0.2500012218952179,
+          0.25
+        ]
+      ],
+      "exact_mesh_relation": "crosses",
+      "distance_between_mesh_boundaries_m": 0.0,
+      "inside_mesh_volume_m3": 3.5312136390866833,
+      "outside_mesh_volume_m3": 0.6533685478839018,
+      "independent_boolean_inside_outside_m3": [
+        3.5312136390866824,
+        0.6533685478839022
+      ],
+      "ideally_tangent_within_length_tolerance": false,
+      "ideal_ball_outside_m3": 0.6544984694978736,
+      "ideal_ball_inside_m3": 3.534291735288517
+    },
+    {
+      "offset_m": 2.25,
+      "actual_center_world_m": [
+        -3.0,
+        0.0,
+        1.25
+      ],
+      "axial_residual_m": 0.0,
+      "transverse_residual_m": 0.0,
+      "support_margins_min_xyz_max_xyz_m": [
+        [
+          2.5000007152557373,
+          0.2500012218952179,
+          0.25
+        ],
+        [
+          -1.9999992847442627,
+          0.2500012218952179,
+          0.25
+        ]
+      ],
+      "exact_mesh_relation": "separate",
+      "distance_between_mesh_boundaries_m": 7.152557373046875e-07,
+      "inside_mesh_volume_m3": 0.0,
+      "outside_mesh_volume_m3": 4.184582186970585,
+      "independent_boolean_inside_outside_m3": [
+        0.0,
+        4.184582186970585
+      ],
+      "ideally_tangent_within_length_tolerance": true,
+      "ideal_ball_outside_m3": 4.188790204786391,
+      "ideal_ball_inside_m3": 0.0
+    },
+    {
+      "offset_m": 2.75,
+      "actual_center_world_m": [
+        -2.5,
+        0.0,
+        1.25
+      ],
+      "axial_residual_m": 0.0,
+      "transverse_residual_m": 0.0,
+      "support_margins_min_xyz_max_xyz_m": [
+        [
+          3.0000007152557373,
+          0.2500012218952179,
+          0.25
+        ],
+        [
+          -2.4999992847442627,
+          0.2500012218952179,
+          0.25
+        ]
+      ],
+      "exact_mesh_relation": "separate",
+      "distance_between_mesh_boundaries_m": 0.5000007152557373,
+      "inside_mesh_volume_m3": 0.0,
+      "outside_mesh_volume_m3": 4.184582186970585,
+      "independent_boolean_inside_outside_m3": [
+        0.0,
+        4.184582186970585
+      ],
+      "ideally_tangent_within_length_tolerance": false,
+      "ideal_ball_outside_m3": 4.188790204786391,
+      "ideal_ball_inside_m3": 0.0
+    }
+  ],
+  "registration": {
+    "ball": {
+      "original_world_bounds_m": [
+        [
+          -9.299999237060547,
+          -0.9999992251396179,
+          0.0
+        ],
+        [
+          -7.3000006675720215,
+          0.9999983310699463,
+          2.0
+        ]
+      ],
+      "asset_local_bounds_m": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          1.9999985694885254,
+          1.9999975562095642,
+          2.0
+        ]
+      ],
+      "translation_m": [
+        -9.299999237060547,
+        -0.9999992251396179,
+        0.0
+      ],
+      "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+      "indexed_support_world_m": [
+        [
+          -9.299999237060547,
+          -0.9999992251396179,
+          0.0
+        ],
+        [
+          -7.3000006675720215,
+          0.9999983310699463,
+          2.0
+        ]
+      ]
+    },
+    "cube": {
+      "original_world_bounds_m": [
+        [
+          -6.5,
+          -1.25,
+          0.0
+        ],
+        [
+          -4.0,
+          1.25,
+          2.5
+        ]
+      ],
+      "asset_local_bounds_m": [
+        [
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          2.5,
+          2.5,
+          2.5
+        ]
+      ],
+      "translation_m": [
+        -6.5,
+        -1.25,
+        0.0
+      ],
+      "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+      "indexed_support_world_m": [
+        [
+          -6.5,
+          -1.25,
+          0.0
+        ],
+        [
+          -4.0,
+          1.25,
+          2.5
+        ]
+      ]
+    }
+  },
+  "whole_sphere": {
+    "indexed_volume_m3": 4.184582186970585,
+    "readback_volume_m3": 4.184582186970585,
+    "readback_area_m2": 12.560054871854048,
+    "relative_ideal_volume_error": 0.0010045902540064544,
+    "relative_ideal_area_error": 0.0005025908194931095
+  },
+  "crossing_measurement": {
+    "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+    "coordinate_space": "asset_local",
+    "plane_point_m": [
+      1.4999992847442627,
+      2.249998778104782,
+      2.25
+    ],
+    "plane_normal": [
+      1.0,
+      0.0,
+      0.0
+    ],
+    "geometry_basis": "indexed_surface_triangles",
+    "negative_halfspace": {
+      "status": "bounded",
+      "lower_bound_m3": 3.531213639086683,
+      "upper_bound_m3": 3.5312136390866833,
+      "volume_m3": null
+    },
+    "positive_halfspace": {
+      "status": "bounded",
+      "lower_bound_m3": 0.6533685478839018,
+      "upper_bound_m3": 0.6533685478839019,
+      "volume_m3": null
+    },
+    "stop_reason": "closed_shell_halfspace_integration",
+    "source_triangle_count": 16128
+  },
+  "public_calls": [
+    {
+      "tool": "import_model",
+      "arguments": {
+        "source_path": "competition/比赛制作题目和文件路径描述/模型/A-sphere.glb",
+        "voxel_size_m": 0.1
+      },
+      "branch": "main",
+      "step": 0,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 16128,
+        "source_blob_reads": 1
+      }
+    },
+    {
+      "tool": "import_model",
+      "arguments": {
+        "source_path": "competition/比赛制作题目和文件路径描述/模型/A-cube.glb",
+        "voxel_size_m": 0.1
+      },
+      "branch": "main",
+      "step": 0,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 12,
+        "source_blob_reads": 1
+      }
+    },
+    {
+      "tool": "instantiate_geometry_asset",
+      "arguments": {
+        "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+        "entity_id": "ball",
+        "translation_m": [
+          -9.299999237060547,
+          -0.9999992251396179,
+          0.0
+        ],
+        "base_version": 0
+      },
+      "branch": "main",
+      "step": 1,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "instantiate_geometry_asset",
+      "arguments": {
+        "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+        "entity_id": "cube",
+        "translation_m": [
+          -6.5,
+          -1.25,
+          0.0
+        ],
+        "base_version": 1
+      },
+      "branch": "main",
+      "step": 2,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-cell-anchor",
+      "arguments": {
+        "axes": {
+          "x": {
+            "selection": {
+              "entity_id": "ball",
+              "part_id": "A001"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          },
+          "y": {
+            "selection": {
+              "entity_id": "ball",
+              "part_id": "A001"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          },
+          "z": {
+            "selection": {
+              "entity_id": "ball",
+              "part_id": "A001"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          }
+        },
+        "tolerance_m": 0.001,
+        "max_nodes": 65536
+      },
+      "branch": "main",
+      "step": 2,
+      "reads": {
+        "indexed_node_lookups": 317,
+        "indexed_surface_face_reads": 2302,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-cell-anchor",
+      "arguments": {
+        "axes": {
+          "x": {
+            "selection": {
+              "entity_id": "ball",
+              "part_id": "A001"
+            },
+            "side": "max",
+            "basis": "indexed_surface"
+          },
+          "y": {
+            "selection": {
+              "entity_id": "ball",
+              "part_id": "A001"
+            },
+            "side": "max",
+            "basis": "indexed_surface"
+          },
+          "z": {
+            "selection": {
+              "entity_id": "ball",
+              "part_id": "A001"
+            },
+            "side": "max",
+            "basis": "indexed_surface"
+          }
+        },
+        "tolerance_m": 0.001,
+        "max_nodes": 65536
+      },
+      "branch": "main",
+      "step": 2,
+      "reads": {
+        "indexed_node_lookups": 231,
+        "indexed_surface_face_reads": 2306,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-cell-anchor",
+      "arguments": {
+        "axes": {
+          "x": {
+            "selection": {
+              "entity_id": "cube",
+              "part_id": "A002"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          },
+          "y": {
+            "selection": {
+              "entity_id": "cube",
+              "part_id": "A002"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          },
+          "z": {
+            "selection": {
+              "entity_id": "cube",
+              "part_id": "A002"
+            },
+            "side": "min",
+            "basis": "indexed_surface"
+          }
+        },
+        "tolerance_m": 0.001,
+        "max_nodes": 65536
+      },
+      "branch": "main",
+      "step": 2,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 12,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-cell-anchor",
+      "arguments": {
+        "axes": {
+          "x": {
+            "selection": {
+              "entity_id": "cube",
+              "part_id": "A002"
+            },
+            "side": "max",
+            "basis": "indexed_surface"
+          },
+          "y": {
+            "selection": {
+              "entity_id": "cube",
+              "part_id": "A002"
+            },
+            "side": "max",
+            "basis": "indexed_surface"
+          },
+          "z": {
+            "selection": {
+              "entity_id": "cube",
+              "part_id": "A002"
+            },
+            "side": "max",
+            "basis": "indexed_surface"
+          }
+        },
+        "tolerance_m": 0.001,
+        "max_nodes": 65536
+      },
+      "branch": "main",
+      "step": 2,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 12,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-measure-volume",
+      "arguments": {
+        "entity_id": "ball",
+        "method": "source_mesh",
+        "surface_policy": "indexed_only"
+      },
+      "branch": "main",
+      "step": 2,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 16128,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "translate",
+      "arguments": {
+        "base_version": 2,
+        "ids": [
+          "ball"
+        ],
+        "unit": "m",
+        "delta": [
+          3.049999952316284,
+          4.470348358154297e-07,
+          0.25
+        ]
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "ball"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "cube"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "translate",
+      "arguments": {
+        "base_version": 2,
+        "ids": [
+          "ball"
+        ],
+        "unit": "m",
+        "delta": [
+          3.299999952316284,
+          4.470348358154297e-07,
+          0.25
+        ]
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "ball"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "cube"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "translate",
+      "arguments": {
+        "base_version": 2,
+        "ids": [
+          "ball"
+        ],
+        "unit": "m",
+        "delta": [
+          3.799999952316284,
+          4.470348358154297e-07,
+          0.25
+        ]
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "ball"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "cube"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-measure-volume",
+      "arguments": {
+        "entity_id": "ball",
+        "part_id": "A001",
+        "surface_policy": "indexed_only",
+        "plane_point_m": [
+          1.4999992847442627,
+          2.249998778104782,
+          2.25
+        ],
+        "plane_normal": [
+          1.0,
+          0.0,
+          0.0
+        ]
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 16128,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "translate",
+      "arguments": {
+        "base_version": 2,
+        "ids": [
+          "ball"
+        ],
+        "unit": "m",
+        "delta": [
+          5.299999952316284,
+          4.470348358154297e-07,
+          0.25
+        ]
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "ball"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "cube"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "translate",
+      "arguments": {
+        "base_version": 2,
+        "ids": [
+          "ball"
+        ],
+        "unit": "m",
+        "delta": [
+          5.799999952316284,
+          4.470348358154297e-07,
+          0.25
+        ]
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "ball"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    },
+    {
+      "tool": "geometry-locate-bounds",
+      "arguments": {
+        "entity_id": "cube"
+      },
+      "branch": "main",
+      "step": 3,
+      "reads": {
+        "indexed_node_lookups": 0,
+        "indexed_surface_face_reads": 0,
+        "source_mesh_faces_loaded": 0,
+        "source_blob_reads": 0
+      }
+    }
+  ],
+  "independent_verification": {
+    "closed": true,
+    "max_boolean_volume_disagreement_m3": 8.881784197001252e-16,
+    "max_center_registration_residual_m": 0.0
+  },
+  "room": {
+    "input": "competition/比赛制作题目和文件路径描述/模型/C-room.glb",
+    "input_sha256": "a6d8cee412e19841bfa06985b49ec118744f5ed7d3a816ae5ec2fb83909b7eee",
+    "asset_local_to_world_by_import_registration": [
+      4.369999885559082,
+      -2.0,
+      -0.11999999731779099
+    ],
+    "unchanged_world_triangles_from_original_glb_sha256_by_part": {
+      "C040": "86c578ea03f4513d98e5f73f203be7e55587c9c89b8f97100b7b669fcab96333",
+      "C001": "f471cd6eab00a8e966e27c4cd47847a38f9b31eecd5e26c3ee4083bcbddda8c9",
+      "C002": "b34fd93acb7d3553f497854ac43f4d9d71729280278bb94aa5a5794563b2277a",
+      "C003": "873c5a7f73d5ce93c260f3a67daa9c58d1998facd9eee45e8161354faaacce26",
+      "C004": "90e21677048cf9f26e4e90040555198c030cb178f48320944c172b29c1013d53",
+      "C011": "79fc31a873902a0bfb4843f646f43cfa5c953259a65c29cef573db51a4b23b8f"
+    },
+    "original_whole_file_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2",
+    "independent_acceptance": "outputs/task02-acceptance/report.json",
+    "accepted_topological_relations": {
+      "floor": {
+        "boundary_relation": "area",
+        "solid_relation": "touching",
+        "interiors_overlap": false,
+        "boundary_witness": {
+          "part_a_id": "C040",
+          "face_a": 135,
+          "part_b_id": "C001",
+          "face_b": 5,
+          "points_m": [
+            [
+              1.0525002479553223,
+              1.8375000059604645,
+              0.11999999731779099
+            ],
+            [
+              1.1075000762939453,
+              1.8375000059604645,
+              0.11999999731779099
+            ],
+            [
+              1.1075000762939453,
+              1.782499998807907,
+              0.11999999731779099
+            ]
+          ]
+        },
+        "stop_reason": "classification_complete"
+      },
+      "left_wall": {
+        "boundary_relation": "disjoint",
+        "solid_relation": "disjoint",
+        "interiors_overlap": false,
+        "boundary_witness": null,
+        "stop_reason": "classification_complete"
+      },
+      "back_wall": {
+        "boundary_relation": "disjoint",
+        "solid_relation": "disjoint",
+        "interiors_overlap": false,
+        "boundary_witness": null,
+        "stop_reason": "classification_complete"
+      },
+      "right_wall": {
+        "boundary_relation": "disjoint",
+        "solid_relation": "disjoint",
+        "interiors_overlap": false,
+        "boundary_witness": null,
+        "stop_reason": "classification_complete"
+      },
+      "door_leaf": {
+        "boundary_relation": "disjoint",
+        "solid_relation": "disjoint",
+        "interiors_overlap": false,
+        "boundary_witness": null,
+        "stop_reason": "classification_complete"
+      }
+    },
+    "checks": {
+      "C001": {
+        "status": "face_contact",
+        "signed_height_difference_interval_m": [
+          0.0,
+          0.0
+        ],
+        "projected_overlap_area_interval_m2": [
+          0.011025000000042619,
+          0.01322500000005112
+        ],
+        "strictly_equal_support_planes": true
+      },
+      "C002": {
+        "positive_boundary_clearance_interval_m": [
+          0.40000000000000013,
+          0.4699997901916504
+        ],
+        "source_topology_for_same_world_triangles": "disjoint"
+      },
+      "C003": {
+        "positive_boundary_clearance_interval_m": [
+          2.009975124224178,
+          2.129999876022339
+        ],
+        "source_topology_for_same_world_triangles": "disjoint"
+      },
+      "C004": {
+        "positive_boundary_clearance_interval_m": [
+          3.7696153649941517,
+          null
+        ],
+        "source_topology_for_same_world_triangles": "disjoint"
+      },
+      "C011": {
+        "positive_boundary_clearance_interval_m": [
+          0.4242640687119284,
+          0.4699697494506836
+        ],
+        "source_topology_for_same_world_triangles": "disjoint"
+      }
+    },
+    "ground_opening": {
+      "endpoints_world_m": [
+        [
+          4.6012498855592,
+          -1.5487499999997691,
+          0.0
+        ],
+        [
+          4.6012498855592,
+          -0.5487499999992576,
+          0.0
+        ]
+      ],
+      "endpoint_boxes_wall_grid_uv_m": [
+        [
+          [
+            0.23000000000011767,
+            0.23250000000011894
+          ],
+          [
+            0.4500000000002302,
+            0.4525000000002315
+          ]
+        ],
+        [
+          [
+            0.23000000000011767,
+            0.23250000000011894
+          ],
+          [
+            1.4500000000007418,
+            1.452500000000743
+          ]
+        ]
+      ],
+      "endpoint_planar_error_upper_m": [
+        0.001767766953194647,
+        0.001767766953194647
+      ],
+      "floor_height_error_upper_m": 2.2737367544323206e-13,
+      "wall_grid_origin_world_m": [
+        4.369999885559082,
+        -2.0,
+        0.0
+      ],
+      "wall_grid_uv_world_axes": [
+        [
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0
+        ]
+      ],
+      "status": "bounded",
+      "distance_interval_m": [
+        0.46448223304681646,
+        0.4705177669536618
+      ],
+      "threshold_status": null,
+      "distance_midpoint_error_upper_m": 0.003017766953650053,
+      "opening_model": "straight segment joining facing edges of adjacent wall-base sections",
+      "wall_evidence": "each wall-base section is enclosed between inner and outer grid rectangles",
+      "straight_wall_certified": false,
+      "nearest_pair": {
+        "footprint_world_m": [
+          5.0687498855594395,
+          -0.6274999999992978,
+          0.0
+        ],
+        "segment_world_m": [
+          4.6012498855592,
+          -0.6274999999992978,
+          0.0
+        ],
+        "footprint_planar_error_upper_m": 0.0012500000002280132,
+        "segment_planar_error_upper_m": 0.001767766953194647,
+        "distance_suboptimality_upper_m": 0.006035533906845358,
+        "basis": "boundary_crossing_enclosure",
+        "footprint_evidence": {
+          "input": "subject",
+          "nearby_cells": [
+            {
+              "half_cell_offset": [
+                0,
+                0
+              ],
+              "cells": [
+                {
+                  "state": "boundary",
+                  "block": 20,
+                  "cell_uv": [
+                    139,
+                    274
+                  ]
+                },
+                {
+                  "state": "solid",
+                  "block": 12,
+                  "cell_uv": [
+                    140,
+                    275
+                  ]
+                }
+              ]
+            },
+            {
+              "half_cell_offset": [
+                1,
+                0
+              ],
+              "cells": [
+                {
+                  "state": "boundary",
+                  "block": 20,
+                  "cell_uv": [
+                    139,
+                    274
+                  ]
+                },
+                {
+                  "state": "solid",
+                  "block": 12,
+                  "cell_uv": [
+                    140,
+                    275
+                  ]
+                }
+              ]
+            },
+            {
+              "half_cell_offset": [
+                0,
+                1
+              ],
+              "cells": [
+                {
+                  "state": "boundary",
+                  "block": 19,
+                  "cell_uv": [
+                    139,
+                    274
+                  ]
+                },
+                {
+                  "state": "solid",
+                  "block": 12,
+                  "cell_uv": [
+                    140,
+                    274
+                  ]
+                }
+              ]
+            },
+            {
+              "half_cell_offset": [
+                1,
+                1
+              ],
+              "cells": [
+                {
+                  "state": "boundary",
+                  "block": 19,
+                  "cell_uv": [
+                    139,
+                    274
+                  ]
+                },
+                {
+                  "state": "solid",
+                  "block": 12,
+                  "cell_uv": [
+                    140,
+                    274
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "segment_evidence": {
+          "input": "wall",
+          "endpoint_cells": [
+            [
+              {
+                "half_cell_offset": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 3,
+                    "cell_uv": [
+                      46,
+                      90
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 9,
+                    "cell_uv": [
+                      45,
+                      89
+                    ]
+                  }
+                ]
+              },
+              {
+                "half_cell_offset": [
+                  1,
+                  0
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 3,
+                    "cell_uv": [
+                      45,
+                      90
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 9,
+                    "cell_uv": [
+                      44,
+                      89
+                    ]
+                  }
+                ]
+              },
+              {
+                "half_cell_offset": [
+                  0,
+                  1
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 3,
+                    "cell_uv": [
+                      46,
+                      89
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 10,
+                    "cell_uv": [
+                      45,
+                      88
+                    ]
+                  }
+                ]
+              },
+              {
+                "half_cell_offset": [
+                  1,
+                  1
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 3,
+                    "cell_uv": [
+                      45,
+                      89
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 10,
+                    "cell_uv": [
+                      44,
+                      88
+                    ]
+                  }
+                ]
+              }
+            ],
+            [
+              {
+                "half_cell_offset": [
+                  0,
+                  0
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 2,
+                    "cell_uv": [
+                      46,
+                      290
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 6,
+                    "cell_uv": [
+                      45,
+                      291
+                    ]
+                  }
+                ]
+              },
+              {
+                "half_cell_offset": [
+                  1,
+                  0
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 2,
+                    "cell_uv": [
+                      45,
+                      290
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 6,
+                    "cell_uv": [
+                      44,
+                      291
+                    ]
+                  }
+                ]
+              },
+              {
+                "half_cell_offset": [
+                  0,
+                  1
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 2,
+                    "cell_uv": [
+                      46,
+                      289
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 7,
+                    "cell_uv": [
+                      45,
+                      290
+                    ]
+                  }
+                ]
+              },
+              {
+                "half_cell_offset": [
+                  1,
+                  1
+                ],
+                "cells": [
+                  {
+                    "state": "boundary",
+                    "block": 2,
+                    "cell_uv": [
+                      45,
+                      289
+                    ]
+                  },
+                  {
+                    "state": "solid",
+                    "block": 7,
+                    "cell_uv": [
+                      44,
+                      290
+                    ]
+                  }
+                ]
+              }
+            ]
+          ],
+          "segment_fraction": 0.92125,
+          "height_input": "floor"
+        }
+      }
+    },
+    "door_leaf_lowest_vertices_world_m": [
+      [
+        4.626547336578369,
+        -1.4718737602233887,
+        0.009999990463256836
+      ],
+      [
+        4.643452167510986,
+        -1.508126139640808,
+        0.009999990463256836
+      ],
+      [
+        5.424098491668701,
+        -1.099969744682312,
+        0.009999990463256836
+      ],
+      [
+        5.441003322601318,
+        -1.1362221240997314,
+        0.009999990463256836
+      ]
+    ]
+  }
+}

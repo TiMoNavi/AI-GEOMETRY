@@ -1,6 +1,9 @@
 """Small, independently verifiable facts retained for review of geometry calls."""
 
 import math
+import re
+
+from ..geometry.assets.voxel_assets import MAX_OCTREE_DEPTH
 
 
 def finite(value):
@@ -93,6 +96,90 @@ def _point_text(point):
     return "(" + ", ".join(f"{v:.6g}" for v in point) + ") m"
 
 
+_PAIR_COUNTERS = {
+    "visited_pairs": "已访问 {} 对节点",
+    "candidate_pairs_checked": "检查候选三角面对 {} 次",
+    "triangle_pairs_tested": "实测 {} 对三角面",
+}
+_SEARCH_STOPS = {
+    "node_budget_reached": "达到节点搜索预算",
+    "triangle_budget_reached": "达到三角面检查预算",
+    "threshold_decided": "已判定距离与阈值的关系",
+    "tolerance_reached": "距离区间已达到容差要求",
+    "exact_distance": "已确定精确距离",
+    "classification_complete": "已完成实体关系判定",
+    "source_topology_classification_complete": "已完成源表面拓扑判定",
+    "exact_occupancy_relation": "已确定占据关系",
+    "frontier_exhausted": "已查完待查节点对",
+    "empty_geometry": "几何为空",
+    "target_cell_size_reached": "已达到目标格宽",
+    "incomplete_source_surface_coverage": "源表面覆盖不完整",
+    "certified_solid_cell_overlap": "已证实实格重叠",
+}
+
+
+def _pending_address(address):
+    if not isinstance(address, dict) or not identifier(address.get("entity_id")):
+        return None
+    label = address["entity_id"]
+    part = address.get("part_id")
+    if part is not None:
+        if not identifier(part):
+            return None
+        label += "/" + part
+    cell = address.get("cell", address)
+    if not isinstance(cell, dict):
+        return None
+    if "depth" in cell or "morton" in cell:
+        depth, morton = cell.get("depth"), cell.get("morton")
+        if (type(depth) is int and 0 <= depth <= MAX_OCTREE_DEPTH
+                and type(morton) is int and 0 <= morton < 8 ** depth):
+            return f"{label} D{depth} / Morton {morton}"
+    elif "cell" not in address and "omitted_fields" not in address:
+        return label
+
+
+def add_paired_search_summary(receipt, result):
+    """Merge recorded search counters into full receipts and compact historical previews."""
+    if not isinstance(result, dict):
+        return
+    previous = receipt.get("evidence_summary")
+    parts = previous.split(" · ") if isinstance(previous, str) and previous else []
+    if ("visited_pairs" not in result and "candidate_pairs_checked" not in result
+            and not any(part.startswith("检查候选节点对 ") for part in parts)):
+        return
+    reason = result.get("stop_reason")
+    updated = []
+    for part in parts:
+        # These old labels described the same counters. The full receipt can have
+        # evidence which is no longer present in the compact result.
+        old = re.fullmatch(r"(检查候选节点对|测试三角面对) ([0-9]+)", part)
+        if old:
+            key = "candidate_pairs_checked" if old[1] == "检查候选节点对" else "triangle_pairs_tested"
+            part = _PAIR_COUNTERS[key].format(old[2])
+        if part.startswith("停止原因 "):
+            old_reason = part.removeprefix("停止原因 ")
+            part = "停止原因 " + _SEARCH_STOPS.get(old_reason, old_reason)
+        updated.append(part)
+    for key, label in _PAIR_COUNTERS.items():
+        count = result.get(key)
+        if type(count) is int and count >= 0:
+            updated.append(label.format(count))
+    if identifier(reason):
+        updated.append("停止原因 " + _SEARCH_STOPS.get(reason, reason))
+    count = result.get("remaining_pairs")
+    # Completed distance/threshold queries report 0 even when the search could stop early.
+    if type(count) is int and count > 0:
+        updated.append(f"仍有 {count} 对节点待查")
+    pending = result.get("next_pair")
+    if isinstance(pending, list) and len(pending) == 2:
+        a, b = map(_pending_address, pending)
+        if a and b:
+            updated.append(f"下一对待查区域 {a} 与 {b}")
+    if updated:
+        receipt["evidence_summary"] = " · ".join(dict.fromkeys(updated))
+
+
 def evidence_text(tool, result, receipt):
     """Give verdict and supporting observation distinct jobs in history and chat."""
     verdict, basis = [], []
@@ -123,13 +210,9 @@ def evidence_text(tool, result, receipt):
                 basis.append(" 与 ".join(faces))
             if isinstance(points, list) and points and vector(points[0], 3):
                 basis.append("见证点 " + _point_text(points[0]))
-        if not basis and type(result.get("visited_pairs")) is int:
-            basis.append(f"已访问 {result['visited_pairs']} 对节点")
-        for key, label in (("candidate_pairs_checked", "检查候选节点对"), ("triangle_pairs_tested", "测试三角面对")):
-            if type(result.get(key)) is int:
-                basis.append(f"{label} {result[key]}")
         reason = result.get("stop_reason")
-        if isinstance(reason, str) and reason not in ("exact_occupancy_relation", "exact_distance", "tolerance_reached", "threshold_decided"):
+        if ("visited_pairs" not in result and "candidate_pairs_checked" not in result and isinstance(reason, str)
+                and reason not in ("exact_occupancy_relation", "exact_distance", "tolerance_reached", "threshold_decided")):
             basis.append(f"停止原因 {reason}")
     elif tool == "motion-check-rotation":
         motion = receipt.get("motion", {})

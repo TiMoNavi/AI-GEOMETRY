@@ -1,0 +1,384 @@
+{
+  "purpose": "Transfer test of swept-envelope pruning against independent box coordinates. Tool decisions and counts only.",
+  "session_calls": "Session.invoke(tool, args, expected_revision=session.revision). Each method uses a fresh session. Motion calls are hypothetical and do not mutate the world.",
+  "baseline": "The disposable control Session overrides _separated_motion_pairs to return {}. All scene creation and motion queries use Session.invoke.",
+  "coordinate_convention": "Axis-aligned rectangular solids occupy [origin, origin + dimensions] in metres. XY footprints partly overlap for both vertical paths. World Z is invariant in the two elevated paths.",
+  "analytic_interval_convention": "Contact includes boundaries. Positive volume excludes the two contacting endpoints in the pass-through example.",
+  "setup": [
+    {
+      "tool": "geometry-create-plate",
+      "args": {
+        "width_m": 0.75,
+        "depth_m": 1,
+        "thickness_m": 0.75,
+        "voxel_size_m": 0.125
+      },
+      "returned_asset_ref": "sha256:c01cee165e6539206f3e470726d23df605e74084dcc38debbee723eb96c3def2"
+    },
+    {
+      "tool": "instantiate_geometry_asset",
+      "args": {
+        "entity_id": "moving_box",
+        "asset_ref": "sha256:c01cee165e6539206f3e470726d23df605e74084dcc38debbee723eb96c3def2",
+        "translation_m": [
+          1.5,
+          -0.5,
+          2
+        ],
+        "base_version": 0
+      }
+    },
+    {
+      "tool": "geometry-create-plate",
+      "args": {
+        "width_m": 1,
+        "depth_m": 0.875,
+        "thickness_m": 0.625,
+        "voxel_size_m": 0.125
+      },
+      "returned_asset_ref": "sha256:9fe66c2d9220ff879ca67b6a09af7e1b0b50ea26db3a3d92a8033db7109fe27b"
+    },
+    {
+      "tool": "instantiate_geometry_asset",
+      "args": {
+        "entity_id": "fixed_box",
+        "asset_ref": "sha256:9fe66c2d9220ff879ca67b6a09af7e1b0b50ea26db3a3d92a8033db7109fe27b",
+        "translation_m": [
+          1.25,
+          -0.25,
+          0.25
+        ],
+        "base_version": 1
+      }
+    }
+  ],
+  "tests": {
+    "elevated_rotation": {
+      "tool": "motion-check-cell-rotation",
+      "arguments": {
+        "moving": [
+          {
+            "entity_id": "moving_box",
+            "part_id": "plate"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "fixed_box",
+            "part_id": "plate"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "axis": "z",
+        "pivot_m": [
+          1.25,
+          -0.125,
+          2.375
+        ],
+        "angle_range_deg": [
+          -35,
+          125
+        ]
+      },
+      "paired_motion_predicates": {
+        "status": "clear",
+        "clear_intervals_deg": [
+          [
+            -35,
+            125
+          ]
+        ],
+        "overlap_intervals_deg": [],
+        "unresolved_intervals_deg": [],
+        "overlap_witnesses": [],
+        "pending_windows": 0,
+        "resolution_limit_count": 0
+      },
+      "full_traversal": {
+        "node_lookups": 622,
+        "pair_tests": 2,
+        "source_triangle_reads": 0,
+        "stop_reason": "angular_coverage_complete",
+        "separation_proof": null
+      },
+      "envelope_enabled": {
+        "node_lookups": 2,
+        "pair_tests": 0,
+        "source_triangle_reads": 0,
+        "stop_reason": "disjoint_swept_occupied_envelopes",
+        "separation_proof": {
+          "basis": "stored_occupied_voxel_envelope",
+          "world_axis": "z",
+          "gap_lower_m_exact": "633318697598975/562949953421312"
+        }
+      },
+      "analytic_check": {
+        "constant_z_gap_m_exact": "9/8",
+        "full_sweep_strictly_separated": true
+      }
+    },
+    "elevated_translation": {
+      "tool": "motion-check-cell-translation",
+      "arguments": {
+        "moving": [
+          {
+            "entity_id": "moving_box",
+            "part_id": "plate"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "fixed_box",
+            "part_id": "plate"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "delta_m": [
+          1.25,
+          -0.5,
+          0
+        ]
+      },
+      "paired_motion_predicates": {
+        "status": "clear",
+        "definite_overlap_intervals": [],
+        "possible_overlap_intervals": [],
+        "definite_contact_intervals": [],
+        "possible_contact_intervals": [],
+        "end_status": "clear",
+        "contact_witness": null,
+        "overlap_witness": null,
+        "end_face_contact_witness": null
+      },
+      "full_traversal": {
+        "node_lookups": 622,
+        "pair_tests": 1,
+        "source_triangle_reads": 0,
+        "stop_reason": "bounds_met",
+        "separation_proof": null
+      },
+      "envelope_enabled": {
+        "node_lookups": 2,
+        "pair_tests": 0,
+        "source_triangle_reads": 0,
+        "stop_reason": "disjoint_swept_occupied_envelopes",
+        "separation_proof": {
+          "basis": "stored_occupied_voxel_envelope",
+          "world_axis": "z",
+          "gap_lower_m_exact": "633318697598975/562949953421312"
+        }
+      },
+      "analytic_check": {
+        "constant_z_gap_m_exact": "9/8",
+        "full_sweep_strictly_separated": true
+      }
+    },
+    "passes_through": {
+      "tool": "motion-check-cell-translation",
+      "arguments": {
+        "moving": [
+          {
+            "entity_id": "moving_box",
+            "part_id": "plate"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "fixed_box",
+            "part_id": "plate"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "delta_m": [
+          0,
+          0,
+          -3
+        ]
+      },
+      "paired_motion_predicates": {
+        "status": "blocked",
+        "definite_overlap_intervals": [
+          {
+            "range_t": [
+              0.4583333333333333,
+              0.75
+            ],
+            "exact_range_t": [
+              "11/24",
+              "3/4"
+            ],
+            "lower_inclusive": false,
+            "upper_inclusive": false
+          }
+        ],
+        "possible_overlap_intervals": [
+          {
+            "range_t": [
+              0.375,
+              0.8333333333333334
+            ],
+            "exact_range_t": [
+              "3/8",
+              "5/6"
+            ],
+            "lower_inclusive": false,
+            "upper_inclusive": false
+          }
+        ],
+        "definite_contact_intervals": [
+          {
+            "range_t": [
+              0.4583333333333333,
+              0.75
+            ],
+            "exact_range_t": [
+              "11/24",
+              "3/4"
+            ],
+            "lower_inclusive": true,
+            "upper_inclusive": true
+          }
+        ],
+        "possible_contact_intervals": [
+          {
+            "range_t": [
+              0.375,
+              0.8333333333333334
+            ],
+            "exact_range_t": [
+              "3/8",
+              "5/6"
+            ],
+            "lower_inclusive": true,
+            "upper_inclusive": true
+          }
+        ],
+        "end_status": "clear",
+        "contact_witness": {
+          "moving": {
+            "depth": 3,
+            "morton": 21
+          },
+          "fixed": {
+            "depth": 3,
+            "morton": 14
+          },
+          "t": 0.5416666666666666,
+          "t_exact": "13/24"
+        },
+        "overlap_witness": {
+          "moving": {
+            "depth": 3,
+            "morton": 23
+          },
+          "fixed": {
+            "depth": 3,
+            "morton": 15
+          },
+          "t": 0.5833333333333334,
+          "t_exact": "7/12"
+        },
+        "end_face_contact_witness": null
+      },
+      "full_traversal": {
+        "node_lookups": 622,
+        "pair_tests": 18309,
+        "source_triangle_reads": 0,
+        "stop_reason": "occupancy_resolution_limit",
+        "separation_proof": null
+      },
+      "envelope_enabled": {
+        "node_lookups": 622,
+        "pair_tests": 18309,
+        "source_triangle_reads": 0,
+        "stop_reason": "occupancy_resolution_limit",
+        "separation_proof": null
+      },
+      "analytic_check": {
+        "xy_face_overlap_m2_exact": "9/16",
+        "contact_parameter_interval": [
+          "3/8",
+          "5/6"
+        ],
+        "positive_volume_parameter_interval_open": [
+          "3/8",
+          "5/6"
+        ]
+      }
+    },
+    "lands_on_face": {
+      "tool": "motion-check-cell-translation",
+      "arguments": {
+        "moving": [
+          {
+            "entity_id": "moving_box",
+            "part_id": "plate"
+          }
+        ],
+        "obstacles": [
+          {
+            "entity_id": "fixed_box",
+            "part_id": "plate"
+          }
+        ],
+        "max_nodes": 65536,
+        "max_pairs": 65536,
+        "delta_m": [
+          0,
+          0,
+          -1.125
+        ]
+      },
+      "paired_motion_predicates": {
+        "status": "clear",
+        "definite_overlap_intervals": [],
+        "possible_overlap_intervals": [],
+        "definite_contact_intervals": [],
+        "possible_contact_intervals": [
+          {
+            "range_t": [
+              1.0,
+              1.0
+            ],
+            "exact_range_t": [
+              "1",
+              "1"
+            ],
+            "lower_inclusive": true,
+            "upper_inclusive": true
+          }
+        ],
+        "end_status": "clear",
+        "contact_witness": null,
+        "overlap_witness": null,
+        "end_face_contact_witness": null
+      },
+      "full_traversal": {
+        "node_lookups": 622,
+        "pair_tests": 1929,
+        "source_triangle_reads": 0,
+        "stop_reason": "occupancy_resolution_limit",
+        "separation_proof": null
+      },
+      "envelope_enabled": {
+        "node_lookups": 622,
+        "pair_tests": 1929,
+        "source_triangle_reads": 0,
+        "stop_reason": "occupancy_resolution_limit",
+        "separation_proof": null
+      },
+      "analytic_check": {
+        "xy_face_overlap_m2_exact": "9/16",
+        "contact_parameter_interval": [
+          "1",
+          "1"
+        ],
+        "positive_volume_parameter_interval_open": []
+      }
+    }
+  },
+  "all_paired_predicates_equal_and_analytic_checks_passed": true
+}

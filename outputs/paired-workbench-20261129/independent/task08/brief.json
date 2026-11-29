@@ -1,0 +1,631 @@
+{
+  "status": "ready",
+  "task_statement": "# 第 08 题　检查开门时是否碰到椅子\r\n\r\n## 输入附件\r\n\r\n- 房间固定部分 [C-room-static-open.glb](模型/C-room-static-open.glb)\r\n- 门扇与把手 [C-door-moving.glb](模型/C-door-moving.glb)\r\n- 整椅 [C-chair.glb](模型/C-chair.glb)\r\n\r\n三个文件共同组成原始房间，保留它们在文件中的相对位置。固定组中的 C001 是地板，C002 是左墙。门扇 C011 与把手 C012 属于同一个运动件，整椅为 C040。模型中的门处于打开状态。\r\n\r\n## 任务\r\n\r\n1. 准备两个独立的房间副本：状态 1 保持椅子的原始位置；状态 2 将椅子占地中心移至距左墙内侧平面 0.55 m、距地板前边界 0.95 m 的位置，距离沿地板平面垂直测量。保持椅子的朝向、尺寸不变，椅脚落地。\r\n2. 在两个状态中，分别让门从关闭位置（0°）向室内连续打开至 90°，门把手随门一起转动。转轴取门扇远离把手一侧的竖直窄面中心线，即穿过门扇厚度中点的竖直线。\r\n3. 检查整个开门过程，报告首次碰到椅子的角度，以及所有发生实体重叠的角度区间。没有接触或重叠时，分别注明“无”。\r\n4. 角度结果精确到 0.1°，并说明检查方法，不能只检查起点和终点。只检查门扇及门把手与椅子的关系，不改变它们的形状。\r\n\r\n## 测量与提交\r\n\r\n从房间敞开侧向内看定左右。前边界是靠观察者的地板顶面边缘，左墙内侧平面延伸穿过门洞。占地中心取沿房间左右、前后方向刚好包住整椅垂直投影的矩形中心。\r\n\r\n说明两种椅位各自的首次接触角及所有实体重叠区间，区分端点处仅接触和已经穿入。长度容差为 1 mm。",
+  "task_constraints": "",
+  "created_at": 1795949080.8595223,
+  "brief": {
+    "tasks": [
+      "保留三个 GLB 的源场景相对位置，以对象范围和已存体素定位部件，从房间敞开侧向内定左右，并以 C001 顶面及其靠观察者的前边缘、C002 延伸穿过门洞的内侧平面建立测量基准。",
+      "建立两个独立副本，状态 1 不动 C040，状态 2 仅平移 C040，使沿房间左右、前后方向刚好包住整椅垂直投影的矩形中心在地板平面内到左墙内侧和前边界的垂距分别为 0.55 m 和 0.95 m，并按 1 mm 长度容差核验椅位及椅脚落地。",
+      "在原始打开姿态定位 C011 远离 C012 一侧的竖直窄面，以穿过门厚中点的窄面竖直中心线为固定转轴，依门洞确定关闭零位，使两副本中的 C011 与 C012 作为刚体从 0° 向室内转至 90°。",
+      "分别对两种椅位的完整角程作连续碰撞检查，仅检验 C011、C012 与 C040 的原形实体；用范围和体素筛选候选角段，因现有 0.1 m 体素不足以判定毫米级接触，对候选段用源几何作连续检测并细化临界角。",
+      "合并门扇或把手与椅子发生实体重叠的所有角段，另查仅相切而不穿入的接触事件，核验各区间端点及 0°、90° 的状态后再将角度舍入至 0.1°。"
+    ],
+    "constraints": [
+      "建立两个独立的房间副本并保留三份模型的源场景相对位置；状态 1 不移动椅子，状态 2 只平移整椅，保持朝向、尺寸不变且椅脚落地。",
+      "从房间敞开侧向内看定左右，以靠观察者的地板顶面边缘为前边界，左墙内侧平面延伸穿过门洞；状态 2 的占地中心须沿地板平面垂直量距左墙内面 0.55 m、距前边界 0.95 m。",
+      "以门扇远离把手一侧的竖直窄面中心线为轴，使门扇和把手作为刚体从关闭位 0° 向室内连续转至 90°；只检查二者与整椅的关系，不改变几何形状。",
+      "两种椅位均须报告首次接触角及全部实体重叠区间，分别不存在时写“无”；角度报至 0.1°，长度容差为 1 mm，须区分端点仅接触与已经穿入，并说明覆盖全程的检查方法。"
+    ],
+    "inputs": [
+      "C-room-static-open.glb 对应快照对象 C-room-static-open，其中 C001 为地板、C002 为左墙；共用世界坐标为 Z 向上、单位 m，C001 源几何范围为 [4.60, 9.40] × [−2.00, 2.00] × [−0.12, 0.00] m。",
+      "C-door-moving.glb 对应快照对象 C-door-moving，其中 C011 为门扇、C012 为把手，文件姿态已打开但未给出开角。",
+      "C-chair.glb 对应快照对象 C-chair，其中 C040 为整椅，源几何范围约为 [5.07, 5.53] × [−0.63, −0.13] × [0.00, 0.90] m。",
+      "快照提供部件源几何包围范围及闭合实体体素，现有最细格宽为 0.1 m，可用于定位和粗筛，但不能单凭占格相交判定毫米级接触。"
+    ],
+    "unknowns": [
+      "在共用坐标中一次核实 C001 顶面、前边界及 C002 内侧延伸平面的位置和朝向，建立两种状态共用的落地与量距基准。",
+      "用沿房间左右、前后方向刚好包住 C040 全部垂直投影的矩形求原始占地中心，据此确定状态 2 的平移量，并复核两项目标距离和椅脚落地。",
+      "依据 C011 窄面与 C012 的相对位置实测铰轴平面坐标和门扇当前方向，结合门洞确定关闭方向及向内旋转的正向，不将文件姿态假定为 90°。",
+      "对两个副本分别用对象范围和已存体素粗筛 0° 至 90° 的扫掠候选区，再对不能排除的角段用原始表面作连续碰撞测量，定位孤立相切及每次进入、退出实体重叠的临界角。",
+      "逐状态核验各临界姿态、相邻角段及 0°、90° 的接触或穿入情况，按 1 mm 长度容差判别端点并在角度取整前确定区间开闭，汇总首次接触角和全部重叠区间。"
+    ],
+    "deliverables": [
+      "两个独立房间副本：状态 1 保留原椅位，状态 2 的整椅占地中心距左墙内侧平面 0.55 m、距地板前边界 0.95 m，朝向和尺寸不变，椅脚落地，长度容差为 1 mm。",
+      "按状态列出首次接触角和全部实体重叠区间，角度报至 0.1°，逐端点注明仅接触或已穿入；没有接触或没有重叠时，在对应项填“无”。",
+      "简述关门零位、转轴定位、全程碰撞检查及区间端点细化方法，说明如何区分仅接触与实体重叠。"
+    ],
+    "steps": [
+      "保留 main 第 3 步三个模型的相对位姿，从敞开侧向内看，用 C001 源几何范围和墙体邻接关系一次确认地板顶面 z=0、前边界 y=−2.00 m、C002 内侧延伸平面 x=4.60 m，后续两态共用此基准。",
+      "从该快照建立两个独立房间副本，状态 1 保持 C040 原位，状态 2 以 C040 源几何的 x、y 极值中点为占地中心，仅作水平平移使中心到达 (5.15, −1.05) m；复核距左墙 0.55 m、距前边界 0.95 m、椅脚落地，长度容差为 1 mm，朝向和尺寸不变。",
+      "用 C012 的位置辨认 C011 的无把手端，读取该端竖直窄面的源几何以确定穿过厚度中点的竖直轴线，以从轴线沿门洞指向对侧门框的方向定为关闭零位，使 C011 与 C012 保持刚性相连向室内转至 90°，不把文件中的打开姿态当作终点。",
+      "用源几何高度范围排除 C012 与 C040 的全程接触：绕竖轴旋转和椅子水平平移均不改变高度，把手底部与椅顶约有 65 mm 净距；两态均只需继续精查门扇。",
+      "分别对两态用 C011 的保守旋转扫掠包络与 C040 范围排除必分离角段，以现有 0.1 m 实体格定位其余候选区域，不以占格相交认定接触或穿入。",
+      "对全部未排除角段用候选区的原始边、面作连续碰撞检测，隔离每个边界接触事件并检查事件之间的实体内部相交性，覆盖短暂穿入、孤立相切和两个行程端点；仅在事件次序或舍入结果不确定时细化对应角段，直至临界角可稳定报至 0.1°。",
+      "按未舍入的临界姿态合并全部实体重叠区间，再分状态报告首次接触角、全部区间及各端点是仅接触还是已穿入，不存在的项目分别填“无”；附全程检查方法和两个已核验的房间快照，供验证者最终导出与回读。"
+    ]
+  },
+  "error": null,
+  "brief_version": 1,
+  "brief_history": [],
+  "clarifications": [],
+  "planning_scene": {
+    "branch": "main",
+    "step": 3,
+    "world_version": 3,
+    "entity_count": 3,
+    "entities": [
+      {
+        "id": "C-room-static-open",
+        "parent_id": null,
+        "world_translation_m": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            4.3500000000000005,
+            -2.05,
+            -0.15000000000000002
+          ],
+          "max": [
+            9.65,
+            2.25,
+            3.0500000000000003
+          ]
+        },
+        "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+        "part_count": 11,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C001",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.599999904632568,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "max": [
+                9.399999618530273,
+                2.0,
+                0.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C002",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.400000095367432,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                4.599999904632568,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C003",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.399999618530273,
+                1.9999998807907104,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.1999998092651367,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C004",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.399999618530273,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C005",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.369999885559082,
+                -1.5499999523162842,
+                0.0
+              ],
+              "max": [
+                4.630000114440918,
+                -1.5,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C006",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.369999885559082,
+                -0.6000000238418579,
+                0.0
+              ],
+              "max": [
+                4.630000114440918,
+                -0.5500000715255737,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C007",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.369999885559082,
+                -1.5,
+                2.049999713897705
+              ],
+              "max": [
+                4.630000114440918,
+                -0.5999999642372131,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C020",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                6.300000190734863,
+                1.9799998998641968,
+                0.8999999165534973
+              ],
+              "max": [
+                7.699999809265137,
+                2.2199997901916504,
+                2.299999952316284
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C021",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                6.360000133514404,
+                2.0899999141693115,
+                0.9599999189376831
+              ],
+              "max": [
+                7.639999866485596,
+                2.109999895095825,
+                2.239999771118164
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C030",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.320000648498535,
+                -0.4800001382827759,
+                1.2000000476837158
+              ],
+              "max": [
+                9.40000057220459,
+                0.7199999094009399,
+                2.0999999046325684
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C031",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.359999656677246,
+                -0.4000001549720764,
+                1.2799999713897705
+              ],
+              "max": [
+                9.38499927520752,
+                0.6399999260902405,
+                2.0199999809265137
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-door-moving",
+        "parent_id": null,
+        "world_translation_m": [
+          4.626547336578369,
+          -1.508126139640808,
+          0.009999990463256836
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            4.550000000000001,
+            -1.55,
+            -0.05
+          ],
+          "max": [
+            5.450000000000001,
+            -1.05,
+            2.05
+          ]
+        },
+        "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39",
+        "part_count": 2,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C011",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.626547336578369,
+                -1.508126139640808,
+                0.009999990463256836
+              ],
+              "max": [
+                5.441003322601318,
+                -1.099969744682312,
+                2.0399999618530273
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "C012",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                5.326070785522461,
+                -1.2360084056854248,
+                0.9649999737739563
+              ],
+              "max": [
+                5.395804405212402,
+                -1.1662747859954834,
+                1.034999966621399
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "C-chair",
+        "parent_id": null,
+        "world_translation_m": [
+          5.069999694824219,
+          -0.6299999952316284,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            5.050000000000001,
+            -0.6500000000000001,
+            -0.05
+          ],
+          "max": [
+            5.550000000000001,
+            -0.050000000000000155,
+            0.95
+          ]
+        },
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "C040",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "max": [
+                5.529999732971191,
+                -0.12999999523162842,
+                0.8999999761581421
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      }
+    ],
+    "entities_omitted": 0,
+    "models": [
+      {
+        "name": "C-room-static-open.glb",
+        "source_path": "attachment:C-room-static-open.glb",
+        "sha256": "6cec8f8afebd650af25434739d322d7bff6b18ec935c3699c2b1f32ad28356cb",
+        "asset_ref": "sha256:321fb6df7ae8c5147b4af7c883eabda7adbc69f2ea4b32452799e32ef4ac6b64",
+        "entity_ids": [
+          "C-room-static-open"
+        ],
+        "source_branch": "main",
+        "source_step": 1,
+        "source_entity_id": "C-room-static-open",
+        "status": "present"
+      },
+      {
+        "name": "C-door-moving.glb",
+        "source_path": "attachment:C-door-moving.glb",
+        "sha256": "42fc2b834697dd7deb8eb7d9516d6a531af23bd0f741901be8ad10c4fb2ca09a",
+        "asset_ref": "sha256:6f3f6fb0105d9e9cc4c41ba03afd53bd4e417953e43cac57d8cca1870de51f39",
+        "entity_ids": [
+          "C-door-moving"
+        ],
+        "source_branch": "main",
+        "source_step": 2,
+        "source_entity_id": "C-door-moving",
+        "status": "present"
+      },
+      {
+        "name": "C-chair.glb",
+        "source_path": "attachment:C-chair.glb",
+        "sha256": "625ce1ca8f664704448fe86b1259c77bac68545b43a9e2d6ebaa2f711620d280",
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+        "entity_ids": [
+          "C-chair"
+        ],
+        "source_branch": "main",
+        "source_step": 3,
+        "source_entity_id": "C-chair",
+        "status": "present"
+      }
+    ],
+    "coordinate_space": "AnGrid world, Z-up, metres",
+    "bounds_basis": "World-axis-aligned envelopes of the transformed local boxes. Part bounds identify the source geometry or occupied-cell envelope used."
+  },
+  "original_constraints": "",
+  "attachment_names": [
+    "C-room-static-open.glb",
+    "C-door-moving.glb",
+    "C-chair.glb"
+  ],
+  "model_sources": {
+    "C-room-static-open.glb": "attachment:C-room-static-open.glb",
+    "C-door-moving.glb": "attachment:C-door-moving.glb",
+    "C-chair.glb": "attachment:C-chair.glb"
+  },
+  "planning_progress": {
+    "completed_segments": [
+      "scope",
+      "materials",
+      "steps"
+    ],
+    "partial_brief": {
+      "deliverables": [
+        "两个独立房间副本：状态 1 保留原椅位，状态 2 的整椅占地中心距左墙内侧平面 0.55 m、距地板前边界 0.95 m，朝向和尺寸不变，椅脚落地，长度容差为 1 mm。",
+        "按状态列出首次接触角和全部实体重叠区间，角度报至 0.1°，逐端点注明仅接触或已穿入；没有接触或没有重叠时，在对应项填“无”。",
+        "简述关门零位、转轴定位、全程碰撞检查及区间端点细化方法，说明如何区分仅接触与实体重叠。"
+      ],
+      "tasks": [
+        "保留三个 GLB 的源场景相对位置，以对象范围和已存体素定位部件，从房间敞开侧向内定左右，并以 C001 顶面及其靠观察者的前边缘、C002 延伸穿过门洞的内侧平面建立测量基准。",
+        "建立两个独立副本，状态 1 不动 C040，状态 2 仅平移 C040，使沿房间左右、前后方向刚好包住整椅垂直投影的矩形中心在地板平面内到左墙内侧和前边界的垂距分别为 0.55 m 和 0.95 m，并按 1 mm 长度容差核验椅位及椅脚落地。",
+        "在原始打开姿态定位 C011 远离 C012 一侧的竖直窄面，以穿过门厚中点的窄面竖直中心线为固定转轴，依门洞确定关闭零位，使两副本中的 C011 与 C012 作为刚体从 0° 向室内转至 90°。",
+        "分别对两种椅位的完整角程作连续碰撞检查，仅检验 C011、C012 与 C040 的原形实体；用范围和体素筛选候选角段，因现有 0.1 m 体素不足以判定毫米级接触，对候选段用源几何作连续检测并细化临界角。",
+        "合并门扇或把手与椅子发生实体重叠的所有角段，另查仅相切而不穿入的接触事件，核验各区间端点及 0°、90° 的状态后再将角度舍入至 0.1°。"
+      ],
+      "constraints": [
+        "建立两个独立的房间副本并保留三份模型的源场景相对位置；状态 1 不移动椅子，状态 2 只平移整椅，保持朝向、尺寸不变且椅脚落地。",
+        "从房间敞开侧向内看定左右，以靠观察者的地板顶面边缘为前边界，左墙内侧平面延伸穿过门洞；状态 2 的占地中心须沿地板平面垂直量距左墙内面 0.55 m、距前边界 0.95 m。",
+        "以门扇远离把手一侧的竖直窄面中心线为轴，使门扇和把手作为刚体从关闭位 0° 向室内连续转至 90°；只检查二者与整椅的关系，不改变几何形状。",
+        "两种椅位均须报告首次接触角及全部实体重叠区间，分别不存在时写“无”；角度报至 0.1°，长度容差为 1 mm，须区分端点仅接触与已经穿入，并说明覆盖全程的检查方法。"
+      ],
+      "inputs": [
+        "C-room-static-open.glb 对应快照对象 C-room-static-open，其中 C001 为地板、C002 为左墙；共用世界坐标为 Z 向上、单位 m，C001 源几何范围为 [4.60, 9.40] × [−2.00, 2.00] × [−0.12, 0.00] m。",
+        "C-door-moving.glb 对应快照对象 C-door-moving，其中 C011 为门扇、C012 为把手，文件姿态已打开但未给出开角。",
+        "C-chair.glb 对应快照对象 C-chair，其中 C040 为整椅，源几何范围约为 [5.07, 5.53] × [−0.63, −0.13] × [0.00, 0.90] m。",
+        "快照提供部件源几何包围范围及闭合实体体素，现有最细格宽为 0.1 m，可用于定位和粗筛，但不能单凭占格相交判定毫米级接触。"
+      ],
+      "unknowns": [
+        "在共用坐标中一次核实 C001 顶面、前边界及 C002 内侧延伸平面的位置和朝向，建立两种状态共用的落地与量距基准。",
+        "用沿房间左右、前后方向刚好包住 C040 全部垂直投影的矩形求原始占地中心，据此确定状态 2 的平移量，并复核两项目标距离和椅脚落地。",
+        "依据 C011 窄面与 C012 的相对位置实测铰轴平面坐标和门扇当前方向，结合门洞确定关闭方向及向内旋转的正向，不将文件姿态假定为 90°。",
+        "对两个副本分别用对象范围和已存体素粗筛 0° 至 90° 的扫掠候选区，再对不能排除的角段用原始表面作连续碰撞测量，定位孤立相切及每次进入、退出实体重叠的临界角。",
+        "逐状态核验各临界姿态、相邻角段及 0°、90° 的接触或穿入情况，按 1 mm 长度容差判别端点并在角度取整前确定区间开闭，汇总首次接触角和全部重叠区间。"
+      ],
+      "steps": [
+        "保留 main 第 3 步三个模型的相对位姿，从敞开侧向内看，用 C001 源几何范围和墙体邻接关系一次确认地板顶面 z=0、前边界 y=−2.00 m、C002 内侧延伸平面 x=4.60 m，后续两态共用此基准。",
+        "从该快照建立两个独立房间副本，状态 1 保持 C040 原位，状态 2 以 C040 源几何的 x、y 极值中点为占地中心，仅作水平平移使中心到达 (5.15, −1.05) m；复核距左墙 0.55 m、距前边界 0.95 m、椅脚落地，长度容差为 1 mm，朝向和尺寸不变。",
+        "用 C012 的位置辨认 C011 的无把手端，读取该端竖直窄面的源几何以确定穿过厚度中点的竖直轴线，以从轴线沿门洞指向对侧门框的方向定为关闭零位，使 C011 与 C012 保持刚性相连向室内转至 90°，不把文件中的打开姿态当作终点。",
+        "用源几何高度范围排除 C012 与 C040 的全程接触：绕竖轴旋转和椅子水平平移均不改变高度，把手底部与椅顶约有 65 mm 净距；两态均只需继续精查门扇。",
+        "分别对两态用 C011 的保守旋转扫掠包络与 C040 范围排除必分离角段，以现有 0.1 m 实体格定位其余候选区域，不以占格相交认定接触或穿入。",
+        "对全部未排除角段用候选区的原始边、面作连续碰撞检测，隔离每个边界接触事件并检查事件之间的实体内部相交性，覆盖短暂穿入、孤立相切和两个行程端点；仅在事件次序或舍入结果不确定时细化对应角段，直至临界角可稳定报至 0.1°。",
+        "按未舍入的临界姿态合并全部实体重叠区间，再分状态报告首次接触角、全部区间及各端点是仅接触还是已穿入，不存在的项目分别填“无”；附全程检查方法和两个已核验的房间快照，供验证者最终导出与回读。"
+      ]
+    },
+    "requests": [
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "scope"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795949085.550632,
+        "sending_ms": 0,
+        "body_sent_ms": 2094,
+        "headers_ms": 8641,
+        "first_event_ms": 8656,
+        "first_output_ms": 8656,
+        "last_event_ms": 22531,
+        "last_output_ms": 22469,
+        "last_sse_ms": 22531,
+        "max_sse_gap_ms": 546,
+        "heartbeat_count": 0,
+        "event_count": 588,
+        "output_chars": 782,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 22531
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "materials"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795949108.0992324,
+        "sending_ms": 16,
+        "body_sent_ms": 2016,
+        "headers_ms": 5328,
+        "first_event_ms": 5344,
+        "first_output_ms": 5359,
+        "last_event_ms": 25297,
+        "last_output_ms": 25094,
+        "last_sse_ms": 25297,
+        "max_sse_gap_ms": 407,
+        "heartbeat_count": 0,
+        "event_count": 834,
+        "output_chars": 1201,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 25313
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "steps"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795949133.4184,
+        "sending_ms": 0,
+        "body_sent_ms": 2203,
+        "headers_ms": 7610,
+        "first_event_ms": 7641,
+        "first_output_ms": 7672,
+        "last_event_ms": 23563,
+        "last_output_ms": 23500,
+        "last_sse_ms": 23563,
+        "max_sse_gap_ms": 609,
+        "heartbeat_count": 0,
+        "event_count": 605,
+        "output_chars": 798,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 23563
+      }
+    ]
+  }
+}

@@ -2,37 +2,26 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { documentId } from "../../api/documents";
 import type { VisualizationReceipt } from "../../model/visualization";
-import { dimension, fields } from "./spatialReview";
+import { fields } from "./spatialReview";
 import { operationEventVisualization } from "./replayTimeline";
-import { eventPageCovers, pageSize, playbackAdvance, playbackPrefetchOffsets, readEventPage, samplePositions, sampleThreshold, type EventPage, type PlaybackEvent } from "./playbackEvents";
+import { eventPageCovers, flashFrameMs, pageSize, playbackAdvance, playbackPrefetchOffsets, readEventPage, recordedKeyframes, samplePositions, sampleThreshold, type EventPage, type PlaybackEvent } from "./playbackEvents";
 import { TraversalDetails, TraversalResult, traversalFrame } from "./TraversalPlayback";
 import { occupancy } from "./traversalExplanation";
 
-const actionNames: Record<string, string> = {
-  visit: "访问", read: "读取", expand: "展开", descend: "进入子格", prune: "剪枝", select: "选中",
-  accept: "保留候选", reject: "排除候选", measure: "测量", emit: "输出", accumulate: "累计体积",
-  defer: "留待续查", stop: "停止计算", search: "搜索候选", path: "核对路径",
-};
-const reasonNames: Record<string, string> = {
-  compare_outer_bounds: "比较两个候选格的外包范围", lower_bound_reaches_witness: "剩余候选的下界已达到材料见证上界",
-  lower_bound_exceeds_witness: "候选格对无法改进现有上界", moving_cell_empty: "运动侧候选格为空",
-  obstacle_cell_empty: "固定侧候选格为空", uncertain_cells_cannot_improve_bound: "这组待定格无法收紧已有的距离界",
-  selection_covered: "已遍历选区", outside_slice: "切片范围之外", outside_selection: "选区之外", target_depth: "已到目标深度",
-  confirmed_empty_path: "路径全程经过已确认的空格", path_uses_uncertain_cells: "路径经过待核实格",
-  contact_budget_reached: "邻接检查达到了预算", no_possible_path: "限定区域内没有连接两端面的路径",
-};
+import { actionNames, eventMeasurements, reasonNames } from "./operationEventText";
+
 interface PageRequest {minimum: number; promise: Promise<EventPage>}
 
 interface Sequence {
   playing: boolean;
   onPlayingChange: (playing: boolean) => void;
   onFinish: (issue?: string) => void;
-  /** Keep each visible operation on screen for about one second for recordings. */
   mode?: "normal" | "flash";
 }
 interface Props {
   call: {id: number; tool: string; status: "ok" | "failed" | "running"; result?: unknown;
-    progress?: Record<string, unknown>; progress_event_count?: number; progress_lost_events?: number};
+    progress?: Record<string, unknown>; progress_event_count?: number; progress_lost_events?: number;
+    event_keyframes?: Record<string, number>};
   receipt: VisualizationReceipt;
   onVisualization?: (receipt: VisualizationReceipt) => void | Promise<string | undefined>;
   sequence?: Sequence;
@@ -43,19 +32,11 @@ function EventDetails({event, action, reason}: {event: PlaybackEvent; action: st
   const locations = targets.map(target => [target.entity_id, target.part_id,
     Number.isInteger(target.depth) && "D" + target.depth, Number.isInteger(target.morton) && "Morton " + target.morton,
     typeof target.state === "string" && (occupancy[target.state] ?? target.state)].filter(Boolean).join(" / ")).filter(Boolean);
-  const metrics = [typeof event.lower_bound_m === "number" && (event.distance_unit === "m"
-      ? "当前格对外包距离下界 " + dimension(event.lower_bound_m) + " m"
-      : "当前格对下界记录值 " + dimension(event.lower_bound_m) + "（旧事件单位未注明）"),
-    typeof event.upper_witness_m === "number" && (event.distance_unit === "m"
-      ? "当前材料点见证上界 " + dimension(event.upper_witness_m) + " m"
-      : "材料点见证记录值 " + dimension(event.upper_witness_m) + "（旧事件单位未注明）"),
-    event.upper_witness_m === null && "材料见证上界待定",
-    typeof event.pair_tests === "number" && "已检查 " + event.pair_tests.toLocaleString("zh-CN") + " 对",
-    typeof event.pending_pairs === "number" && "待处理 " + event.pending_pairs.toLocaleString("zh-CN") + " 对"];
+  const metrics = eventMeasurements(event);
   return <>
     <p aria-label="当前操作"><strong>{action}</strong>{reason && " · " + reason}</p>
     {locations.length > 0 && <small aria-label="当前目标格">{locations.join(" ↔ ")}</small>}
-    {metrics.some(Boolean) && <p>{metrics.filter(Boolean).join(" · ")}</p>}
+    {metrics && <p>{metrics}</p>}
   </>;
 }
 
@@ -84,11 +65,16 @@ export default function OperationEventPlayback({call, receipt, onVisualization, 
   const context = useRef({call, receipt, onVisualization, sequence, count});
   context.current = {call, receipt, onVisualization, sequence, count};
   const sampled = pace === "sample" && count > sampleThreshold;
-  const samples = useMemo(() => sampled ? samplePositions(count, trace?.atoms) : undefined, [sampled, count, trace?.atoms]);
+  const keyframes = useMemo(() => recordedKeyframes(count, call.event_keyframes), [count, call.event_keyframes]);
+  const samples = useMemo(() => sampled ? samplePositions(count, trace?.atoms, keyframes) : undefined,
+    [sampled, count, trace?.atoms, keyframes]);
   const advance = playbackAdvance(index, count, running, samples);
   const nextRef = useRef(advance);
   nextRef.current = advance;
-  const delay = sequence?.mode === "flash" ? 1000 : (sampled ? 1100 : sequence ? 150 : 600) / speed;
+  const flash = sequence?.mode === "flash";
+  const delay = flash ? flashFrameMs : (sampled ? 1100 : sequence ? 150 : 600) / speed;
+  const eventStartedAt = useRef(0);
+  useEffect(() => {eventStartedAt.current = performance.now();}, [event, index, playing, flash]);
   const observedCount = useRef(count);
 
   useEffect(() => {
@@ -207,6 +193,7 @@ export default function OperationEventPlayback({call, receipt, onVisualization, 
   useEffect(() => {
     if (!playing) return;
     if (!error && (advance === "wait" || (count > 0 && (!event || drawn !== index)))) return;
+    const remaining = flash ? Math.max(0, delay - (performance.now() - eventStartedAt.current)) : delay;
     const timer = window.setTimeout(() => {
       const next = nextRef.current;
       if (error || next === "finish") {
@@ -220,9 +207,9 @@ export default function OperationEventPlayback({call, receipt, onVisualization, 
         setSkipped(next - index - 1);
         setIndex(next);
       }
-    }, error || !count ? 0 : delay);
+    }, error || !count ? 0 : remaining);
     return () => window.clearTimeout(timer);
-  }, [playing, advance === "wait", count === 0, drawn, index, event, error, delay]);
+  }, [playing, advance === "wait", count === 0, drawn, index, event, error, delay, flash]);
 
   useEffect(() => {
     if (!playing) return;
@@ -243,10 +230,12 @@ export default function OperationEventPlayback({call, receipt, onVisualization, 
   const atom = trace?.atoms?.find(a => a.start <= index && index < a.start + a.count);
   const action = event && (actionNames[event.action] ?? event.action);
   const reason = event?.reason && (reasonNames[event.reason] ?? event.reason);
+  const keyframe = event && keyframes.filter(frame => frame.index === index).map(frame => frame.label).join(" · ");
   return <section ref={panel} className="traversal-player operation-event-player" aria-label={trace ? "递归事件回放" : "操作事件回放"}
     data-event-index={event ? index : undefined} data-event-action={event?.action} data-event-depth={event?.depth}
     data-event-morton={event?.morton}>
-    <header><strong>{trace ? "逐格计算过程" : "操作过程事件"}</strong><output>{count ? index + 1 : 0} / {count}</output></header>
+    <header><strong>{trace ? "工具内部的逐格计算" : "操作过程事件"}</strong><output>{count ? index + 1 : 0} / {count}</output></header>
+    {keyframe && <small aria-label="当前关键事件">{keyframe}</small>}
     {trace && <p>输入选区 <strong>{trace.entity_id} / {trace.part_id}</strong>{trace.passage &&
       " · 检查局部 " + trace.passage.axis.toUpperCase() + " 轴的两个端面之间是否贯通"}</p>}
     {error ? <p role="alert">{error} <button type="button" onClick={() => setRetry(n => n + 1)}>重试</button></p>
@@ -267,7 +256,7 @@ export default function OperationEventPlayback({call, receipt, onVisualization, 
     </label>}
     {count > sampleThreshold && <label className="traversal-atom">长过程播放
       <select value={pace} onChange={e => {setPace(e.currentTarget.value === "sample" ? "sample" : "every"); setSkipped(0);}}>
-        <option value="sample">分段抽看</option><option value="every">逐条播放</option>
+        <option value="sample">{keyframes.length ? "优先播放关键事件" : "分段抽看"}</option><option value="every">逐条播放</option>
       </select>
       {samples && <small>抽看 {samples.length} 个位置{skipped > 0 && " · 上次跳过 " + skipped + " 个事件"}</small>}
     </label>}

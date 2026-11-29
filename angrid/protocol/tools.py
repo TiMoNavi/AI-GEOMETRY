@@ -223,11 +223,15 @@ TOOL_REGISTRY = {
         "exclude other shapes and oblique axes. Inspect complete and unresolved_intervals_deg. For indexed "
         "sweeps, followup_strategy can propose the next evidence query on an unresolved pair.",
         "_prepare_motion_check_rotation", "read",
-        {**_snapshot, "moving": _motion_members, "obstacles": _motion_members, "pivot_m": _translation,
+        {**_snapshot, "moving": {**_motion_members,
+                                 "description": "All members rotating together at the saved pose."},
+         "obstacles": _motion_members, "pivot_m": _translation,
          "axis": {**_translation, "description": "Nonzero world-space direction, normalized on use."},
          "angle_range_deg": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2,
                              "description": "Increasing interval, up to one revolution."},
-         "reference_angle_deg": {"type": "number", "default": 0},
+         "reference_angle_deg": {"type": "number", "default": 0,
+                                 "description": "Measured angle of the saved pose in the requested angular frame. "
+                                                "At angle a, the geometry rotates by a - reference_angle_deg."},
          "surface_policy": _surface_policy,
          "followup_strategy": {"type": "string", "enum": ["local", "jev"],
                                "description": "Optional evidence-query selection for indexed_only sweeps. "
@@ -250,7 +254,9 @@ TOOL_REGISTRY = {
                        records_selection=True),
     "select_ids": Tool("Replace the current selection with these entity IDs.", _select_ids,
                        "session_write", {"ids": _ids}, ("ids",), records_selection=True),
-    "translate": Tool("Translate the specified entities along world axes in metres.", _translate, "world_write",
+    "translate": Tool("Move each specified entity or geometry instance by a world displacement vector in metres. "
+                      "This rigid body translation preserves shape and orientation. To move a part separately, "
+                      "instantiate it as an independent entity first.", _translate, "world_write",
                       {"base_version": _integer, "ids": {**_ids, "minItems": 1},
                        "unit": {"type": "string", "enum": ["m"]},
                        "delta": {"type": "array", "items": {"type": "number"},
@@ -402,6 +408,7 @@ TOOL_REGISTRY = {
         "or face_ids restricts the union to the selected source surface. The result includes the UV basis.",
         "_prepare_geometry_measure_projection", "read",
         {**_snapshot, "entity_id": _entity_id,
+         "surface_policy": {"type": "string", "enum": ["source_mesh", "indexed_only"], "default": "source_mesh"},
          "part_ids": {**_ids, "minItems": 1, "items": _entity_id},
          "component_ids": {**_ids, "minItems": 1, "items": _entity_id},
          "face_ids": {"type": "array", "minItems": 1, "uniqueItems": True, "items": _integer},
@@ -491,6 +498,9 @@ TOOL_REGISTRY = {
         "Sweep one geometry entity or part along a straight world-space translation against another. "
         "The optional start_offset_m shifts the starting pose. Returns continuous boundary contact, "
         "solid penetration and end face support perpendicular to motion, with null for unresolved evidence. "
+        "After an overshoot, first_contact_target.displacement_m gives the exactly representable travel to "
+        "first contact. Repeat the sweep with that displacement to verify the required end contact; "
+        "first_contact_target.translate_args reproduces the checked pose from the same starting snapshot when available. "
         "For whole-part terminal support or subvoxel features use indexed_only directly. It checks swept "
         "occupied bounds before following candidate indexed surfaces across the full travel.",
         "_prepare_translation_sweep", "read",
@@ -604,7 +614,8 @@ TOOL_REGISTRY = {
         "Locate a geometry entity or part for coarse search using stored voxel bounds and its snapshot pose. "
         "Returns conservative local and transformed world AABBs without reading octree nodes, faces or source geometry. "
         "An older asset without a part index returns its entity envelope and a null selection. "
-        "Use these boxes to plan a local query. Contact, support and fitted dimensions need geometric evidence.",
+        "Use these boxes for search. For precision placement measure the surface datum and footprint center "
+        "with geometry-locate-cell-anchor, basis=indexed_surface, and remeasure after moving.",
         "_geometry_locate_bounds", "read", {**_snapshot, "entity_id": _entity_id, "part_id": _entity_id},
         ("entity_id",), tool_group="geometry"),
     "query_entity_bounds": Tool("Return source and occupied-box bounds in local and world coordinates. "
@@ -617,6 +628,8 @@ TOOL_REGISTRY = {
     "analyze_geometry_components": Tool("Analyze connected source-surface components within one imported part. "
                                         "Components follow shared indexed vertices. For a selected component, "
                                         "include_triangles returns asset-local vertices in page face-ID order. "
+                                        "Pass next_face_call to call_tool for the next page of that component. "
+                                        "Null marks the last face page. face_offset counts positions within the component. "
                                         "This reports geometric connectivity and does not infer semantic part names.",
                                         "_analyze_geometry_components", "read",
                                         {"asset_ref": {"type": "string", "minLength": 1},
@@ -717,8 +730,11 @@ TOOL_REGISTRY = {
         "Inspect a voxel selection at a coarse or fine local depth, filter by occupancy state, and return "
         "a reusable asset-bound selection. An optional asset-local local_box_m maps directly to a conservative "
         "outward-rounded region at depth, so only intersecting octree branches are visited. Refine the returned "
-        "selection with a larger depth. Any unread candidates are listed separately. For a readable local "
-        "occupancy cross-section, set format=ascii and slice_m. Supply selection or its fields directly.",
+        "selection with a larger depth. A broad mixed frontier includes a followup_hint for budgeted shape "
+        "searches. Any unread candidates are listed separately. When states filters cells, "
+        "state_filter reports accepted states and excluded counts by state, including when the result is empty. "
+        "An empty result applies only to that filter, depth and queried region. For a readable local occupancy "
+        "cross-section, set format=ascii and slice_m. Supply selection or its fields directly.",
         "_select_cells", "read", {**_cell_inputs, **_cell_selection["properties"], **_cell_slice,
         "depth": {**_integer, "maximum": 17, "default": 1},
         "scan_scope": _scan_scope["geometry-select-cells"],
@@ -738,8 +754,9 @@ TOOL_REGISTRY = {
     "geometry-prioritize-cell-regions": Tool(
         "Propose up to region_budget octree regions to inspect for a shape goal. Use when fine probes are "
         "limited and a direct geometry query cannot answer within budget. Read only bounded occupancy "
-        "observations from this snapshot. Local ranking is the default. strategy=jev sends the goal and "
-        "anonymous candidate observations to Jev Choice and falls back to local ranking if unavailable. "
+        "observations from this snapshot. By default (auto), when more structural candidates than the budget "
+        "remain, send the goal and anonymous observations to configured Jev Choice; otherwise select directly. "
+        "Use local for offline ranking or jev to explicitly request Jev. Unavailable Jev falls back to local. "
         "Pass the proposed selection and returned branch/step to geometry-select-cells for a finer read.",
         "_prioritize_cell_regions", "read", {**_cell_inputs,
         "goal": {"type": "string", "minLength": 1, "maxLength": 500,
@@ -750,7 +767,7 @@ TOOL_REGISTRY = {
         "observation_levels": {"type": "integer", "minimum": 0, "maximum": 3, "default": 1,
                                "description": "Additional shallow occupancy levels available for ranking. "
                                               "Zero uses only candidate bounds and occupancy."},
-        "strategy": {"type": "string", "enum": ["local", "jev"], "default": "local"}},
+        "strategy": {"type": "string", "enum": ["auto", "local", "jev"], "default": "auto"}},
         ("selection", "goal", "region_budget")),
     "geometry-group-cells": Tool(
         "Group a voxel selection by positive-area face connectivity across octree depths. Return reusable "
@@ -826,10 +843,12 @@ TOOL_REGISTRY = {
                     "description": "all measures the selected volume, projection and supports; section measures only the slice."},
         "slice_m": {"type": "number", "description": "Optional asset-local section coordinate in metres."}}),
     "geometry-locate-cell-anchor": Tool(
+        "Measure a footprint center, reference surface or world datum for precision placement. "
         "Locate the intersection of three world-axis support planes from named part-local cell selections. "
         "For each world axis choose min, max or the midpoint of that part's support extrema. Returns coordinate "
         "intervals, nominal point_world_m, worst-case position error and snapshot-bound pivot_evidence for rotation. "
-        "Each axis can reference a different part. The point may lie outside the material.",
+        "Each axis can reference a different part. Use basis=indexed_surface for original mesh measurements "
+        "and repeat on the edited step to verify offsets. The point may lie outside the material.",
         "_locate_cell_anchor", "read", {**_snapshot, **_anchor_inputs}, ("axes", "tolerance_m")),
     "geometry-find-cell-sections": Tool(
         "Find every local axial section band whose voxel area bounds include a target area. Search a closed "
@@ -961,8 +980,11 @@ TOOL_REGISTRY = {
                                  "items": {"type": "array", "minItems": 3, "maxItems": 3, "items": _integer}}},
         ("base_version", "entity_id", "part_id", "asset_ref", "new_entity_id", "face_ids")),
     "geometry-preview-split-components": Tool(
-        "Preview connected components of an imported GLB part. Returns the same component IDs, face counts, "
-        "local bounds and cavity counts used by geometry-split-components. A single connected part returns one candidate.",
+        "Preview candidate mesh groups in a GLB part by shared edges and shell nesting. "
+        "Touching objects may share a group, and one assembly may span several groups. "
+        "Load the whole source part to report component IDs, face counts, asset-local bounds and cavity counts "
+        "for geometry-split-components. Use geometry-measure-section to compare candidate cross-sections "
+        "and geometry-read-cell-surface (include_diagnostics=true) for source faces in a selected boundary leaf.",
         "_preview_split_components", "read", {"part_id": _entity_id, "asset_ref": _entity_id}, ("asset_ref", "part_id")),
     "geometry-split-components": Tool(
         "Split disconnected source surfaces of an imported GLB part into independently movable children "
@@ -1072,7 +1094,9 @@ TOOL_REGISTRY = {
                                  "coordinates in face order. Use mode=parts for multiple triangle meshes.",
                                  "_export_geometry", "read",
                                  {**_snapshot, "entity_ids": {**_ids, "minItems": 1},
-                                  "part_ids": {**_ids, "minItems": 1},
+                                  "part_ids": {**_ids, "minItems": 1, "description":
+                                               "Optional subset of part IDs unique within the selected entities. "
+                                               "Omit for whole entities, including repeated instances."},
                                   "mode": {"type": "string", "enum": ["assembly", "parts"], "default": "assembly"},
                                   "surface": {"type": "string", "enum": ["auto", "voxel", "exact", "source", "indexed"], "default": "auto"},
                                   "verify_mesh": {"type": "boolean", "default": False, "description":
@@ -1089,8 +1113,9 @@ TOOL_REGISTRY = {
                             "workspace_create_project", "document_write",
                             {"name": {"type": "string", "minLength": 1, "maxLength": 120}}, ("name",),
                             scope="workspace"),
-    "branch_project": Tool("Create an independent project copy from this project's saved history, assets, and "
-                            "branches. The copy opens at the selected source branch and step.",
+    "branch_project": Tool("Create an independent project copy at the selected branch and step. In MCP, execute "
+                            "result.next_call for the new copy's cursor. Set working_copy_id on each call to "
+                            "read or edit the copy. Omit it to target the original project.",
                            "workspace_branch_project", "document_write",
                            {"name": {"type": "string", "minLength": 1, "maxLength": 120},
                             "source_branch": _branch, "step": _integer}, ("name",), scope="workspace"),

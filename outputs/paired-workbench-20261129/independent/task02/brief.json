@@ -1,0 +1,517 @@
+{
+  "status": "ready",
+  "task_statement": "# 第 02 题　检查球与正方体的位置关系，以及椅子的接触情况\r\n\r\n## 工作台附件\r\n\r\n在新工程中上传下列三个文件，各使用一次。模型 A 和模型 C 分别检查，保留各自原始摆放。\r\n\r\n| 附件 | 对象 |\r\n| --- | --- |\r\n| [模型/A-cube.glb](模型/A-cube.glb) | 模型 A 的正方体，部件 A002 |\r\n| [模型/A-sphere.glb](模型/A-sphere.glb) | 模型 A 的球，部件 A001，可独立移动 |\r\n| [模型/Q02-room.glb](模型/Q02-room.glb) | 模型 C 的地板 Floor、三面墙 LeftWall / BackWall / RightWall、门扇 DoorLeaf、整椅 Chair |\r\n\r\n## 任务\r\n\r\n1. 将正方体围成的体积视为空间区域。保持球和正方体的尺寸不变，自选正方体的一面。从正方体中心出发，沿所选面的外法向，分别将球心放在距离中心 0、0.25、0.75、2.25、2.75 m 的位置。每种位置从同一原始状态独立检查。\r\n2. 分别判断球与这个区域的关系，并用边界距离或球在区域内外的体积支持判断。\r\n3. 在原位房间中，分别检查椅子与地板、门扇、左墙、后墙、右墙的面接触和实体重叠情况。\r\n\r\n## 测量与提交\r\n\r\n- 记录正方体中心、所选面及其外法向、球半径。为每种状态给出实测球心和它偏离指定直线的距离。\r\n- 报告各状态的边界距离或区域内外体积。报告间隙时注明所在侧、实测值和误差，即使间隙小于 1 mm 也保留读数。报告相切或相交时给出对应的接触或内外证据。\r\n- 面接触要求共同边界面积大于零。实体重叠要求共同内部体积大于零。对每个对象分别给出间隙、面接触、边角接触或重叠的依据。\r\n- 长度容差为 1 mm。球的网格面积、体积与理想球比较时，相对误差容许 0.3%。标明所选对象及测量误差。",
+  "task_constraints": "",
+  "created_at": 1795948729.963293,
+  "brief": {
+    "tasks": [
+      "核对快照中三个附件均已各导入一次，不重复上传；以原位快照为共同基线，在 Z 向上、以 m 为单位的世界坐标中分别检查模型 A 和 C。",
+      "定位正方体 A002 和可独立移动的球 A001，以部件源几何范围和已存立方格核实正方体中心、所选面的单位外法向及球半径，不把模型平移原点或占格外包络当作几何中心或表面。",
+      "将 A002 的封闭内部连同边界作为区域，每次从同一基线仅平移 A001，使球心沿所选外法向距正方体中心分别为 0、0.25、0.75、2.25、2.75 m，保持两者尺寸不变并复测每次的球心、法向位移和到指定直线的垂距。",
+      "逐状态用球面到区域边界的距离或球在区域内外的体积区分严格在内、内切、穿越边界、外切或外部相离，不将容差内的正间隙直接记作相切。",
+      "在原位以整椅 Chair 分别对 Floor、DoorLeaf、LeftWall、BackWall、RightWall 检查最近表面和共同内部，用范围及占格定位候选部位，对斜面、近接或疑似接触处作局部源网格测量，不将包围盒间距直接当作最短表面距离。",
+      "对每一对对象独立核验共同边界面积是否大于零、共同内部体积是否大于零；若两者均为零，再以正间隙或仅有公共点、线区分分离与边角接触。",
+      "按 1 mm 长度容差核验读数，现有 0.1 m 立方格不足以支持判定时改用源几何专测并注明误差；如比较球网格与理想球的面积或体积，按相对误差 0.3% 核验。"
+    ],
+    "constraints": [
+      "三个附件各使用一次；以现有工程快照为共同原态，模型 A 与模型 C 分开检查，不移动房间或正方体。",
+      "将 A002 围成的闭合体积作为区域，球与正方体均不缩放；五个状态各从原态独立平移 A001，不累计位移。",
+      "长度容差为 1 mm；报告间隙时注明所在侧、实测值和测量误差，即使间隙小于 1 mm 也保留读数，不因落入容差就记为相切。",
+      "面接触以共同边界面积大于零为准，实体重叠以共同内部体积大于零为准，孤立点或线接触不计为面接触。",
+      "采用 voxel 模式，先用部件范围和已存立方格定位；0.1 m 格长不是 1 mm 测量精度，临界间隙、相切或接触维数须用局部源几何补证。",
+      "若将球的网格面积或体积与理想球比较，相对误差容许 0.3%；理想球的计算值不能代替网格实测值。"
+    ],
+    "inputs": [
+      "A-cube.glb 对应快照中的 A-cube/A002，源几何范围为 (−6.5, −1.25, 0) 至 (−4.0, 1.25, 2.5) m。",
+      "A-sphere.glb 对应可独立移动的 A-sphere/A001，源网格有 16128 个三角形，原态范围约为 (−9.29999924, −0.99999923, 0) 至 (−7.30000067, 0.99999833, 2) m。",
+      "Q02-room.glb 对应 Q02-room，快照列有整椅 Chair 及五个待比对象 Floor、DoorLeaf、LeftWall、BackWall、RightWall，并给出各部件的源几何范围。",
+      "main 分支 step 3 已各载入一个模型；世界坐标为 Z 向上、单位 m，各部件均标记为闭合实体，部件源几何范围与模型级体素外包范围须区分使用。"
+    ],
+    "unknowns": [
+      "在共同原态核实并记录 A002 的几何中心 C、所选面的平面及单位外法向 n（选 +X 面），以及 A001 的原始几何球心、球半径和测量误差，不把模型平移锚点当作几何中心。",
+      "分别以 C+d·n 为球心目标，取 d=0、0.25、0.75、2.25、2.75 m，逐态记录移动后的实测球心 P、轴向位移 (P−C)·n 和偏线距离 ‖(P−C)−[(P−C)·n]n‖，核对放置误差。",
+      "对五个状态逐一判断球是完全在内、内切、跨界相交、外切还是完全在外：分离时测最近边界间隙并注明内外侧，相切时核实接触处及球位于哪侧，跨界时给出区域内外均有球体的实测证据。",
+      "在房间原位逐对检查 Chair 与 Floor、DoorLeaf、LeftWall、BackWall、RightWall，分离时测实际最近表面间隙、方向和误差，不把包围盒轴向间隔直接当作最近距离。",
+      "对每一椅子配对分别报告面接触与实体重叠的是非；疑似接触处核查共同边界的点、线或正面积证据及共同内部是否有正体积，并注明对应部件和测量误差。"
+    ],
+    "deliverables": [
+      "模型 A 基准记录：注明 A002、A001、世界坐标系（Z 向上，单位 m）、正方体中心、所选面的标识及单位外法向、球半径和测量误差。",
+      "球位姿与关系表：对 0、0.25、0.75、2.25、2.75 m 各列一行，给出实测球心、沿法向位移、偏线距离、关系判定及支持该判定的边界距离或区域内外体积。",
+      "球的判定证据：间隙注明区域内侧或外侧、实测值及误差，低于 1 mm 仍保留读数；相切注明接触位置及球所在侧，穿越边界注明球在区域内外均有非零部分的证据。",
+      "模型 C 原位检查表：对 Chair 与 Floor、DoorLeaf、LeftWall、BackWall、RightWall 各列一行，分别回答有无面接触、有无实体重叠，并给出间隙方位、读数及误差，或共同边界、共同内部的相应证据。"
+    ],
+    "steps": [
+      "以 main 分支 step 3 为共同原态：三个附件已各载入一次，不再上传；在 Z 向上、单位为 m 的世界坐标中分别检查模型 A 和 C，用部件源几何范围及已有 0.1 m 实体占格定位，不把模型锚点或占格外包络当作几何中心或表面。",
+      "由 A002 的三轴对面坐标取中点得到中心 C，选最大 X 面，记录其平面 x=f 及单位外法向 n=(1,0,0)；由 A001 的三轴对向极值中点和半径读数核实原态球心 P₀、球半径及误差，并保留实际 X 向极值供临界间隙测量，不用取整半径代替网格边界。",
+      "对 d=0、0.25、0.75、2.25、2.75 m 各从 step 3 独立开始，仅将 A001 平移 C+d·n−P₀，不旋转或缩放；从移动后的源几何复测球心 P，每态记录 P、轴向位移 s=(P−C)·n、偏线距离 ‖P−C−s·n‖ 及测量误差，不把目标坐标当作实测值。",
+      "逐态用球的实际极值与 A002 六个面比较：球在区域内时取六个面净距的最小值，球在 +X 面外时用球的最近点到该面的距离并核实投影落在面内；每个正间隙均报告内侧或外侧、实测值和误差，即使小于 1 mm 也不记为零。",
+      "对临界状态只精查决定结论的球面极值与对应方形面：相切须给出共点位置并核实整球位于哪一侧，跨界须证实闭合球体在区域内外各有非零体积；若距离误差区间含零，改用局部源网格复核，不凭理想球推导判定相切，若另作网格面积或体积的理想球校验则采用 0.3% 相对误差限。",
+      "在原位分别将整椅 Chair 与 DoorLeaf、LeftWall、BackWall、RightWall 配对，用部件范围间的正分离量排除接触和重叠；对每对沿分离方向定位最近候选表面，测点到面或边到边的实际最短间隙，仅当其余候选的距离下界不能排除更近点时扩大检查，尤其不把斜门扇的轴向间隔直接报作最短距离。",
+      "对 Chair 与 Floor，先用双方 Z 范围检验内部是否可能重叠，再将椅底达到地板顶面高度的源网格与地板实际顶面求交；若共同边界面积大于零则记录接触部位及面积证据，若仅共点或共线则记边角接触，若不相交则测最近间隙。",
+      "提交基准记录、五行球状态表和五行椅子配对表；椅子每对独立填写面接触与实体重叠的是非，分别以正共同边界面积和正共同内部体积为判据，分离项注明方位、间隙及误差，并按 1 mm 长度容差核验所有读数。"
+    ]
+  },
+  "error": null,
+  "brief_version": 1,
+  "brief_history": [],
+  "clarifications": [],
+  "planning_scene": {
+    "branch": "main",
+    "step": 3,
+    "world_version": 3,
+    "entity_count": 3,
+    "entities": [
+      {
+        "id": "A-cube",
+        "parent_id": null,
+        "world_translation_m": [
+          -6.5,
+          -1.25,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            -6.55,
+            -1.3500000000000003,
+            -0.05
+          ],
+          "max": [
+            -3.9499999999999997,
+            1.35,
+            2.5500000000000003
+          ]
+        },
+        "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "A002",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                -6.5,
+                -1.25,
+                0.0
+              ],
+              "max": [
+                -4.0,
+                1.25,
+                2.5
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "A-sphere",
+        "parent_id": null,
+        "world_translation_m": [
+          -9.299999237060547,
+          -0.9999992251396179,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            -9.350000000000001,
+            -1.05,
+            -0.05
+          ],
+          "max": [
+            -7.250000000000002,
+            1.0499999999999998,
+            2.05
+          ]
+        },
+        "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "A001",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                -9.299999237060547,
+                -0.9999992251396179,
+                0.0
+              ],
+              "max": [
+                -7.3000006675720215,
+                0.9999983310699463,
+                2.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "Q02-room",
+        "parent_id": null,
+        "world_translation_m": [
+          4.399999618530273,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            4.3500000000000005,
+            -2.05,
+            -0.15000000000000002
+          ],
+          "max": [
+            9.65,
+            2.25,
+            3.0500000000000003
+          ]
+        },
+        "asset_ref": "sha256:57e64be92acc47114e1e3d249c8057a5b90aeaf889d60ba11d3bd7c2b5d2cf35",
+        "part_count": 6,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "BackWall",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.399999618530273,
+                1.9999998807907104,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.1999998092651367,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "Chair",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "max": [
+                5.529999732971191,
+                -0.12999999523162842,
+                0.8999999761581421
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "DoorLeaf",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.626547336578369,
+                -1.508126139640808,
+                0.009999990463256836
+              ],
+              "max": [
+                5.441003322601318,
+                -1.099969744682312,
+                2.0399999618530273
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "Floor",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.599999904632568,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "max": [
+                9.399999618530273,
+                2.0,
+                0.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "LeftWall",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.400000095367432,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                4.599999904632568,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "RightWall",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.399999618530273,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      }
+    ],
+    "entities_omitted": 0,
+    "models": [
+      {
+        "name": "A-cube.glb",
+        "source_path": "attachment:A-cube.glb",
+        "sha256": "09f60f9ecfc8de19f3b1ec477a485b144133c7c5ad4187b874439b3cfa3a6924",
+        "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+        "entity_ids": [
+          "A-cube"
+        ],
+        "source_branch": "main",
+        "source_step": 1,
+        "source_entity_id": "A-cube",
+        "status": "present"
+      },
+      {
+        "name": "A-sphere.glb",
+        "source_path": "attachment:A-sphere.glb",
+        "sha256": "21743f782dede69646e4723620667a77eae2cb4f762f6406a6a5ef2f8afa1e77",
+        "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+        "entity_ids": [
+          "A-sphere"
+        ],
+        "source_branch": "main",
+        "source_step": 2,
+        "source_entity_id": "A-sphere",
+        "status": "present"
+      },
+      {
+        "name": "Q02-room.glb",
+        "source_path": "attachment:Q02-room.glb",
+        "sha256": "75f42e25a864971e84480b63bc89305c0b2dc2b2af5beb6fe1a1c258e705ef4a",
+        "asset_ref": "sha256:57e64be92acc47114e1e3d249c8057a5b90aeaf889d60ba11d3bd7c2b5d2cf35",
+        "entity_ids": [
+          "Q02-room"
+        ],
+        "source_branch": "main",
+        "source_step": 3,
+        "source_entity_id": "Q02-room",
+        "status": "present"
+      }
+    ],
+    "coordinate_space": "AnGrid world, Z-up, metres",
+    "bounds_basis": "World-axis-aligned envelopes of the transformed local boxes. Part bounds identify the source geometry or occupied-cell envelope used."
+  },
+  "original_constraints": "",
+  "attachment_names": [
+    "A-cube.glb",
+    "A-sphere.glb",
+    "Q02-room.glb"
+  ],
+  "model_sources": {
+    "A-cube.glb": "attachment:A-cube.glb",
+    "A-sphere.glb": "attachment:A-sphere.glb",
+    "Q02-room.glb": "attachment:Q02-room.glb"
+  },
+  "planning_progress": {
+    "completed_segments": [
+      "scope",
+      "materials",
+      "steps"
+    ],
+    "partial_brief": {
+      "deliverables": [
+        "模型 A 基准记录：注明 A002、A001、世界坐标系（Z 向上，单位 m）、正方体中心、所选面的标识及单位外法向、球半径和测量误差。",
+        "球位姿与关系表：对 0、0.25、0.75、2.25、2.75 m 各列一行，给出实测球心、沿法向位移、偏线距离、关系判定及支持该判定的边界距离或区域内外体积。",
+        "球的判定证据：间隙注明区域内侧或外侧、实测值及误差，低于 1 mm 仍保留读数；相切注明接触位置及球所在侧，穿越边界注明球在区域内外均有非零部分的证据。",
+        "模型 C 原位检查表：对 Chair 与 Floor、DoorLeaf、LeftWall、BackWall、RightWall 各列一行，分别回答有无面接触、有无实体重叠，并给出间隙方位、读数及误差，或共同边界、共同内部的相应证据。"
+      ],
+      "tasks": [
+        "核对快照中三个附件均已各导入一次，不重复上传；以原位快照为共同基线，在 Z 向上、以 m 为单位的世界坐标中分别检查模型 A 和 C。",
+        "定位正方体 A002 和可独立移动的球 A001，以部件源几何范围和已存立方格核实正方体中心、所选面的单位外法向及球半径，不把模型平移原点或占格外包络当作几何中心或表面。",
+        "将 A002 的封闭内部连同边界作为区域，每次从同一基线仅平移 A001，使球心沿所选外法向距正方体中心分别为 0、0.25、0.75、2.25、2.75 m，保持两者尺寸不变并复测每次的球心、法向位移和到指定直线的垂距。",
+        "逐状态用球面到区域边界的距离或球在区域内外的体积区分严格在内、内切、穿越边界、外切或外部相离，不将容差内的正间隙直接记作相切。",
+        "在原位以整椅 Chair 分别对 Floor、DoorLeaf、LeftWall、BackWall、RightWall 检查最近表面和共同内部，用范围及占格定位候选部位，对斜面、近接或疑似接触处作局部源网格测量，不将包围盒间距直接当作最短表面距离。",
+        "对每一对对象独立核验共同边界面积是否大于零、共同内部体积是否大于零；若两者均为零，再以正间隙或仅有公共点、线区分分离与边角接触。",
+        "按 1 mm 长度容差核验读数，现有 0.1 m 立方格不足以支持判定时改用源几何专测并注明误差；如比较球网格与理想球的面积或体积，按相对误差 0.3% 核验。"
+      ],
+      "constraints": [
+        "三个附件各使用一次；以现有工程快照为共同原态，模型 A 与模型 C 分开检查，不移动房间或正方体。",
+        "将 A002 围成的闭合体积作为区域，球与正方体均不缩放；五个状态各从原态独立平移 A001，不累计位移。",
+        "长度容差为 1 mm；报告间隙时注明所在侧、实测值和测量误差，即使间隙小于 1 mm 也保留读数，不因落入容差就记为相切。",
+        "面接触以共同边界面积大于零为准，实体重叠以共同内部体积大于零为准，孤立点或线接触不计为面接触。",
+        "采用 voxel 模式，先用部件范围和已存立方格定位；0.1 m 格长不是 1 mm 测量精度，临界间隙、相切或接触维数须用局部源几何补证。",
+        "若将球的网格面积或体积与理想球比较，相对误差容许 0.3%；理想球的计算值不能代替网格实测值。"
+      ],
+      "inputs": [
+        "A-cube.glb 对应快照中的 A-cube/A002，源几何范围为 (−6.5, −1.25, 0) 至 (−4.0, 1.25, 2.5) m。",
+        "A-sphere.glb 对应可独立移动的 A-sphere/A001，源网格有 16128 个三角形，原态范围约为 (−9.29999924, −0.99999923, 0) 至 (−7.30000067, 0.99999833, 2) m。",
+        "Q02-room.glb 对应 Q02-room，快照列有整椅 Chair 及五个待比对象 Floor、DoorLeaf、LeftWall、BackWall、RightWall，并给出各部件的源几何范围。",
+        "main 分支 step 3 已各载入一个模型；世界坐标为 Z 向上、单位 m，各部件均标记为闭合实体，部件源几何范围与模型级体素外包范围须区分使用。"
+      ],
+      "unknowns": [
+        "在共同原态核实并记录 A002 的几何中心 C、所选面的平面及单位外法向 n（选 +X 面），以及 A001 的原始几何球心、球半径和测量误差，不把模型平移锚点当作几何中心。",
+        "分别以 C+d·n 为球心目标，取 d=0、0.25、0.75、2.25、2.75 m，逐态记录移动后的实测球心 P、轴向位移 (P−C)·n 和偏线距离 ‖(P−C)−[(P−C)·n]n‖，核对放置误差。",
+        "对五个状态逐一判断球是完全在内、内切、跨界相交、外切还是完全在外：分离时测最近边界间隙并注明内外侧，相切时核实接触处及球位于哪侧，跨界时给出区域内外均有球体的实测证据。",
+        "在房间原位逐对检查 Chair 与 Floor、DoorLeaf、LeftWall、BackWall、RightWall，分离时测实际最近表面间隙、方向和误差，不把包围盒轴向间隔直接当作最近距离。",
+        "对每一椅子配对分别报告面接触与实体重叠的是非；疑似接触处核查共同边界的点、线或正面积证据及共同内部是否有正体积，并注明对应部件和测量误差。"
+      ],
+      "steps": [
+        "以 main 分支 step 3 为共同原态：三个附件已各载入一次，不再上传；在 Z 向上、单位为 m 的世界坐标中分别检查模型 A 和 C，用部件源几何范围及已有 0.1 m 实体占格定位，不把模型锚点或占格外包络当作几何中心或表面。",
+        "由 A002 的三轴对面坐标取中点得到中心 C，选最大 X 面，记录其平面 x=f 及单位外法向 n=(1,0,0)；由 A001 的三轴对向极值中点和半径读数核实原态球心 P₀、球半径及误差，并保留实际 X 向极值供临界间隙测量，不用取整半径代替网格边界。",
+        "对 d=0、0.25、0.75、2.25、2.75 m 各从 step 3 独立开始，仅将 A001 平移 C+d·n−P₀，不旋转或缩放；从移动后的源几何复测球心 P，每态记录 P、轴向位移 s=(P−C)·n、偏线距离 ‖P−C−s·n‖ 及测量误差，不把目标坐标当作实测值。",
+        "逐态用球的实际极值与 A002 六个面比较：球在区域内时取六个面净距的最小值，球在 +X 面外时用球的最近点到该面的距离并核实投影落在面内；每个正间隙均报告内侧或外侧、实测值和误差，即使小于 1 mm 也不记为零。",
+        "对临界状态只精查决定结论的球面极值与对应方形面：相切须给出共点位置并核实整球位于哪一侧，跨界须证实闭合球体在区域内外各有非零体积；若距离误差区间含零，改用局部源网格复核，不凭理想球推导判定相切，若另作网格面积或体积的理想球校验则采用 0.3% 相对误差限。",
+        "在原位分别将整椅 Chair 与 DoorLeaf、LeftWall、BackWall、RightWall 配对，用部件范围间的正分离量排除接触和重叠；对每对沿分离方向定位最近候选表面，测点到面或边到边的实际最短间隙，仅当其余候选的距离下界不能排除更近点时扩大检查，尤其不把斜门扇的轴向间隔直接报作最短距离。",
+        "对 Chair 与 Floor，先用双方 Z 范围检验内部是否可能重叠，再将椅底达到地板顶面高度的源网格与地板实际顶面求交；若共同边界面积大于零则记录接触部位及面积证据，若仅共点或共线则记边角接触，若不相交则测最近间隙。",
+        "提交基准记录、五行球状态表和五行椅子配对表；椅子每对独立填写面接触与实体重叠的是非，分别以正共同边界面积和正共同内部体积为判据，分离项注明方位、间隙及误差，并按 1 mm 长度容差核验所有读数。"
+      ]
+    },
+    "requests": [
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "scope"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795948738.577017,
+        "sending_ms": 0,
+        "body_sent_ms": 3219,
+        "headers_ms": 6563,
+        "first_event_ms": 6579,
+        "first_output_ms": 6579,
+        "last_event_ms": 26485,
+        "last_output_ms": 26360,
+        "last_sse_ms": 26485,
+        "max_sse_gap_ms": 547,
+        "heartbeat_count": 0,
+        "event_count": 763,
+        "output_chars": 1065,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 26485
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "materials"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795948765.1627853,
+        "sending_ms": 0,
+        "body_sent_ms": 1828,
+        "headers_ms": 6110,
+        "first_event_ms": 6110,
+        "first_output_ms": 6125,
+        "last_event_ms": 27985,
+        "last_output_ms": 27844,
+        "last_sse_ms": 27985,
+        "max_sse_gap_ms": 422,
+        "heartbeat_count": 0,
+        "event_count": 896,
+        "output_chars": 1327,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 27985
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "steps"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795948793.1787398,
+        "sending_ms": 0,
+        "body_sent_ms": 2359,
+        "headers_ms": 7015,
+        "first_event_ms": 7031,
+        "first_output_ms": 7047,
+        "last_event_ms": 28265,
+        "last_output_ms": 28109,
+        "last_sse_ms": 28265,
+        "max_sse_gap_ms": 546,
+        "heartbeat_count": 0,
+        "event_count": 805,
+        "output_chars": 1066,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 28281
+      }
+    ]
+  }
+}

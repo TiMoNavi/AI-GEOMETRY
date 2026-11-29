@@ -1,0 +1,295 @@
+{
+  "prompt": "这件家具的完整占地在地板内吗？报告越界面积与能复核的证据。",
+  "model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "tool_profile": "voxel",
+  "fresh_turn": true,
+  "trace_id": "056e837412f240e6bebee885ee22eaa7",
+  "document_id": "fbece356e1aa40c08e704eefc22f6938",
+  "isolated_db": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\angrid-chair-projection-ai-i3a7o8ee\\work.sqlite3",
+  "port": 4932,
+  "initial_scene": {
+    "initial_step": 1,
+    "fixed_input_sha256": {
+      "competition/比赛制作题目和文件路径描述/模型/C-room-without-chair.glb": "3d7826e99e6890b76fd1f501c56c0ffccffa8867c7a5683b53deb448770618fb",
+      "competition/比赛制作题目和文件路径描述/模型/C-chair.glb": "625ce1ca8f664704448fe86b1259c77bac68545b43a9e2d6ebaa2f711620d280"
+    },
+    "provided_instances": [
+      {
+        "entity_id": "room",
+        "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+        "translation_m": [
+          4.369999885559082,
+          -2.0,
+          -0.11999999731779099
+        ]
+      },
+      {
+        "entity_id": "chair",
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+        "translation_m": [
+          4.399999885559082,
+          -0.6299999999999999,
+          0.0
+        ]
+      }
+    ]
+  },
+  "started_utc": "2026-11-28T20:03:05.289792+00:00",
+  "status": "completed",
+  "duration_ms": 216687,
+  "error": null,
+  "answer": "**椅子的完整占地有约 0.1000 m² 越出地板。** 在世界 XY 平面上，点 **(4.50000, −0.42375) m** 位于椅子投影内、地板投影外，可用于复核。\n\n**问题回答情况**\n\n- [x] **完整占地是否在地板内？** 否。在 `main` 分支第 1 步，沿世界 Z 轴投影整把椅子 `chair/C040`，与房间底部厚约 0.12 m 的水平地板 `room/C001` 比较。地板边界计入范围，判定仍为 `contained=false`。部件回执 `4`、`5`，判定回执 `7`。\n- [x] **越界面积是多少？** 回执 `7` 的实测值为 `0.10000000953674304 m²`。题目未指定面积容差，结果取四位小数。\n- [x] **如何复核？** 回执 `6` 的 0.1 m 体素仅将越界面积限定在 0 至 0.30 m²。回执 `7` 使用椅子的全部 176 个索引三角面和地板的全部 12 个索引三角面计算投影并集之差，并给出上述越界点。工程记录 `chair-floor-footprint` 已保存这些证据，保存回执为 `8`。",
+  "business_tool_calls": 8,
+  "business_errors": 0,
+  "business_activity": [
+    {
+      "id": 1,
+      "tool": "history_read",
+      "status": "ok",
+      "args": {
+        "limit": 3
+      },
+      "read_metrics": {},
+      "duration_ms": 16.0,
+      "outcome": {}
+    },
+    {
+      "id": 2,
+      "tool": "project-list-findings",
+      "status": "ok",
+      "args": {
+        "branch": "main",
+        "step": 1
+      },
+      "read_metrics": {},
+      "duration_ms": 0.0,
+      "outcome": {}
+    },
+    {
+      "id": 3,
+      "tool": "history_read",
+      "status": "ok",
+      "args": {
+        "branch": "main",
+        "step": 1
+      },
+      "read_metrics": {},
+      "duration_ms": 0.0,
+      "outcome": {}
+    },
+    {
+      "id": 4,
+      "tool": "list_geometry_parts",
+      "status": "ok",
+      "args": {
+        "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077"
+      },
+      "read_metrics": {},
+      "duration_ms": 0.0,
+      "outcome": {}
+    },
+    {
+      "id": 5,
+      "tool": "list_geometry_parts",
+      "status": "ok",
+      "args": {
+        "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15"
+      },
+      "read_metrics": {},
+      "duration_ms": 0.0,
+      "outcome": {}
+    },
+    {
+      "id": 6,
+      "tool": "geometry-compare-cell-footprints",
+      "status": "ok",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "subject": {
+          "entity_id": "chair",
+          "part_id": "C040"
+        },
+        "container": {
+          "entity_id": "room",
+          "part_id": "C001"
+        },
+        "axis": "z",
+        "max_nodes": 65536
+      },
+      "read_metrics": {
+        "indexed_node_lookups": 4885,
+        "indexed_node_db_reads": 1257,
+        "planar_block_node_reads": 3628,
+        "planar_block_directory_db_reads": 2,
+        "planar_block_profile_db_reads": 120
+      },
+      "duration_ms": 141.0,
+      "outcome": {
+        "outside_witness_uv_m": null,
+        "status": "unresolved",
+        "outside_area_interval_m2": [
+          0,
+          0.30000000000000004
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "tool": "geometry-query-projection-containment",
+      "status": "ok",
+      "args": {
+        "branch": "main",
+        "step": 1,
+        "entity_id": "chair",
+        "part_ids": [
+          "C040"
+        ],
+        "container_entity_id": "room",
+        "container_part_ids": [
+          "C001"
+        ],
+        "plane_normal": [
+          0,
+          0,
+          1
+        ],
+        "plane_point_m": [
+          0,
+          0,
+          0
+        ],
+        "surface_policy": "indexed_only"
+      },
+      "read_metrics": {
+        "indexed_node_lookups": 0,
+        "source_blob_reads": 0
+      },
+      "duration_ms": 47.0,
+      "outcome": {
+        "contained": false,
+        "outside_area_m2": 0.10000000953674304,
+        "outside_witness_uv_m": [
+          4.499999895095826,
+          -0.42375000298023213
+        ],
+        "geometry_basis": "indexed_surface_triangles"
+      },
+      "indexed_faces_projected": {
+        "C040": 176,
+        "C001": 12
+      }
+    },
+    {
+      "id": 8,
+      "tool": "project-save-finding",
+      "status": "ok",
+      "args": {
+        "id": "chair-floor-footprint",
+        "title": "整椅占地越出地板",
+        "summary": "main 第 1 步，chair/C040 完整投影越出 room/C001 地板约 0.1000 m²。世界 XY 上的越界见证约为 (4.50000, -0.42375) m。",
+        "details": {
+          "branch": "main",
+          "step": 1,
+          "world_version": 1,
+          "subject": {
+            "entity_id": "chair",
+            "part_id": "C040",
+            "asset_ref": "sha256:1bb96797dde70f763a6c814b825be00e7b68d4217b324b1ba8cd84e137f26e15",
+            "regions": [
+              {
+                "depth": 0,
+                "morton": 0
+              }
+            ]
+          },
+          "container": {
+            "entity_id": "room",
+            "part_id": "C001",
+            "asset_ref": "sha256:9789fe36fdec2d836977400aef50a3ff946a18b7bfabd6d70b5e88a87f32e077",
+            "regions": [
+              {
+                "depth": 0,
+                "morton": 0
+              }
+            ]
+          },
+          "floor_basis": "位于房间底部、沿 Z 厚约 0.12 m 的宽水平板",
+          "coordinate_space": "world XY",
+          "tolerance": "题面未指定面积容差，包含地板边界",
+          "outside_area_m2": 0.10000000953674304,
+          "outside_witness_xy_m": [
+            4.499999895095826,
+            -0.42375000298023213
+          ],
+          "cell_interval_m2": [
+            0,
+            0.30000000000000004
+          ],
+          "coverage": "两侧索引面覆盖完整，椅子176面、地板12面"
+        },
+        "evidence_call_ids": [
+          "3",
+          "4",
+          "5",
+          "6",
+          "7"
+        ]
+      },
+      "read_metrics": {},
+      "duration_ms": 16.0,
+      "outcome": {}
+    }
+  ],
+  "total_reads": {
+    "indexed_node_lookups": 4885,
+    "indexed_node_db_reads": 1257,
+    "planar_block_node_reads": 3628,
+    "planar_block_directory_db_reads": 2,
+    "planar_block_profile_db_reads": 120
+  },
+  "assistant_activity": [
+    "完成：\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command \"Get-Content -Encoding UTF8 -LiteralPath '.agents/skills/angrid-geometry/references/voxel-workflows.md'\"",
+    "完成：\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command \"Get-Content -Encoding UTF8 -LiteralPath '.agents/skills/angrid-geometry/SKILL.md'\"",
+    "完成：读取操作历史",
+    "完成：定位家具和地板所在的当前工程快照及实例。",
+    "完成：project-list-findings",
+    "完成：geometry-compare-cell-footprints",
+    "完成：geometry-query-projection-containment",
+    "完成：列出几何部件",
+    "完成：project-save-finding",
+    "完成：查找当前快照已有的家具占地与地板基准记录。",
+    "完成：核对椅子和房间实例的资产、导入姿态及部件选择。",
+    "完成：核对 room 的完整部件清单、投影方向和局部几何范围。",
+    "完成：核对 chair 的完整部件清单、投影方向和局部几何范围。",
+    "完成：比较整件椅子与底部水平地板在世界 XY 平面的完整占地，求越界面积上下界。",
+    "完成：用椅子与地板的完整索引面投影消解格面积下界为零的未决项，并取得越界面积与世界坐标见证。 · 超出面积 0.1 m²",
+    "完成：保存整椅与地板的部件编号、完整占地越界面积及见证点，供同一快照复核。"
+  ],
+  "reference": {
+    "report": "task05-projection.json#cases.outside_control",
+    "outside_area_m2": 0.10000000953674304,
+    "contained": false,
+    "world_witness_m": [
+      4.499999895095826,
+      -0.42375000298023213,
+      0.0
+    ]
+  },
+  "isolated_server_stopped": true,
+  "evaluation": {
+    "verdict": "correct result independently confirmed",
+    "whole_occupancy_comparisons": 1,
+    "refinement_operations": 0,
+    "indexed_node_lookups_all_queries": 4885,
+    "indexed_faces_projected_by_deciding_query": 188,
+    "deciding_query_indexed_node_lookups": 0,
+    "first_geometric_query": "geometry-compare-cell-footprints",
+    "first_geometric_result": "unresolved",
+    "deciding_query": "geometry-query-projection-containment",
+    "selected_correct_tool_without_tool_hint": true,
+    "selected_correct_geometry_tool_first": false,
+    "scope": "One isolated AI attempt on a prepared negative control with the complete furniture footprint crossing the floor boundary. Business receipts exclude MCP discovery and skill file reads."
+  }
+}

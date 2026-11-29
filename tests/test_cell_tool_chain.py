@@ -18,6 +18,22 @@ class CellToolChainTests(unittest.TestCase):
         self.assertEqual(reply["status"], "ok", reply.get("error"))
         return reply["result"]
 
+    def test_only_a_complete_broad_mixed_frontier_suggests_budgeted_ranking(self):
+        with closing(Session(read_json(EMPTY_WORLD))) as session:
+            plate = self.invoke(session, "geometry-create-plate", width_m=1, depth_m=1,
+                                thickness_m=.3, voxel_size_m=.03125)
+            self.invoke(session, "instantiate_geometry_asset", base_version=0, asset_ref=plate["asset_ref"],
+                        entity_id="plate", translation_m=[0, 0, 0])
+            query = {"selection": {"entity_id": "plate", "part_id": "plate"}, "states": ["mixed"]}
+            small = self.invoke(session, "geometry-select-cells", depth=1, **query)
+            broad = self.invoke(session, "geometry-select-cells", depth=2, **query)
+            limited = self.invoke(session, "geometry-select-cells", depth=2, max_nodes=1, **query)
+            inventory = self.invoke(session, "geometry-select-cells", depth=2, scan_scope="whole_cell_inventory", **query)
+            self.assertEqual(broad["followup_hint"]["refinable_mixed_cells"], len(broad["cells"]))
+            self.assertEqual(broad["followup_hint"]["tool"], "geometry-prioritize-cell-regions")
+            for other in (small, limited, inventory):
+                self.assertNotIn("followup_hint", other)
+
     def test_select_trace_binds_events_to_queried_pose_and_snapshot(self):
         with closing(Session(read_json(EMPTY_WORLD))) as session:
             plate = self.invoke(session, "geometry-create-plate", width_m=1, depth_m=1,
@@ -69,6 +85,8 @@ class CellToolChainTests(unittest.TestCase):
                     selected = self.invoke(session, "geometry-select-cells", selection=coarse["selection"],
                                            depth=3, states=["solid"])
                     self.assertTrue(selected["selection"]["regions"])
+                    self.assertEqual(selected["state_filter"]["accepted_states"], ["solid"])
+                    self.assertGreater(sum(selected["state_filter"]["excluded_counts_by_state"].values()), 0)
                     difference = self.invoke(session, "geometry-combine-cells", left=root,
                                              right=selected["selection"], operation="difference")
                     complement = self.invoke(session, "geometry-measure-cells", selection=difference["selection"])

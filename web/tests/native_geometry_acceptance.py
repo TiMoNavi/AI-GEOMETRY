@@ -89,6 +89,9 @@ def verify(browser, url, directory):
         panel = page.locator("details.native-tools")
 
         def operation(name):
+            opener = page.get_by_role("button", name="打开工具调用", exact=True)
+            if opener.is_visible():
+                opener.click()
             if panel.get_attribute("open") is None:
                 panel.locator("summary").click()
             menu = panel.get_by_role("combobox", name="操作", exact=True)

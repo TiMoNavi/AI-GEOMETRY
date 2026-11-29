@@ -1,0 +1,45 @@
+{
+  "source_file": "scene.glb",
+  "source_sha256": "68d9889ad242137ea76d81cd9767cb1d577e381e62a4844d7f0464dbe79e8e62",
+  "method": "The input was treated as one anonymous triangle mesh. Coincident vertices were merged within 0.1 mm, connected shells were split, and the components were sorted by geometric bounds. No object names, material data, hierarchy, properties, or category labels were used.",
+  "units": "m",
+  "up_axis": "Y",
+  "room_bounds_m": {
+    "min": [-9.35, -0.245, -2.5],
+    "max": [-4.12, 2.875, 1.72]
+  },
+  "components": [
+    {"id": "G01", "bounds_m": [[-9.35, -0.125, -2.5], [-9.15, 2.875, 1.5]], "geometric_interpretation": "vertical side wall opposite the doorway wall"},
+    {"id": "G02", "bounds_m": [[-9.35, -0.125, 1.5], [-4.15, 2.875, 1.7]], "geometric_interpretation": "rear wall panel with a central through-opening"},
+    {"id": "G03", "bounds_m": [[-9.15, -0.245, -2.5], [-4.35, -0.125, 1.5]], "geometric_interpretation": "horizontal floor slab"},
+    {"id": "G04", "bounds_m": [[-9.15, 1.075, -0.98], [-9.07, 1.975, 0.22]], "geometric_interpretation": "outer rectangular frame attached to a solid wall area"},
+    {"id": "G05", "bounds_m": [[-9.135, 1.155, -0.9], [-9.11, 1.895, 0.14]], "geometric_interpretation": "inner rectangular panel inside G04"},
+    {"id": "G06", "bounds_m": [[-7.45, 0.775, 1.48], [-6.05, 2.175, 1.72]], "geometric_interpretation": "rectangular surround fitted to the rear-wall through-opening"},
+    {"id": "G07", "bounds_m": [[-7.39, 0.835, 1.59], [-6.11, 2.115, 1.61]], "geometric_interpretation": "thin rectangular pane inside G06"},
+    {"id": "G08", "bounds_m": [[-5.28, -0.125, -1.13], [-4.82, 0.775, -0.63]], "geometric_interpretation": "seated furniture with four floor-reaching supports"},
+    {"id": "G09", "bounds_m": [[-5.191, -0.115, -2.0082], [-4.3765, 1.915, -1.6]], "geometric_interpretation": "large thin panel occupying the doorway and rotating about one vertical edge"},
+    {"id": "G10", "bounds_m": [[-5.1459, 0.84, -1.7361], [-5.076, 0.91, -1.6662]], "geometric_interpretation": "small rounded component attached to G09"},
+    {"id": "G11", "bounds_m": [[-4.38, -0.125, -2.05], [-4.12, 1.975, -2.0]], "geometric_interpretation": "lower side segment of the doorway surround"},
+    {"id": "G12", "bounds_m": [[-4.38, -0.125, -1.1], [-4.12, 1.975, -1.05]], "geometric_interpretation": "upper side segment of the doorway surround"},
+    {"id": "G13", "bounds_m": [[-4.38, 1.925, -2.0], [-4.12, 1.975, -1.1]], "geometric_interpretation": "top segment of the doorway surround"},
+    {"id": "G14", "bounds_m": [[-4.35, -0.125, -2.5], [-4.15, 2.875, 1.5]], "geometric_interpretation": "vertical side wall containing the doorway opening"}
+  ],
+  "identification": {
+    "floor": ["G03"],
+    "walls": ["G01", "G02", "G14"],
+    "door_and_attachments": ["G09", "G10", "G11", "G12", "G13"],
+    "window_and_components": ["G06", "G07"],
+    "picture_frame_and_panel": ["G04", "G05"],
+    "chair": ["G08"],
+    "door_wall": "G14, the wall with the large floor-reaching opening and adjoining rotating panel",
+    "window_wall": "G02, the rear wall with a through-opening and fitted pane",
+    "picture_wall": "G01, the wall carrying a panel but lacking a through-opening at that location",
+    "chair_room": "The single enclosed room bounded by G01, G02, G14, and G03"
+  },
+  "geometry_evidence": {
+    "window_vs_picture": "G06 and G07 align with a through-opening in G02. G04 and G05 are attached to G01, where the wall surface continues behind them, so they form a wall-mounted panel rather than a window.",
+    "room_assignment": "G08 lies above G03 and within the three-wall enclosure. The mesh contains one room volume.",
+    "connected_shell_count_after_vertex_merge": 14
+  },
+  "unknowns": []
+}

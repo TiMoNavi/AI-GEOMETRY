@@ -265,6 +265,7 @@ def walk_selection(tree, read_node, regions=None, max_nodes=4096, *, stop_depth=
         targets = [(r["depth"], r["morton"]) for r in normalized]
         stack.append((0, 0, None if targets == [(0, 0)] else targets, True, None, 0))
     cells = []
+    state_filter_counts = {}
     visits = reads = 0
     while stack and visits < max_nodes:
         depth, morton, targets, stored, inherited, axial_coord = stack.pop()
@@ -319,6 +320,9 @@ def walk_selection(tree, read_node, regions=None, max_nodes=4096, *, stop_depth=
                     if allowed_layers is None or coordinate in allowed_layers[depth + 1]:
                         stack.append((depth + 1, morton * 8 + octant, None, False,
                                       (clipped, evidence_depth, evidence_morton), coordinate))
+            else:
+                record("prune", depth, morton, "state_filter", clipped)
+                state_filter_counts[clipped] = state_filter_counts.get(clipped, 0) + 1
             continue
         if accepted_states is None or state in accepted_states:
             record("select", depth, morton, "accepted_state", state)
@@ -326,6 +330,7 @@ def walk_selection(tree, read_node, regions=None, max_nodes=4096, *, stop_depth=
                           "evidence_depth": evidence_depth, "evidence_morton": evidence_morton})
         else:
             record("prune", depth, morton, "state_filter", state)
+            state_filter_counts[state] = state_filter_counts.get(state, 0) + 1
 
     frontier = []
     for depth, morton, targets, _, _, _ in reversed(stack):
@@ -339,7 +344,8 @@ def walk_selection(tree, read_node, regions=None, max_nodes=4096, *, stop_depth=
         "boundary_policy": "lower_inclusive_upper_exclusive_except_root_top"}
     result = {"regions": normalized, "cells": cells, "frontier": frontier, "slice": slice_spec,
               "visited_nodes": visits, "node_reads": reads, "complete": not frontier,
-              "stop_reason": "node_budget_reached" if frontier else "selection_covered"}
+              "stop_reason": "node_budget_reached" if frontier else "selection_covered",
+              "state_filter_counts": state_filter_counts}
     if position_range_m is not None:
         result["position_range"] = {"axis": slice_axis, "position_range_m": list(position_range_m)}
     if sample_planes is not None:

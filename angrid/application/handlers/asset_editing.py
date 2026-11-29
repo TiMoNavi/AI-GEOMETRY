@@ -1,7 +1,8 @@
 """Asset editing handlers that stage geometry changes for Session transactions."""
 
 from ...core.errors import WorldError
-from ...core.world import validate_world
+from ...core.rotation import rotate_vector
+from ...core.world import validate_world, world_poses
 from ...geometry.editing.operations import WorldVersionConflict
 
 
@@ -282,4 +283,9 @@ class AssetEditingHandlers:
                 self._store.put_asset(manifest["asset_ref"], manifest, surface_faces=faces)
         details.update(before_ref=asset["asset_ref"], retained_ref=original.get("geometry_ref"),
                        entity_id=entity_id, part_id=part_id, coordinate_space="asset_local")
+        contours = details.pop("seam_contours_m", None)
+        if contours is not None:
+            axes, shift = world_poses(world)[entity_id]
+            details["seam_contours_world_m"] = [
+                [[a + b for a, b in zip(shift, rotate_vector(axes, point))] for point in ring] for ring in contours]
         return updated, [new_id if separated else entity_id], [entity_id, *(item["id"] for item in additions)], details

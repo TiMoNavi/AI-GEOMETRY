@@ -46,7 +46,9 @@ VOXEL_INSTRUCTIONS = (
     "The voxel tool profile is active. Use search_tools, describe_tool and call_tool on this connection for all "
     "AnGrid observations and edits. Source-file import builds the initial occupancy tree. Use its stored cells "
     "for downstream geometry. For location or extents use geometry-locate-bounds. Start an unknown region at "
-    "depth 1 to 3 with geometry-select-cells and expand the relevant branches. For an oriented text slice, "
+    "depth 1 to 3 with geometry-select-cells and expand the relevant mixed branches. Reuse certified solid or "
+    "empty cells at their stored size. On zero matches, inspect state_filter.accepted_states and "
+    "state_filter.excluded_counts_by_state; the result applies only to that filter, scope and depth. For an oriented text slice, "
     "use geometry-select-cells with format=ascii, slice_axis and slice_m. For a single axial cell section "
     "use geometry-measure-cells with measure=section and slice_m. MCP exploration defaults to scan_scope=local. "
     "Select a whole-part objective only when the task requires that aggregate or inventory. Compare material "
@@ -54,14 +56,15 @@ VOXEL_INSTRUCTIONS = (
     "opening with geometry-check-cell-passage and trace section components with geometry-track-cell-layers. "
     "For local layers crop local_box_m to the feature. detail=summary limits output size. To measure distance "
     "to a floor-level opening, use geometry-measure-cell-opening-distance on the possible host walls. "
-    "For complete footprint containment or outside area, start with geometry-query-projection-containment "
-    "on the subject and support parts. geometry-compare-cell-footprints is for occupancy bounds or local cell selections. "
+    "Bound footprint containment or outside area with geometry-compare-cell-footprints. If the bounds leave "
+    "the decision unresolved, geometry-query-projection-containment can check the relevant parts using indexed faces. "
     "Prepare support and projection grids at import or supply indexed_grid_pitch_m for missing grids. "
     "Distance to a caller-supplied segment alone leaves its identity unverified. Resume bounded volume, "
     "clearance and rotation searches using the same operation and its latest continuation_ref. "
-    "For whole-part linear travel with terminal support or subvoxel features, start with motion-check-translation. "
-    "It tests certified swept bounds then indexed surfaces as needed. For local cell selections use "
-    "motion-check-cell-translation. When cell bounds straddle a tolerance, use geometry-measure-section or "
+    "Check linear and angular travel using motion-check-cell-translation and motion-check-cell-rotation. "
+    "If an unresolved pair still affects the answer, cite the cell receipt and remaining path or angular interval "
+    "in source_message before using indexed faces. After cell-based location, mesh-preserving edits and explicit mesh topology checks may use indexed triangles; "
+    "identify the exact deliverable that requires them. An octree triangle prefilter is not a voxel-cell search. When cell bounds straddle a tolerance, use geometry-measure-section or "
     "geometry-match-section-contours for indexed contours, or motion-check-rotation for rotation. Check "
     "coverage, indexed_surface_face_reads and source_blob_reads. Legacy assets may require an explicit "
     "model-prepare-surface-index. Bind every observation to its branch and "
@@ -91,18 +94,18 @@ _VOXEL_DESCRIPTIONS = {
                                              "another, including holes and overhanging edges. Uses the persisted face "
                                              "index at the requested pose and returns outside area and a witness.",
     "geometry-compare-cell-footprints": "Bound overlap and outside area of two projected cell selections. "
-                                        "For complete part containment and measured outside area, use "
-                                        "geometry-query-projection-containment directly.",
+                                        "Inspect the bounds against the requested precision before considering indexed contours.",
     "geometry-measure-volume": "Measure material volume of a part or a part union. source_mesh integrates closed "
                                "shells from the persisted face index. For one part, supply an asset-local "
                                "plane_point_m and plane_normal to measure both half-space volumes. "
                                "octree_bounds returns stored-cell bounds.",
-    "motion-check-rotation": "Check a continuous rigid rotation with stored octree bounds and indexed surface faces. "
-                             "Read contact, positive-overlap and unresolved angle intervals. Optionally set "
+    "motion-check-rotation": "Check continuous rotational collision during a rigid rotation. Sweep the moving "
+                             "geometry around a pivot using stored octree bounds and indexed mesh triangles. "
+                             "Measure first contact, penetration and unresolved angle intervals. Optionally set "
                              "followup_strategy to local or jev to propose a query for an unresolved pair.",
     "motion-check-translation": "Check a continuous rigid translation including terminal support or subvoxel fits. "
                                 "Starts from certified whole-part bounds, then sweeps candidate indexed faces as needed. "
-                                "Call directly with displacement_m. Read complete, penetration and end_support_contact.",
+                                "For unresolved cell travel use displacement_m. Read complete, penetration and end_support_contact.",
 }
 
 
@@ -154,6 +157,10 @@ def discovery_tools(tool_profile=DEFAULT_TOOL_PROFILE):
              "its execution_id for this project's evidence_call_ids." + diagnostics,
              inputSchema={"type": "object", "properties": {"name": operation_name,
                           "arguments": {"type": "object"},
+                          "working_copy_id": {"type": "string", "pattern": "^[0-9a-f]{32}$",
+                                              "description": "For a branch_project copy from this connection or solver run, "
+                                              "pass its result.document.id here on each call. Read history_read there "
+                                              "for its own edit cursor. Omit to use the initially bound project."},
                           "include_diagnostics": {"type": "boolean", "default": False}},
                           "required": ["name", "arguments"], "additionalProperties": False},
              annotations={"readOnlyHint": False, "destructiveHint": True}),
@@ -175,7 +182,9 @@ def operation_definition(definition):
                  "description": "Caller ID. Reuse for an identical write retry in this session."},
         trace_id={"type": "string", "pattern": "^[!-~]{1,128}$",
                   "description": "Optional task ID for direct MCP calls. Project AI turns use the workbench trace ID."},
-        source_message={"type": "string", "description": "Originating user instruction"},
+        source_message={"type": "string", "description": "Brief purpose of this call. For a follow-up observation, "
+                        "state which prior geometric evidence led to this selection and what it will check. For indexed-face "
+                        "fallback cite the unresolved cell receipt and tolerance, or identify the original-mesh requirement."},
         session_id={"type": "string", "minLength": 1,
                     "description": "state.session_id from the workbench being edited"},
     )
@@ -202,7 +211,7 @@ def operation_definition(definition):
     )
 
 
-async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
+async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE, *, task_brief=False):
     import httpx
     import mcp.types as types
     from mcp.server import Server
@@ -214,7 +223,7 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
     if tool_profile not in TOOL_PROFILES:
         raise ValueError(f"Unknown tool profile: {tool_profile}")
     voxel = tool_profile == "voxel"
-    server = Server("AnGrid", instructions=VOXEL_INSTRUCTIONS if voxel else (
+    instructions = VOXEL_INSTRUCTIONS if voxel else (
         "Find operations with search_tools, inspect their schemas with describe_tool, "
         "and execute them through call_tool. An empty exact-ID search means that operation is unavailable "
         "in the connected catalog at the requested visibility. Search by the geometric predicate for alternatives. "
@@ -227,7 +236,9 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
         "with geometry-find-cell-sections. Check complete footprint containment and outside area with "
         "geometry-query-projection-containment. Use geometry-compare-cell-footprints for selected-cell bounds. "
         "Measure footprint-edge clearance to a finite world-plane segment with geometry-measure-cell-footprint-distance. "
-        "Use geometry-clip-cells for a voxel half-space cut. Use motion-check-cell-rotation and "
+    "Use geometry-clip-cells for occupancy edits, and mesh split operations only when the deliverable requires the original surface. "
+    "For an indexed-face query after uncertain cells, cite the unresolved cell receipt, scope, and tolerance in source_message. "
+    "Use motion-check-cell-rotation and "
         "motion-check-cell-translation for continuous stored-cell movement. geometry-match-cell-features proposes "
         "a planar rigid alignment from local solid or empty features. Verify travel and final support after alignment. "
         "Use geometry-check-cell-passage for a bounded through-opening, geometry-track-cell-layers for section "
@@ -257,9 +268,23 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
         "reuse a trace_id across the reads and writes for one task so the workbench can show its calls together. "
         "On a revision conflict read again before choosing an action. "
         "For AnGrid editor tasks, read angrid://skills/angrid-geometry."
-    ))
-
+    )
     resources = VOXEL_RESOURCES if voxel else SKILL_RESOURCES
+    if task_brief:
+        instructions = (
+            "Find operations by literal catalog terms with search_tools, using Chinese or English operation words "
+            "or an exact operation ID. Check readOnlyHint and effect to distinguish a preview "
+            "from an edit. Use describe_tool for parameter schemas "
+            "and call_tool for observations and edits in the bound project. Report results with evidence from "
+            "the current branch and step, including unresolved requirements."
+        )
+        resources = {}
+    instructions += (
+        " To edit a branch_project copy, execute result.next_call for the copy's cursor, then pass "
+        "working_copy_id beside name and arguments on every call targeting that copy. "
+        "Omit working_copy_id to use the original project."
+    )
+    server = Server("AnGrid", instructions=instructions)
 
     @server.list_resources()
     async def list_resources():
@@ -345,7 +370,7 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
         @server.call_tool()
         async def call_tool(name, arguments):
             if name == "search_tools":
-                return {"tools": search_tools(await read_definitions(), **arguments)}
+                return {"tools": search_tools(await read_definitions(), **arguments, literal_only=task_brief)}
             if name == "describe_tool":
                 include_diagnostics = arguments.get("include_diagnostics", False)
                 if type(include_diagnostics) is not bool:
@@ -357,6 +382,9 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
             include_diagnostics = arguments.get("include_diagnostics", False)
             if type(include_diagnostics) is not bool:
                 raise ValueError("include_diagnostics must be a boolean")
+            working_copy = arguments.get("working_copy_id")
+            if working_copy is not None and (not isinstance(working_copy, str) or not re.fullmatch(r"[0-9a-f]{32}", working_copy)):
+                raise ValueError("working_copy_id must be the document ID returned by branch_project")
             name, arguments = arguments["name"], arguments["arguments"]
             definition = None
             if voxel or name in WHOLE_CELL_SCAN_SCOPES:
@@ -392,6 +420,8 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
                     raise ValueError("trace_id must contain 1 to 128 printable non-space ASCII characters")
             if task_trace_id:
                 headers["X-AnGrid-Trace-Id"] = task_trace_id
+                if working_copy is not None:
+                    headers["X-AnGrid-Project-Turn"] = "1"
             elif supplied_trace_id is not None:
                 headers["X-AnGrid-Trace-Id"] = supplied_trace_id
             request = {"tool": name, "args": args}
@@ -426,13 +456,22 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE):
                                     "geometry-match-planar-landmarks", "motion-check-translation",
                                     "model-export-posed-glb"} or (name == "geometry-rotate" and "pivot_evidence" in args)
             timeout = httpx.Timeout(5, read=None) if long_running else client.timeout
-            response = await client.post(endpoint + "/call", json=request, headers=headers, timeout=timeout)
+            call_url = endpoint + (f"/working-copy/{working_copy}/call" if working_copy else "/call")
+            response = await client.post(call_url, json=request, headers=headers, timeout=timeout)
             if response.is_error and "application/json" not in response.headers.get("content-type", ""):
                 response.raise_for_status()
             payload = response.json()
             if voxel:
                 voxel_receipt(name, payload)
             failed = response.is_error or payload.get("status") != "ok"
+            if working_copy is not None and not failed:
+                payload["working_copy_id"] = working_copy
+                if name == "analyze_geometry_components" and payload["result"].get("next_face_call"):
+                    payload["result"]["next_face_call"]["working_copy_id"] = working_copy
+            if not failed and name == "branch_project":
+                child_id = payload["result"]["document"]["id"]
+                payload["result"]["next_call"] = {"name": "history_read", "working_copy_id": child_id,
+                                                  "arguments": {"limit": 0}}
             execution_id = response.headers.get("X-AnGrid-Execution-Id")
             if execution_id is not None:
                 payload = {"execution_id": execution_id, **payload}
@@ -499,9 +538,11 @@ def main():
     parser.add_argument("--document", help="Pin all tools to this document ID (or use a project path or ?document= link)")
     parser.add_argument("--tool-profile", choices=TOOL_PROFILES, default=DEFAULT_TOOL_PROFILE,
                         help="Expose stored-cell tools (default) or the full workbench catalog")
+    parser.add_argument("--task-brief", action="store_true",
+                        help="Use literal tool discovery and omit reference workflows for a task brief")
     try:
         args = parser.parse_args()
-        asyncio.run(serve(args.url, args.document, args.tool_profile))
+        asyncio.run(serve(args.url, args.document, args.tool_profile, task_brief=args.task_brief))
     except ValueError as exc:
         parser.error(str(exc))
     except ModuleNotFoundError as exc:

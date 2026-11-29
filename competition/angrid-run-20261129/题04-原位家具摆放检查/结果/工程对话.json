@@ -1,0 +1,449 @@
+{
+  "thread_id": "01a22319-440b-7cf3-81ca-012a39d7bb20",
+  "status": "idle",
+  "error": null,
+  "events": [
+    {
+      "role": "user",
+      "event_type": "message",
+      "content": "# 赛题 04　检查房间中的家具摆放\n\n使用模型 C · 房间。\n\n## 在 AnGrid 中开始\n\n使用本题的空工程「题04 · 原位家具摆放检查」。在绑定工程中使用 AnGrid 的几何工具导入 GLB 并实例化，先确认单位、朝向和模型范围。\n\n- 工作台导入路径 `competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb`。\n- 同包模型副本 [输入/AI_Geometry_Input.glb](输入/AI_Geometry_Input.glb)。该 GLB 内含 A、B、C 三组模型。按题目列出的模型范围选择参与测量和编辑的几何部件。\n- 原生起始工程 [题04-原位家具摆放检查.angrid](题04-原位家具摆放检查.angrid)。\n\n## 题目原文\n\n1. 统计房间内的家具数量，检查是否满足“每个房间至少有一件家具”。当前模型只有一个房间，椅子算家具。\n2. 检查每件家具的完整占地是否位于地板边界内，以及是否穿入墙体。\n3. 测量每件家具到房间各门洞的距离，检查是否都至少为 1 m。距离按文末常见问题中的距门距离说明计算。\n4. 分别对家具数量、占地范围、距门距离和穿墙情况给出“通过”“不通过”或“信息不足”，附测量值，并标出有问题的物体和位置。本题只检查，不移动或删除物体。\n\n## 测量口径\n\n以实际几何、尺寸和相对位置为准。长度以米计。\n\n### 每道题都要从原始模型开始吗？\n\n是。每道题先复制一份原始模型，再开始操作。\n\n比较不同位置或状态时，每种情况各用一份副本。题目明确要求连续修改的步骤，则在同一份副本上接着做。\n\n### 哪些内容需要参与测量？\n\n只测量模型最终显示的几何形状。标注、相机、灯光和建模辅助对象不参与。\n\n一个物体被拆成多个部件时，要合起来看；多个物体合在同一个对象里时，可用几何区域区分，并在结果中标明。\n\n### 房间的方向和测量起点怎么确定？\n\n从房间敞开的一侧往里看：门在左墙，画框在右墙，窗在后墙。地板靠近你的那条边是前边界；地板顶面的边界就是房间范围。\n\n量“距左墙多少米”时，从左墙内侧的平面开始量。经过门洞的位置，也沿这个平面测量，不从门洞边缘起算。\n\n“向上”就是垂直于地板、远离地板的方向。\n\n### “椅子占地”和“占地中心”是什么？\n\n椅子占地：把整张椅子垂直投影到地板上得到的范围。重叠部分只算一次。\n\n占地中心：沿房间的左右、前后方向，画出刚好包住这一范围的最小矩形，取这个矩形的中心。\n\n### 第 04、05 题的家具“距门距离”怎么量？\n\n先确定门洞底边：它位于室内墙面上，是门洞开口与地板相接的那条线段。两端取墙体开口的边缘，不扣除门框。\n\n再量家具占地边缘到这条线段的最短平面距离，不量家具中心到门扇的距离。\n\n### 哪些算家具？“至少 1 m”怎么判断？\n\n这套模型中，椅子算家具，门、窗和画框不算。\n\n“至少 1 m”包含刚好 1 m。\n\n### 测量结果需要多精确？\n\n长度容差为 1 mm。\n\n球的网格面积、体积与理想球体比较时，允许 0.3% 的相对误差。\n\n第 08 题的角度精确到 0.1°。\n\n### 结果需要说明什么？\n\n判断要附上数值和依据；编辑任务要展示修改前后的结果。\n\n可以自己编号，也可以用截图或几何区域标记说明涉及的物体，不要求沿用文件里的编号。\n\n## 本轮交付\n\n逐项给出结论、数值、单位、参照和可复验的工作台证据。按题面保留独立场景状态或连续编辑历史。给出实际完成的编辑与已验证的产物，标明信息不足的结论及所缺证据。\n\n[比赛题目](../../比赛题目.md) · [比赛要求与说明](../../比赛要求与说明.md)\n\n## 本轮执行要求\n\n使用当前工程绑定的 AnGrid MCP 独立完成赛题，从本工程的空场景导入题目规定的 GLB。仅使用本轮模型与几何回执作为证据。每个独立状态可从同一原始快照建立分支。保存关键发现和证据回执编号。按题目容差报告实测值及未决项。需要交付网格时，调用模式允许的网格导出工具，并在答复中注明导出回执、分支、快照和选用的表面表示。最后按子问给出测量、编辑结果与证据。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": null,
+      "progress_item_id": null,
+      "created_at": 1795885187.6632297
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command \"Get-Content -Encoding UTF8 -LiteralPath '.agents/skills/angrid-geometry/SKILL.md'\"",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_1",
+      "progress_item_id": null,
+      "created_at": 1795885199.7051132
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：\"C:\\\\Windows\\\\System32\\\\WindowsPowerShell\\\\v1.0\\\\powershell.exe\" -Command \"Get-Content -Encoding UTF8 -LiteralPath '.agents/skills/angrid-geometry/references/voxel-workflows.md'\"",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_2",
+      "progress_item_id": null,
+      "created_at": 1795885199.720716
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：model-instantiate-geometry-assets",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_3",
+      "progress_item_id": null,
+      "created_at": 1795885243.9624622
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：导入模型",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_4",
+      "progress_item_id": null,
+      "created_at": 1795885243.9866426
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：读取操作历史",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_5",
+      "progress_item_id": null,
+      "created_at": 1795885244.012478
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：project-list-findings",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_6",
+      "progress_item_id": null,
+      "created_at": 1795885244.0343935
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：搜索几何工具",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_7",
+      "progress_item_id": null,
+      "created_at": 1795885255.0435367
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：确认题04绑定工程的空场景及导入起点。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_8",
+      "progress_item_id": null,
+      "created_at": 1795885255.653759
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：查找本题已有快照记录以核对原始状态。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_9",
+      "progress_item_id": null,
+      "created_at": 1795885255.7802758
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：导入题定原始 GLB 并核对部件清单，以定位模型 C。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_10",
+      "progress_item_id": null,
+      "created_at": 1795885268.5403104
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：从原始 GLB 登记模型 C 的全部 14 个部件，保留房间原位装配关系。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_11",
+      "progress_item_id": null,
+      "created_at": 1795885361.267203
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：按源文件的米制登记位置实例化整间房及其家具，建立原位检查快照。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_12",
+      "progress_item_id": null,
+      "created_at": 1795885377.794961
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：列出几何部件",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_13",
+      "progress_item_id": null,
+      "created_at": 1795885377.899282
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：geometry-locate-bounds",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_14",
+      "progress_item_id": null,
+      "created_at": 1795885377.9078138
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：capture_view",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_15",
+      "progress_item_id": null,
+      "created_at": 1795885377.9209893
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：geometry-compare-cell-material",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_16",
+      "progress_item_id": null,
+      "created_at": 1795885377.9315271
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：project-save-finding",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_17",
+      "progress_item_id": null,
+      "created_at": 1795885377.9400418
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：geometry-compare-cell-footprints",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_18",
+      "progress_item_id": null,
+      "created_at": 1795885377.9508896
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：geometry-measure-cell-opening-distance",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_19",
+      "progress_item_id": null,
+      "created_at": 1795885377.960608
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：核对模型 C 敞开侧、三面墙和独立家具的外形。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_20",
+      "progress_item_id": null,
+      "created_at": 1795885389.9763942
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：核对模型 C 所有部件的选区编号和相对范围以清点家具。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_21",
+      "progress_item_id": null,
+      "created_at": 1795885395.8240077
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：确定原位模型 C 的保守世界范围和资产到世界的位置。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_22",
+      "progress_item_id": null,
+      "created_at": 1795885395.8771222
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：核对部件 C040 的座面、椅背和支脚外形。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_23",
+      "progress_item_id": null,
+      "created_at": 1795885424.1183295
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：用整张椅子沿竖直方向的投影检查是否超出地板边界。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_24",
+      "progress_item_id": null,
+      "created_at": 1795885424.4771235
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：核验 C002 在地板顶高的整段墙底及开口，并测椅子完整占地至开口的最短距离。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_25",
+      "progress_item_id": null,
+      "created_at": 1795885424.6771414
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：检查整张椅子 C040 与墙体 C002 的三维材料是否穿入。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_26",
+      "progress_item_id": null,
+      "created_at": 1795885424.790038
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：核验 C004 在地板顶高的整段墙底及开口，并测椅子完整占地至开口的最短距离。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_28",
+      "progress_item_id": null,
+      "created_at": 1795885437.6079211
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：核验 C003 在地板顶高的整段墙底及开口，并测椅子完整占地至开口的最短距离。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_29",
+      "progress_item_id": null,
+      "created_at": 1795885437.7127957
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：检查整张椅子 C040 与墙体 C003 的三维材料是否穿入。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_30",
+      "progress_item_id": null,
+      "created_at": 1795885437.8050075
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：检查整张椅子 C040 与墙体 C004 的三维材料是否穿入。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_31",
+      "progress_item_id": null,
+      "created_at": 1795885437.9412577
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：测量截面",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_32",
+      "progress_item_id": null,
+      "created_at": 1795885438.0967915
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：geometry-measure-cell-footprint-distance",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_33",
+      "progress_item_id": null,
+      "created_at": 1795885438.1064208
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：搜索几何工具",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_34",
+      "progress_item_id": null,
+      "created_at": 1795885438.1159353
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：紧邻地板顶面截取左墙水平闭环，复核直墙、室内侧及两个开口边缘。 · 截面积 0.599999 m² · 已检验 20 个三角面 · 回放几何 16 条空间线段",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_35",
+      "progress_item_id": null,
+      "created_at": 1795885454.447125
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：定位整张椅子的保守世界包络，以便与地板闭环逐边核对。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_36",
+      "progress_item_id": null,
+      "created_at": 1795885454.4949205
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：在已证地板顶高 Z=0 m 提取闭合边界，核对地板形状及内部覆盖。 · 已检验 10 个三角面 · 回放几何 4 条空间线段",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_37",
+      "progress_item_id": null,
+      "created_at": 1795885454.5314217
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：在地板顶面下 0.5 mm 复核共面歧义，检查矩形内部与孔洞。 · 截面积 19.2 m² · 已检验 10 个三角面 · 回放几何 8 条空间线段",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_38",
+      "progress_item_id": null,
+      "created_at": 1795885479.094739
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：geometry-check-cell-passage",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_39",
+      "progress_item_id": null,
+      "created_at": 1795885479.2100866
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：geometry-select-cells",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_40",
+      "progress_item_id": null,
+      "created_at": 1795885479.2195587
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：保存题04原位基准、家具和门洞及其几何回执供原位复验。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_41",
+      "progress_item_id": null,
+      "created_at": 1795885479.2514892
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：在框内高度对照 C003 自身墙厚与邻墙，区分高处开洞和连续墙体。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_42",
+      "progress_item_id": null,
+      "created_at": 1795885491.6570601
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：在框内高度对照 C004 自身墙厚与邻墙，区分高处开洞和连续墙体。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_43",
+      "progress_item_id": null,
+      "created_at": 1795885491.7086914
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：保存题04四项原位检查及其几何回执供原位复验。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_44",
+      "progress_item_id": null,
+      "created_at": 1795885522.9406705
+    },
+    {
+      "role": "assistant",
+      "event_type": "activity",
+      "content": "完成：核对原位快照上已保存的四项检查和实际证据编号。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": "item_45",
+      "progress_item_id": null,
+      "created_at": 1795885523.0204022
+    },
+    {
+      "role": "assistant",
+      "event_type": "message",
+      "content": "**模型 C 原位检查结果：四项中三项通过，唯一不通过的是距门距离。** 房间内只有一把椅子 `C040`。它的完整占地位于地板内，与三面墙均分离，但占地边缘到左墙门洞底边的最短距离仅为 **0.4695 m**，比规定的 **1.000 m** 少约 **0.531 m**。\n\n## 问题回答情况\n\n- [x] **家具数量｜通过。** 1 个房间有 1 件家具。模型 C 共 14 个部件，`C040` 的独立视图可辨认出椅背、座面和椅腿。门、窗、画框及其部件按题意排除。回执 `66`、`117`。\n- [x] **完整占地｜通过。** 整张椅子的竖直投影包含在世界坐标 `X=[5.050, 5.550] m`、`Y=[−0.650, −0.050] m` 的保守包络内。该包络全部落在矩形地板内，越界面积为 **0 m²**。回执 `145`、`146`、`163`。\n- [x] **距各门洞｜不通过。** 三面墙共查到 1 个落地门洞，位于左墙 `C002`。椅子到门洞的距离区间为 **[0.468896, 0.470104] m**，中点误差上界为 **0.604 mm**，整个区间均低于 1 m。后墙 `C003` 和右墙 `C004` 的墙底均连续。回执 `119`、`132`、`133`、`144`。\n- [x] **穿墙情况｜通过。** 椅子与左墙 `C002`、后墙 `C003`、右墙 `C004` 的三维材料交叠体积各为 **0 m³**。三对均判定为分离，未检查的候选格对数均为 0。回执 `120`、`134`、`135`。\n\n## 问题位置与复验基准\n\n从敞开侧向里看，世界坐标 `+X` 向右、`+Y` 向后、`+Z` 向上。地板 `C001` 顶面为 `Z=0`，左右边界为 `X=4.600、9.400 m`，前后边界为 `Y=−2.000、2.000 m`。0.1 m 粗格未能单独判定薄地板的内部覆盖，因此复核了顶面四边，并在顶面下 0.5 mm 取得单一闭环截面，面积为 **19.200 m²**。回执 `118`、`146`、`163`。\n\n门洞底边位于左墙室内侧，两端约为 **`(4.600, −1.550, 0)`** 和 **`(4.600, −0.550, 0)` m**，按墙体开口计宽 **1.000 m**。一组最近点位于椅子靠门的一侧：椅子投影边缘约为 **`(5.070, −0.629, 0)` m**，门洞底边对应点约为 **`(4.600, −0.629, 0)` m**。回执 `119`、`144`。\n\n**工程留档。** 从空场景 `main/0` 导入题定 GLB，按原位实例化模型 C，检查快照为 **`main/1`，世界版本 `1`，实体 `room-C`**。场景历史仅有这一次实例化，家具未移动或删除。查询阶段源 GLB 读取和解码次数均为 0。基准与结果已保存为 `q04-datum`、`q04-results`，并已读回核对。回执 `4`、`8`、`26`、`55`、`164`、`210`、`211`。",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "activity_item_id": null,
+      "progress_item_id": null,
+      "created_at": 1795885567.8648052
+    }
+  ],
+  "turns": [
+    {
+      "document_id": "f401803547b84d5d8acb3b1a0773b458",
+      "trace_id": "afa636a0178c437d97f3fc1b5a9de3f3",
+      "codex_thread_id": "01a22319-440b-7cf3-81ca-012a39d7bb20",
+      "started_at": 1795885187.670755,
+      "completed_at": 1795885567.8817298,
+      "status": "completed",
+      "duration_ms": 380219,
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high",
+      "error": null,
+      "exit_code": 0,
+      "token_usage": null,
+      "total_token_usage": null,
+      "finished_at": 1795885567.8817298,
+      "usage_samples": []
+    }
+  ],
+  "configured": true,
+  "model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "tool_profile": "voxel",
+  "codex_available": true,
+  "project_settings": {
+    "import_voxel_size_m": 0.1,
+    "minimum_cell_size_m": 0.001
+  }
+}

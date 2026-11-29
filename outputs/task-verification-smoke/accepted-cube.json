@@ -1,0 +1,312 @@
+{
+  "workbench": "http://127.0.0.1:5199/project/9cbd479a360647768e0ed35da7d47a1b/",
+  "task": "在空白工程中放入附件 cube.glb 中的立方体，保持原形和原始尺度，量取并报告边长。交付一份仅包含该立方体的 GLB 文件。",
+  "constraints": "长度使用米，允许误差为 1 mm。",
+  "original_attachment": [
+    "cube.glb"
+  ],
+  "planner": {
+    "constraints": [
+      "保持 cube.glb 中立方体的原形和原始物理尺度；不得按包围盒尺寸另建立方体，也不得为对齐读数而缩放或重塑模型。",
+      "用户指定长度单位为米，允许误差为 1 mm（0.001 m）。测量与回读核验沿用该容差，不另设更宽的验收容差；该容差不是修改源几何的许可。",
+      "最终 GLB 仅包含目标立方体。测量标记、辅助几何、默认相机、灯光和其他场景对象均不随文件交付。"
+    ],
+    "deliverables": [
+      "解题 AI 指定的交付快照，附立方体的 source mesh／节点对应关系、场景对象清单、有效单位与变换、源边和快照对应边的测量记录，供验证 AI 复核。",
+      "由验证 AI 从指定快照导出并独立回读的一份 GLB，仅含源立方体。",
+      "以米表示的边长报告，注明测量依据、误差界，以及 GLB 回读后对形状、尺度和对象数量的核验结论。"
+    ],
+    "inputs": [
+      "用户原始任务：在空白工程中放入附件 cube.glb 中的立方体，保持原形和原始尺度，量取并报告边长，交付仅包含该立方体的 GLB。",
+      "cube.glb 的随附摘要直接给出：坐标为以米表示的源场景坐标，已转换为 Z-up，尚未进行资产重居中；网格实例数为 1，三角形实例数为 12。",
+      "cube.glb 摘要给出的场景包围盒与索引 0 网格的包围盒相同，均为 [[-6.5, -1.25, 0.0], [-4.0, 1.25, 2.5]] m；该网格含 12 个面，无省略的网格包围盒。这些数值用于定位和交叉检查，不是独立的棱长实测记录。"
+    ],
+    "steps": [
+      "解题 AI：建立空白工程，清除默认对象。读取 cube.glb 的网格、节点层级和有效变换，记录导入时的单位及轴转换；在与摘要一致的坐标系和重居中前的状态下核对实例数与包围盒，避免重复进行单位或轴转换。",
+      "解题 AI：在源模型上按空间位置识别角点和六个方形面，区分立方体的 12 条外棱与共面三角形的面内对角线。若顶点因面或属性接缝而重复，仅在测量记录中对应，不改动源网格。",
+      "解题 AI：对每条外棱，将端点变换到同一正交世界坐标系并以米表示，按 L = √[(x₂−x₁)² + (y₂−y₁)² + (z₂−z₁)²] 求长，记录端点、边长范围及读数精度。仅在几何确认为立方体且同一报告值对各棱的偏差计入误差后均不超过 0.001 m 时，报告单一边长；包围盒跨度仅在棱与坐标轴平行时才可直接对照棱长。",
+      "解题 AI：将确认的源实例保留在空白工程中，保持有效变换，不做不必要的重居中或缩放。核对快照中对应角点、面连接及各棱物理长度，排除其他对象；指定该快照并交接源数据对应表、实测读数和场景清单。",
+      "验证 AI：从指定快照最终导出 GLB，在独立空场景回读实际导出文件。核查文件内容及实例数，在统一单位和轴系后比对源与回读模型的角点布局、表面和对应棱长，确认没有附加对象、形变或尺度变化。",
+      "验证 AI：依据端点读取精度、坐标变换和报告舍入评估误差。若偏差的可能区间跨越 0.001 m 边界，改用未舍入的顶点坐标补测；仍不能判定则标记未决，不宣称达标。通过后交付已回读的 GLB 及边长报告。"
+    ],
+    "tasks": [
+      "确认 cube.glb 中目标立方体的源几何和有效物理尺度，将源实例原样置于空白工程。",
+      "直接量取立方体外棱，以米报告边长，并验证读数满足用户给定的 1 mm 容差。",
+      "准备仅含立方体的交付快照，完成 GLB 导出与回读核验。"
+    ],
+    "unknowns": [
+      "cube.glb 的实际顶点坐标、三角面连接及节点变换待读取；摘要中的实例数、面数与包围盒不能单独证明外棱等长或相邻棱正交。",
+      "实测棱长、测量误差界，以及最终导出文件在回读后的几何、尺度与内容一致性均待核实。"
+    ]
+  },
+  "solver_model": "gpt-6.2-astra",
+  "solver_report": [
+    "**立方体边长为 2.500 m。** 按源网格的 12 个三角面识别出 6 个正方形面和 8 个角点，逐条测量了 12 条外棱。每条棱在源网格与快照中的读数均为 2.500 m，快照测量误差上界为 \\(10^{-9}\\) m，满足 1 mm 容差。\n\n**交付快照为 `main` 分支第 `1` 步**，场景中只有 `cube.glb` 网格 `0` 对应的实体 `A002`。快照保留了源模型的形状、尺度和位置。例如，在 Z 向上的世界坐标系中，一条底棱从 `(-6.5, -1.25, 0)` m 延伸至 `(-4.0, -1.25, 0)` m。\n\n导入、实例化和场景清单见回执 `21–24`。六个面的三角面编号、八个角点及十二条棱的对应读数已保存为工程记录 `cube-edge-measurement`（回执 `43`）。\n\n**待验证 AI 完成**：从该快照导出 `A002` 的索引三角网格，独立回读最终 GLB，复核对象数量、形状和尺度后发布。"
+  ],
+  "solver_tools": [
+    {
+      "id": 20,
+      "tool": "state_read",
+      "status": "ok"
+    },
+    {
+      "id": 21,
+      "tool": "import_model",
+      "status": "ok"
+    },
+    {
+      "id": 22,
+      "tool": "instantiate_geometry_asset",
+      "status": "ok"
+    },
+    {
+      "id": 23,
+      "tool": "state_read",
+      "status": "ok"
+    },
+    {
+      "id": 24,
+      "tool": "list_geometry_parts",
+      "status": "ok"
+    },
+    {
+      "id": 25,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 26,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 27,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 28,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 29,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 30,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 31,
+      "tool": "geometry-inspect-planar-patch",
+      "status": "ok"
+    },
+    {
+      "id": 32,
+      "tool": "geometry-inspect-planar-patch",
+      "status": "ok"
+    },
+    {
+      "id": 33,
+      "tool": "geometry-inspect-planar-patch",
+      "status": "ok"
+    },
+    {
+      "id": 34,
+      "tool": "geometry-inspect-planar-patch",
+      "status": "ok"
+    },
+    {
+      "id": 35,
+      "tool": "geometry-inspect-planar-patch",
+      "status": "ok"
+    },
+    {
+      "id": 36,
+      "tool": "geometry-inspect-planar-patch",
+      "status": "ok"
+    },
+    {
+      "id": 37,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 38,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 39,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 40,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 41,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 42,
+      "tool": "geometry-measure-section",
+      "status": "ok"
+    },
+    {
+      "id": 43,
+      "tool": "project-save-finding",
+      "status": "ok"
+    }
+  ],
+  "verification": {
+    "run_id": "77bfe85ead7d40afb1bf61a93ba80e5c",
+    "status": "passed",
+    "rounds": [
+      {
+        "status": "passed",
+        "summary": "立方体边长为 2.500 m，满足 1 mm 容差。最终 GLB 已回读核验，仅含源立方体，形状、尺度和位置均保持不变。",
+        "checks": [
+          {
+            "evidence": [
+              "snapshot:9cbd479a360647768e0ed35da7d47a1b:main:0",
+              "call:21",
+              "call:22",
+              "call:24",
+              "snapshot:9cbd479a360647768e0ed35da7d47a1b:main:1"
+            ],
+            "reason": "main 第 0 步为 0 个实体。导入结果从附件 cube.glb 读取了 12 个源三角面，唯一部件的源节点为 A002、源网格为 G_A002。第 1 步实例化的是同一导入资产，终态快照仅有实体 A002，并非按包围盒重建的立方体。",
+            "requirement": "从空白工程开始，放入附件中的立方体。",
+            "status": "passed"
+          },
+          {
+            "evidence": [
+              "call:21",
+              "call:23",
+              "call:24",
+              "call:31",
+              "call:32",
+              "call:33",
+              "call:34",
+              "call:35",
+              "call:36",
+              "export:cube.glb"
+            ],
+            "reason": "工程使用米，导入时将 Y 向上转换为 Z 向上，实例平移为 (−6.5, −1.25, 0) m。索引曲面检查将 12 个源三角面分为 6 对，每对有 4 个角点、面积为 6.25 m²；六面法向分别沿三个坐标轴的正负方向。最终 GLB 回读为 12 个三角面，世界包围盒从 (−6.5, −1.25, 0) 到 (−4, 1.25, 2.5) m，与源场景一致。回读的是索引曲面，而非体素外壳。",
+            "requirement": "保持源立方体的形状和原始物理尺度。",
+            "status": "passed"
+          },
+          {
+            "evidence": [
+              "call:25",
+              "call:26",
+              "call:27",
+              "call:28",
+              "call:29",
+              "call:30",
+              "call:37",
+              "call:38",
+              "call:39",
+              "call:40",
+              "call:41",
+              "call:42",
+              "call:43"
+            ],
+            "reason": "按相邻正交面的交线识别 12 条外棱，排除了同一方形面内的三角形对角线。例如，底棱端点为 (−6.5, −1.25, 0) 和 (−4, −1.25, 0) m，距离为 2.500 m。局部与世界坐标的对应外棱读数均为 2.500 m。测量记录给出的快照误差界为 10⁻⁹ m；独立端点读数也支持在 0.001 m 容差内报告该值。",
+            "requirement": "直接量取外棱，以米报告边长，允许误差为 0.001 m。",
+            "status": "passed"
+          },
+          {
+            "evidence": [
+              "export:cube.glb"
+            ],
+            "reason": "已回读文件 cube.glb，大小为 1684 字节，SHA-256 为 b0c979bb65d564ea7ede1dcdab6a685ade8bf2d049b58bf9d86bd8ab509970f1。记录包含下载地址，交付物不只是工程快照。",
+            "requirement": "交付一份可下载的 GLB 文件。",
+            "status": "passed"
+          },
+          {
+            "evidence": [
+              "snapshot:9cbd479a360647768e0ed35da7d47a1b:main:1",
+              "export:cube.glb"
+            ],
+            "reason": "导出取自 main 第 1 步的唯一实体 A002。文件回读仅有目标网格 A002，共 12 个三角面；曲面封闭、绕序一致，边界边、非流形边、重复面和退化面均为 0。没有附加场景对象随立方体交付。",
+            "requirement": "最终 GLB 仅包含目标立方体。",
+            "status": "passed"
+          }
+        ],
+        "feedback": "验收通过，无需返工。[下载 cube.glb](/api/documents/9cbd479a360647768e0ed35da7d47a1b/verified-exports/a6803677abb84254bb68f026b498c292/cube.glb)",
+        "artifacts": [
+          {
+            "filename": "cube.glb",
+            "document_id": "9cbd479a360647768e0ed35da7d47a1b",
+            "branch": "main",
+            "step": 1,
+            "world_version": 1,
+            "entity_ids": [
+              "A002"
+            ],
+            "part_ids": [],
+            "surface": "indexed",
+            "download_url": "/api/documents/9cbd479a360647768e0ed35da7d47a1b/verified-exports/a6803677abb84254bb68f026b498c292/cube.glb",
+            "sha256": "b0c979bb65d564ea7ede1dcdab6a685ade8bf2d049b58bf9d86bd8ab509970f1",
+            "byte_length": 1684,
+            "triangle_count": 12,
+            "mesh_count": 1,
+            "meshes": [
+              {
+                "node": "A002",
+                "triangle_count": 12,
+                "boundary_edge_count": 0,
+                "nonmanifold_edge_count": 0,
+                "duplicate_face_count": 0,
+                "degenerate_face_count": 0,
+                "watertight": true,
+                "winding_consistent": true,
+                "world_bounds_m": [
+                  [
+                    -6.5,
+                    -1.25,
+                    0.0
+                  ],
+                  [
+                    -4.0,
+                    1.25,
+                    2.5
+                  ]
+                ]
+              }
+            ],
+            "unit": "m",
+            "world_up_axis": "Z",
+            "format": "glb"
+          }
+        ],
+        "export_run_id": "a6803677abb84254bb68f026b498c292",
+        "attempt": 1,
+        "trace_id": "77bfe85ead7d40afb1bf61a93ba80e5c"
+      }
+    ]
+  },
+  "download_validation": {
+    "http_status": 200,
+    "mime_type": "model/gltf-binary",
+    "sha256": "b0c979bb65d564ea7ede1dcdab6a685ade8bf2d049b58bf9d86bd8ab509970f1",
+    "mesh_count": 1,
+    "world_extents_m": [
+      2.5,
+      2.5,
+      2.5
+    ],
+    "original_glb_extents_m": [
+      2.5,
+      2.5,
+      2.5
+    ]
+  }
+}

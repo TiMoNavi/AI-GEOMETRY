@@ -1,0 +1,607 @@
+{
+  "run_id": "8420b4f1247a4937a66a476d38917e72",
+  "status": "passed",
+  "rounds": [
+    {
+      "status": "passed",
+      "summary": "26 项验收全部通过。三个附件各使用一次并保持原位。房间净宽、净深、墙高分别为 4.800、4.000、3.000 m；门洞为 1.000 × 2.100 m，窗洞为 1.400 × 1.400 m。地板顶面为 19.199998856 m²，仅扣整椅投影并集后剩余 18.969998837 m²。正方体体积为 15.625 m³；球网格体积为 4.184582187 m³，理想球体积为 4.188790205 m³，有符号相对差为 −0.100459%。球网格目标截面距最低点约 174.681 mm，该高度实测面积比 1 m² 大 0.000000483224 m²，高度误差不超过 0.001 mm。",
+      "checks": [
+        {
+          "evidence": [
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:0.glb",
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:1.glb",
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:2.glb",
+            "snapshot:ade9bc30ada9429fab2b67d281dbcb6c:main:3",
+            "call:5342"
+          ],
+          "reason": "三个输入分别对应 Q03-room、A-cube、A-sphere。main 第 3 步快照恰有这三个实体，每个实体的几何引用均匹配相应输入资产；状态回读也给出 3 个实体、3 个资产。",
+          "requirement": "核验新工程中已上传 Q03-room.glb、A-cube.glb、A-sphere.glb 三个附件，且各使用一次。",
+          "requirement_id": "R1",
+          "status": "passed",
+          "source": "在新工程中上传下列三个文件，各使用一次，保持原始摆放。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:0.glb",
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:1.glb",
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:2.glb",
+            "snapshot:ade9bc30ada9429fab2b67d281dbcb6c:main:3",
+            "call:5388",
+            "call:5600",
+            "call:5477"
+          ],
+          "reason": "逐件比较源放置与同一快照的实例平移，三者均逐分量相等：Q03-room 约为 (4.399999619, −2, −0.119999997) m，A-cube 为 (−6.5, −1.25, 0) m，A-sphere 约为 (−9.299999237, −0.999999225, 0) m。三件的资产引用分别相同、几何版本均为 0；房间、方块和球的回执分别给出轴映射 [1,2,3]，没有附加旋转。因此各自朝向和彼此相对摆放均未改变。",
+          "requirement": "将三个附件各自的源放置与同一工程快照中的对应实例逐件对照，核验位置、朝向及彼此的相对摆放保持原样。",
+          "requirement_id": "R2",
+          "status": "passed",
+          "source": "在新工程中上传下列三个文件，各使用一次，保持原始摆放。",
+          "evidence_kind": "preserved_pose"
+        },
+        {
+          "evidence": [
+            "call:5597",
+            "call:5599",
+            "call:5677"
+          ],
+          "reason": "两个基准点回执分别使用 LeftWall、Floor 和 RightWall、BackWall；投影回执使用同一 Q03-room 资产中的 Chair，覆盖其全部 176 个三角面。五个指定部件均有实际测量。",
+          "requirement": "核验模型 C 的测量对象包括地板 Floor、三面墙 LeftWall、BackWall、RightWall 及整椅 Chair。",
+          "requirement_id": "R3",
+          "status": "passed",
+          "source": "| [模型/Q03-room.glb](模型/Q03-room.glb) | 模型 C 的地板 Floor、三面墙 LeftWall / BackWall / RightWall、整椅 Chair。墙体保留原门洞和窗洞 |",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:0.glb",
+            "snapshot:ade9bc30ada9429fab2b67d281dbcb6c:main:3",
+            "call:5676",
+            "call:5801",
+            "call:5675",
+            "call:5772",
+            "call:5802"
+          ],
+          "reason": "快照引用源房间资产，几何版本为 0。左墙 28 面网格的内表面轮廓和墙厚内截线均显示接地门洞；后墙 32 面网格的内表面有独立内环，墙厚内截线也有相同的四条窗边。两处开口均来自保留的源墙体。",
+          "requirement": "对照 Q03-room.glb 的源墙体，核验工程中的墙体保留了原门洞和窗洞。",
+          "requirement_id": "R4",
+          "status": "passed",
+          "source": "| [模型/Q03-room.glb](模型/Q03-room.glb) | 模型 C 的地板 Floor、三面墙 LeftWall / BackWall / RightWall、整椅 Chair。墙体保留原门洞和窗洞 |",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:1.glb",
+            "call:5526"
+          ],
+          "reason": "体积回执的实体为 A-cube，资产引用匹配 A-cube.glb，唯一参与积分的部件为 A002。",
+          "requirement": "核验所选正方体是 A-cube.glb 中模型 A 的部件 A002。",
+          "requirement_id": "R5",
+          "status": "passed",
+          "source": "| [模型/A-cube.glb](模型/A-cube.glb) | 模型 A 的正方体，部件 A002 |",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "input:ade9bc30ada9429fab2b67d281dbcb6c:2.glb",
+            "call:5527",
+            "call:5746"
+          ],
+          "reason": "体积和截面回执均指向 A-sphere.glb 对应资产、实体 A-sphere、部件 A001。",
+          "requirement": "核验所选球是 A-sphere.glb 中模型 A 的部件 A001。",
+          "requirement_id": "R6",
+          "status": "passed",
+          "source": "| [模型/A-sphere.glb](模型/A-sphere.glb) | 模型 A 的球，部件 A001 |",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "call:5342",
+            "call:5597",
+            "call:5599",
+            "call:5800",
+            "call:5640"
+          ],
+          "reason": "工程为米制、Z 向上。Floor 顶面在 z=0，前边在 y=−2；后墙内面在 y≈2，故向里为 +Y。左墙内面 x≈4.6，右墙内面 x≈9.4，故向右为 +X。实测选的是左墙最大 X、右墙最小 X、后墙最小 Y，符合内表面基准。",
+          "requirement": "核验测量参照系以从敞开侧向内看的右、向里、向上为三个正方向，前边界取地板顶面靠观察者的一边，净尺寸以室内侧表面为准。",
+          "requirement_id": "R7",
+          "status": "passed",
+          "source": "- 从房间敞开的一侧向内看，定义右、向里和向上为三个正方向。地板顶面靠观察者的一边为前边界。净尺寸以室内侧表面为准。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5597",
+            "call:5599"
+          ],
+          "reason": "右墙内面减左墙内面：9.399999618530273 − 4.599999904632568 = 4.799999713897705 m，报告为 4.800 m。",
+          "requirement": "核验报告的房间净宽为左、右墙室内侧表面之间的横向距离。",
+          "requirement_id": "R8",
+          "status": "passed",
+          "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5800",
+            "call:5597",
+            "call:5599"
+          ],
+          "reason": "地板顶面前边两端均在 y=−2 m；后墙内面 y=1.9999998807907104 m。向里间距为 3.9999998807907104 m，报告为 4.000 m。",
+          "requirement": "核验报告的房间净深为地板顶面前边界至后墙室内侧表面的向里距离。",
+          "requirement_id": "R9",
+          "status": "passed",
+          "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5597",
+            "call:5599"
+          ],
+          "reason": "Floor 最高表面 z=0 m，BackWall 墙顶 z=3 m，高差为 3.000 m，未计入地板厚度。",
+          "requirement": "核验报告的墙高为地板顶面至墙顶的竖向距离。",
+          "requirement_id": "R10",
+          "status": "passed",
+          "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5801",
+            "call:5676",
+            "call:5772",
+            "call:5675",
+            "call:5802"
+          ],
+          "reason": "左墙内面门边 y=−1.549999952、−0.549999952 m，宽 1.000 m；z=0、2.099999905 m，高 2.100 m。后墙内面窗边 x=6.300000191、7.699999809 m，宽 1.400 m；z=0.899999917、2.299999952 m，高 1.400 m。窗边坐标取自共面截取返回的边线端点，未使用其未确定的截面积；墙厚内的完整截线与其一致。",
+          "requirement": "逐值核验门洞开口宽、高和窗洞开口宽、高共四个报告值，均以对应墙体的实际开口边界为准。",
+          "requirement_id": "R11",
+          "status": "passed",
+          "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5771",
+            "call:5800"
+          ],
+          "reason": "共面截取定位 Floor 顶面为面 4、5；这两个面在 z=0 水平面上的正投影等于其实际面积，回读为 19.19999885559082 m²，报告为 19.199998856 m²，尚未扣椅子。",
+          "requirement": "核验报告了 Floor 顶面的面积，且该值尚未扣除椅子占地。",
+          "requirement_id": "R12",
+          "status": "passed",
+          "source": "2. 计算地板顶面面积，以及扣除整椅占地后的剩余面积。椅腿、座面和靠背的投影重叠部分只扣一次。地板面积只扣除椅子占地。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5677",
+            "call:5727"
+          ],
+          "reason": "整椅 176 个三角面全部沿 Z 投影到地板平面，按投影多边形并集得到 0.23000001907348633 m²。以地板轮廓裁切后面积不变；椅腿、座面及靠背的重叠区没有重复累计。",
+          "requirement": "核验椅子占地取整椅在地板顶面上的垂直投影并集，椅腿、座面和靠背投影的重叠区域只计一次。",
+          "requirement_id": "R13",
+          "status": "passed",
+          "source": "- 椅子占地取整椅在地板顶面上的垂直投影并集。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5800",
+            "call:5677",
+            "call:5727"
+          ],
+          "reason": "19.19999885559082 − 0.23000001907348633 = 18.969998836517334 m²，与仅选 Chair 时地板域的未覆盖面积一致，报告为 18.969998837 m²。",
+          "requirement": "核验报告的剩余面积等于地板顶面面积减去整椅投影并集面积，不扣除其他对象的占地。",
+          "requirement_id": "R14",
+          "status": "passed",
+          "source": "2. 计算地板顶面面积，以及扣除整椅占地后的剩余面积。椅腿、座面和靠背的投影重叠部分只扣一次。地板面积只扣除椅子占地。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5526",
+            "call:5527"
+          ],
+          "reason": "报告列出的 A-cube/A002（12 个三角面）和 A-sphere/A001（16,128 个三角面）分别匹配两个源网格体积回执。两者各有一个闭合壳体。",
+          "requirement": "核验第 3 项报告列出了实际用于体积计算的正方体 A002 网格和球 A001 网格。",
+          "requirement_id": "R15",
+          "status": "passed",
+          "source": "- 第 3 项列出所用网格、球的网格体积、理想球体积及相对差。该体积比较的相对误差容许 0.3%。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "call:5600",
+            "call:5601",
+            "call:5526"
+          ],
+          "reason": "A002 对角的坐标极值分别为 (−6.5, −1.25, 0) m 和 (−4, 1.25, 2.5) m，三轴尺寸均为 2.5 m。尺寸乘积 15.625 m³，与闭合网格积分及其上下界完全一致。",
+          "requirement": "核验报告的正方体 A002 体积与附件正方体的实际尺寸相符。",
+          "requirement_id": "R16",
+          "status": "passed",
+          "source": "3. 计算正方体和球的体积。球需同时给出网格测量和按理想球计算的结果，并比较差异。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5527"
+          ],
+          "reason": "A001 的源三角网格积分区间为 [4.184582186970585, 4.1845821869705855] m³，报告的 4.184582187 m³ 是积分值的九位小数舍入结果。",
+          "requirement": "核验报告的球网格体积与附件 A001 三角网格实际围成的体积相符。",
+          "requirement_id": "R17",
+          "status": "passed",
+          "source": "3. 计算正方体和球的体积。球需同时给出网格测量和按理想球计算的结果，并比较差异。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5603",
+            "call:5606"
+          ],
+          "reason": "网格竖向极值为 0 和 2 m，对应理想半径 (2−0)/2=1 m。理想体积为 4π/3≈4.188790205 m³，与网格积分分开报告。",
+          "requirement": "核验另行报告了按附件球半径计算的理想球体积。",
+          "requirement_id": "R18",
+          "status": "passed",
+          "source": "3. 计算正方体和球的体积。球需同时给出网格测量和按理想球计算的结果，并比较差异。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5527",
+            "call:5603",
+            "call:5606"
+          ],
+          "reason": "以理想体积为分母，100×(4.184582186970585−4π/3)/(4π/3)≈−0.1004590254%。报告 −0.100459%，对该比较结果的相对误差约为 0.0000253%，小于 0.3%。负号表示网格体积较小；验收比较的是报告精度，而非限制网格与理想球本身的差异。",
+          "requirement": "核验报告列出了球网格体积与理想球体积的相对差，并按题定 0.3% 相对误差容许值核验体积比较结果，而非要求两种体积相差不超过 0.3%。",
+          "requirement_id": "R19",
+          "status": "passed",
+          "source": "- 第 3 项列出所用网格、球的网格体积、理想球体积及相对差。该体积比较的相对误差容许 0.3%。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5603",
+            "call:5606",
+            "call:5744",
+            "call:5746"
+          ],
+          "reason": "两个截面法向均为 (0,0,1)，由 A001 实际网格的闭合截线确定。在 z=0.174680 和 0.174681 m 处面积分别约为 0.999995451 和 1.000000483 m²，夹住 1 m²；两者均在网格底部 0 m 与球心 1 m 之间。",
+          "requirement": "核验选定的截面为附件 A001 实际网格上面积为 1 m² 的水平截面，且位于网格最低点与球心之间。",
+          "requirement_id": "R20",
+          "status": "passed",
+          "source": "4. 在附件球网格的最低点到球心之间，找出面积为 1 m² 的水平截面，报告它距网格最低点的高度。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5603",
+            "call:5746"
+          ],
+          "reason": "网格最低点 z=0 m，所报水平面 z=0.174681 m，故距最低点的竖向距离为 174.681 mm。",
+          "requirement": "核验报告的截面高度为该截面距网格最低点的竖向距离。",
+          "requirement_id": "R21",
+          "status": "passed",
+          "source": "4. 在附件球网格的最低点到球心之间，找出面积为 1 m² 的水平截面，报告它距网格最低点的高度。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5744",
+            "call:5746"
+          ],
+          "reason": "实测面积跨过目标值的高度区间为 [174.680, 174.681] mm。报告取上端点，距区间内目标高度不超过 0.001 mm，满足 1 mm 容差。",
+          "requirement": "对照实际网格上目标截面的高度，按 1 mm 长度容差核验所报高度。",
+          "requirement_id": "R22",
+          "status": "passed",
+          "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5746"
+          ],
+          "reason": "在所报高度 0.174681 m，截面回执标记轮廓闭合、截面测量完整，实际面积为 1.000000483223854 m²，与报告的 1.000000483224 m² 一致。",
+          "requirement": "核验报告给出了在所报高度处实际取得的网格截面积，而非仅重述目标面积。",
+          "requirement_id": "R23",
+          "status": "passed",
+          "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5746"
+          ],
+          "reason": "从实测面积减去 1 m²，得到约 +0.000000483224 m²。报告差值的符号、数值和单位均正确。",
+          "requirement": "核验报告给出了所报高度处网格截面积与 1 m² 的差，且差值与所报截面积一致。",
+          "requirement_id": "R24",
+          "status": "passed",
+          "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+          "evidence_kind": "geometry"
+        },
+        {
+          "evidence": [
+            "call:5597",
+            "call:5599",
+            "call:5801",
+            "call:5802",
+            "call:5800",
+            "call:5677",
+            "call:5526",
+            "call:5527",
+            "call:5746"
+          ],
+          "reason": "尺寸对应 Q03-room 的 Floor 和三面墙，门洞对应 LeftWall、窗洞对应 BackWall；面积对应 Floor 顶面和整椅 Chair；两项网格体积分别对应 A002 和 A001，水平截面也对应 A001。回执均在 main 第 3 步、世界版本 3。",
+          "requirement": "核验报告注明了各项测量实际选用的对象，使结果可对应到相应附件及部件。",
+          "requirement_id": "R25",
+          "status": "passed",
+          "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+          "evidence_kind": "state"
+        },
+        {
+          "evidence": [
+            "call:5597",
+            "call:5599",
+            "call:5801",
+            "call:5772",
+            "call:5800",
+            "call:5677",
+            "call:5727",
+            "call:5526",
+            "call:5527",
+            "call:5744",
+            "call:5746"
+          ],
+          "reason": "以附件网格为基准，尺寸报告与回读值差异最大约为 0.0003815 mm（窗宽）；三项面积的报告舍入误差均小于 5×10⁻¹⁰ m²。方块积分与尺寸乘积一致，球网格体积积分区间宽度小于 10⁻¹⁵ m³。截面另有实测面积残差 +0.000000483224 m² 和高度误差上界 0.001 mm，并非仅重述题定容差。",
+          "requirement": "核验报告注明了测量误差，而非仅列出题定容差。",
+          "requirement_id": "R26",
+          "status": "passed",
+          "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+          "evidence_kind": "geometry"
+        }
+      ],
+      "feedback": "无需返工。测量基准和结果分别已保存为工程记录 5640、5821；数值由同一快照的网格测量回执支持。原题要求提交测量结果，不要求导出成品模型。",
+      "artifacts": [],
+      "export_run_id": null,
+      "attempt": 1,
+      "trace_id": "8420b4f1247a4937a66a476d38917e72"
+    }
+  ],
+  "brief_version": 1,
+  "active_trace_id": "8420b4f1247a4937a66a476d38917e72",
+  "requests": [
+    {
+      "context": {
+        "stage": "requirements",
+        "request_id": "eccdcfeeaa9f4b11b34a2cdc8d88a99d"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963177.487146,
+      "sending_ms": 15,
+      "body_sent_ms": 3968,
+      "headers_ms": 6953,
+      "first_event_ms": 6953,
+      "first_output_ms": 6968,
+      "last_event_ms": 36718,
+      "last_output_ms": 36547,
+      "last_sse_ms": 36718,
+      "max_sse_gap_ms": 562,
+      "heartbeat_count": 0,
+      "event_count": 1517,
+      "output_chars": 3562,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 36734
+    },
+    {
+      "context": {
+        "stage": "review",
+        "request_id": "8a03849422424e24b75b309b1c556a19"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963214.9795065,
+      "sending_ms": 0,
+      "body_sent_ms": 3828,
+      "headers_ms": 13812,
+      "first_event_ms": 13828,
+      "first_output_ms": 13843,
+      "last_event_ms": 20359,
+      "last_output_ms": 20218,
+      "last_sse_ms": 20359,
+      "max_sse_gap_ms": 329,
+      "heartbeat_count": 1,
+      "event_count": 300,
+      "output_chars": 565,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 20359
+    },
+    {
+      "context": {
+        "stage": "review",
+        "request_id": "8a79ece284344389bbb34826aae846de"
+      },
+      "attempt": 1,
+      "timeout_s": 360,
+      "started_at": 1795963235.3534908,
+      "sending_ms": 0,
+      "body_sent_ms": 2031,
+      "headers_ms": 7187,
+      "first_event_ms": 7203,
+      "first_output_ms": 7203,
+      "last_event_ms": 90797,
+      "last_output_ms": 90531,
+      "last_sse_ms": 90797,
+      "max_sse_gap_ms": 656,
+      "heartbeat_count": 0,
+      "event_count": 4203,
+      "output_chars": 8759,
+      "http_status": 200,
+      "response_format": "sse",
+      "event": "completed",
+      "elapsed_ms": 90812
+    }
+  ],
+  "requirements": [
+    {
+      "requirement_id": "R1",
+      "requirement": "核验新工程中已上传 Q03-room.glb、A-cube.glb、A-sphere.glb 三个附件，且各使用一次。",
+      "source": "在新工程中上传下列三个文件，各使用一次，保持原始摆放。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R2",
+      "requirement": "将三个附件各自的源放置与同一工程快照中的对应实例逐件对照，核验位置、朝向及彼此的相对摆放保持原样。",
+      "source": "在新工程中上传下列三个文件，各使用一次，保持原始摆放。",
+      "evidence_kind": "preserved_pose"
+    },
+    {
+      "requirement_id": "R3",
+      "requirement": "核验模型 C 的测量对象包括地板 Floor、三面墙 LeftWall、BackWall、RightWall 及整椅 Chair。",
+      "source": "| [模型/Q03-room.glb](模型/Q03-room.glb) | 模型 C 的地板 Floor、三面墙 LeftWall / BackWall / RightWall、整椅 Chair。墙体保留原门洞和窗洞 |",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R4",
+      "requirement": "对照 Q03-room.glb 的源墙体，核验工程中的墙体保留了原门洞和窗洞。",
+      "source": "| [模型/Q03-room.glb](模型/Q03-room.glb) | 模型 C 的地板 Floor、三面墙 LeftWall / BackWall / RightWall、整椅 Chair。墙体保留原门洞和窗洞 |",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R5",
+      "requirement": "核验所选正方体是 A-cube.glb 中模型 A 的部件 A002。",
+      "source": "| [模型/A-cube.glb](模型/A-cube.glb) | 模型 A 的正方体，部件 A002 |",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R6",
+      "requirement": "核验所选球是 A-sphere.glb 中模型 A 的部件 A001。",
+      "source": "| [模型/A-sphere.glb](模型/A-sphere.glb) | 模型 A 的球，部件 A001 |",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R7",
+      "requirement": "核验测量参照系以从敞开侧向内看的右、向里、向上为三个正方向，前边界取地板顶面靠观察者的一边，净尺寸以室内侧表面为准。",
+      "source": "- 从房间敞开的一侧向内看，定义右、向里和向上为三个正方向。地板顶面靠观察者的一边为前边界。净尺寸以室内侧表面为准。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R8",
+      "requirement": "核验报告的房间净宽为左、右墙室内侧表面之间的横向距离。",
+      "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R9",
+      "requirement": "核验报告的房间净深为地板顶面前边界至后墙室内侧表面的向里距离。",
+      "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R10",
+      "requirement": "核验报告的墙高为地板顶面至墙顶的竖向距离。",
+      "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R11",
+      "requirement": "逐值核验门洞开口宽、高和窗洞开口宽、高共四个报告值，均以对应墙体的实际开口边界为准。",
+      "source": "1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R12",
+      "requirement": "核验报告了 Floor 顶面的面积，且该值尚未扣除椅子占地。",
+      "source": "2. 计算地板顶面面积，以及扣除整椅占地后的剩余面积。椅腿、座面和靠背的投影重叠部分只扣一次。地板面积只扣除椅子占地。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R13",
+      "requirement": "核验椅子占地取整椅在地板顶面上的垂直投影并集，椅腿、座面和靠背投影的重叠区域只计一次。",
+      "source": "- 椅子占地取整椅在地板顶面上的垂直投影并集。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R14",
+      "requirement": "核验报告的剩余面积等于地板顶面面积减去整椅投影并集面积，不扣除其他对象的占地。",
+      "source": "2. 计算地板顶面面积，以及扣除整椅占地后的剩余面积。椅腿、座面和靠背的投影重叠部分只扣一次。地板面积只扣除椅子占地。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R15",
+      "requirement": "核验第 3 项报告列出了实际用于体积计算的正方体 A002 网格和球 A001 网格。",
+      "source": "- 第 3 项列出所用网格、球的网格体积、理想球体积及相对差。该体积比较的相对误差容许 0.3%。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R16",
+      "requirement": "核验报告的正方体 A002 体积与附件正方体的实际尺寸相符。",
+      "source": "3. 计算正方体和球的体积。球需同时给出网格测量和按理想球计算的结果，并比较差异。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R17",
+      "requirement": "核验报告的球网格体积与附件 A001 三角网格实际围成的体积相符。",
+      "source": "3. 计算正方体和球的体积。球需同时给出网格测量和按理想球计算的结果，并比较差异。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R18",
+      "requirement": "核验另行报告了按附件球半径计算的理想球体积。",
+      "source": "3. 计算正方体和球的体积。球需同时给出网格测量和按理想球计算的结果，并比较差异。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R19",
+      "requirement": "核验报告列出了球网格体积与理想球体积的相对差，并按题定 0.3% 相对误差容许值核验体积比较结果，而非要求两种体积相差不超过 0.3%。",
+      "source": "- 第 3 项列出所用网格、球的网格体积、理想球体积及相对差。该体积比较的相对误差容许 0.3%。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R20",
+      "requirement": "核验选定的截面为附件 A001 实际网格上面积为 1 m² 的水平截面，且位于网格最低点与球心之间。",
+      "source": "4. 在附件球网格的最低点到球心之间，找出面积为 1 m² 的水平截面，报告它距网格最低点的高度。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R21",
+      "requirement": "核验报告的截面高度为该截面距网格最低点的竖向距离。",
+      "source": "4. 在附件球网格的最低点到球心之间，找出面积为 1 m² 的水平截面，报告它距网格最低点的高度。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R22",
+      "requirement": "对照实际网格上目标截面的高度，按 1 mm 长度容差核验所报高度。",
+      "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R23",
+      "requirement": "核验报告给出了在所报高度处实际取得的网格截面积，而非仅重述目标面积。",
+      "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R24",
+      "requirement": "核验报告给出了所报高度处网格截面积与 1 m² 的差，且差值与所报截面积一致。",
+      "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+      "evidence_kind": "geometry"
+    },
+    {
+      "requirement_id": "R25",
+      "requirement": "核验报告注明了各项测量实际选用的对象，使结果可对应到相应附件及部件。",
+      "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+      "evidence_kind": "state"
+    },
+    {
+      "requirement_id": "R26",
+      "requirement": "核验报告注明了测量误差，而非仅列出题定容差。",
+      "source": "- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+      "evidence_kind": "geometry"
+    }
+  ],
+  "can_retry": false
+}

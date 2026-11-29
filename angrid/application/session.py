@@ -25,6 +25,7 @@ from ..geometry.queries.geometry_area import measure_source_surface_area
 from .. import importers
 from ..visualization import render
 from ..persistence.records import step_changed
+from .project_precision import ProjectPrecisionError, apply_project_precision
 from ..persistence.store import BranchStore
 from ..protocol.tools import DEFAULT_VIEWS, TOOL_REGISTRY
 from ..geometry.assets.volume import effective_import_report, legacy_report_corrections
@@ -58,6 +59,9 @@ def _request_key(tool, entry, tool_version, session_id, branch, args, source_mes
     if entry is not None:
         args = _normalize_numbers(args, {"type": "object", "properties": entry.properties})
     request = [tool, tool_version, session_id, branch, args, source_message, expected_revision]
+    if tool == "import_model":
+        # Older HTTP receipts stored the expanded default and lost whether the caller supplied it.
+        request.append("caller_args")
     try:
         key = json.dumps(request, sort_keys=True, separators=(",", ":"), allow_nan=False)
         if json.loads(key) != request:
@@ -65,6 +69,20 @@ def _request_key(tool, entry, tool_version, session_id, branch, args, source_mes
     except (ValueError, TypeError, RecursionError) as exc:
         raise CallError("invalid_request", "keyed tool requests require finite JSON values") from exc
     return key
+
+
+def _matches_receipt(key, previous_key):
+    if key == previous_key:
+        return True
+    if not key.startswith('["import_model",') or not previous_key.startswith('["import_model",'):
+        return False
+    request, previous = json.loads(key), json.loads(previous_key)
+    if len(previous) != 7 or not isinstance(previous[4], dict) or not isinstance(request[4], dict):
+        return False
+    if "voxel_size_m" not in request[4]:
+        previous[4].pop("voxel_size_m", None)
+    previous.append("caller_args")
+    return json.dumps(previous, sort_keys=True, separators=(",", ":")) == key
 
 
 class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellToolHandlers, RegionFocusHandlers,
@@ -234,7 +252,7 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
                     receipt = self._store.get_receipt(call_id)
                     if receipt is not None:
                         previous_key, previous_response = receipt
-                        if key == previous_key:
+                        if _matches_receipt(key, previous_key):
                             if observe:
                                 observe("receipt")
                             return previous_response
@@ -249,6 +267,7 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
                     raise CallError("unsupported_tool_version", f"unsupported version of {tool}: {tool_version}")
                 if not isinstance(args, dict) or not isinstance(source_message, str):
                     raise CallError("invalid_request", "args must be an object and source_message must be a string")
+                args = apply_project_precision(tool, args, self._store.db)
                 if branch is not None:
                     if not isinstance(branch, str) or not branch.strip():
                         raise CallError("invalid_request", "branch must be a non-empty string")
@@ -293,6 +312,8 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
                                 response["effective_import_report"] = report
             except (WorldError, TypeError, KeyError) as exc:
                 response.update(error=str(exc), error_code=getattr(exc, "code", "invalid_arguments"))
+                if isinstance(exc, ProjectPrecisionError):
+                    receipt_key = None
             else:
                 response["status"] = "ok"
             response["state"] = self._state()
@@ -654,13 +675,8 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
         return {"asset_ref": asset_ref, "index_ready": True, "index_built": built}
 
     def _list_findings(self, *, branch=_OMITTED, step=_OMITTED):
-        if branch is _OMITTED and step is _OMITTED:
-            rows = self._store.db.execute("SELECT body FROM project_findings ORDER BY rowid DESC")
-        else:
-            position = self._snapshot_position(branch, step)
-            rows = self._store.db.execute(
-                "SELECT body FROM project_findings WHERE branch=? AND step=? ORDER BY rowid DESC", position)
-        return {"findings": [json.loads(row[0]) for row in rows]}
+        position = None if branch is _OMITTED and step is _OMITTED else self._snapshot_position(branch, step)
+        return {"findings": self._store.findings(position)}
 
     def _save_finding(self, *, id, title, summary, details=None, evidence_call_ids=None):
         for name, value, limit in (("id", id, 128), ("title", title, 200), ("summary", summary, 4000)):
@@ -676,11 +692,7 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
         finding = {"id": id, "title": title, "summary": summary, "details": details or {},
                    "evidence_call_ids": evidence, "branch": self.branch, "step": self.head,
                    "world_version": self.world["version"]}
-        body = json.dumps(finding, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
-        if len(body.encode("utf-8")) > 512 * 1024:
-            raise WorldError("finding exceeds 512 KiB")
-        self._store.db.execute("INSERT OR REPLACE INTO project_findings(branch,step,id,body) VALUES(?,?,?,?)",
-                               (self.branch, self.head, id, body))
+        self._store.put_finding(finding)
         self.revision += 1
         return finding
 

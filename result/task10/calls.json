@@ -1,0 +1,182 @@
+[
+  {
+    "id": 5332,
+    "tool": "history_read",
+    "source": "mcp",
+    "trace_id": "b8a8598085ee4cb4ba4cf3b76b587394",
+    "client_id": "b7b1d0500bdd4528bc9447fd3372b87a",
+    "call_id": null,
+    "source_message": null,
+    "args": {},
+    "before": {
+      "branch": "main",
+      "head": 2,
+      "tip": 2,
+      "revision": 4,
+      "world_version": 2
+    },
+    "after": {
+      "branch": "main",
+      "head": 2,
+      "tip": 2,
+      "revision": 4,
+      "world_version": 2
+    },
+    "result": {
+      "branch": "main",
+      "head": 2,
+      "tip": 2,
+      "attempt_count": 0,
+      "next_before_step": null,
+      "steps": [
+        {
+          "step": 1,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-dac8bc44d9e730938e5abb31bc6a7a3e055dc4d24ab96d22d49d6b4f81ce661b-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 B-rocket.glb",
+          "version_before": 0,
+          "version_after": 1,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        },
+        {
+          "step": 2,
+          "tool": "instantiate_geometry_asset",
+          "status": "ok",
+          "call_id": "planning-placement-bed6beae46caeb718ff9fa1a95a35dc57282c7eb7c5ca00e8f2765d8b0ec4a03-1",
+          "tool_version": 1,
+          "source_message": "按文件场景原位放置 B-platform.glb",
+          "version_before": 1,
+          "version_after": 2,
+          "hit_count": 1,
+          "change_count": 1,
+          "selection_count": 1
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 16.0,
+    "started_at": "2026-11-29T14:35:26.127+00:00",
+    "finished_at": "2026-11-29T14:35:26.139+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:35:26.127+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:35:26.131+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:35:26.134+00:00",
+        "handler": "_read"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:35:26.139+00:00"
+      }
+    ],
+    "request": {},
+    "title": "history_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 2,
+        "world_version": 2
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 5337,
+    "tool": "branch_project",
+    "source": "mcp",
+    "trace_id": "b8a8598085ee4cb4ba4cf3b76b587394",
+    "client_id": "b7b1d0500bdd4528bc9447fd3372b87a",
+    "call_id": "dock10-copy",
+    "source_message": null,
+    "args": {
+      "name": "第10题 对接成品",
+      "source_branch": "main",
+      "step": 2
+    },
+    "before": {
+      "branch": "main",
+      "head": 2,
+      "tip": 2,
+      "revision": 4,
+      "world_version": 2
+    },
+    "after": {
+      "branch": "main",
+      "head": 2,
+      "tip": 2,
+      "revision": 4,
+      "world_version": 2
+    },
+    "result": {
+      "url": "/project/b9bbd962663b5a4ab33d3ea50243ebb3/",
+      "document": {
+        "id": "b9bbd962663b5a4ab33d3ea50243ebb3",
+        "name": "第10题 对接成品"
+      },
+      "source": {
+        "id": "6955f9b6d46d452a890ee3f848052777",
+        "name": "result · 10 · f4ebafc28415",
+        "branch": "main",
+        "step": 2
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 125.0,
+    "started_at": "2026-11-29T14:35:33.633+00:00",
+    "finished_at": "2026-11-29T14:35:33.767+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T14:35:33.633+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T14:35:33.634+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T14:35:33.638+00:00",
+        "handler": "workspace_branch_project"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T14:35:33.767+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 4
+    },
+    "title": "branch_project [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 2,
+        "world_version": 2
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  }
+]

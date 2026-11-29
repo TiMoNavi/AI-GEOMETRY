@@ -15,10 +15,37 @@ export interface VisualizationTarget {
   entity_id: string;
   part_id?: string;
   role: "subject" | "moving" | "obstacle" | "surface";
+  state?: "select" | "visit";
+  candidate_id?: string;
   depth?: number;
   morton?: number;
   local_bounds_m?: { min: Vec3; max: Vec3 };
   world_pose?: Pose;
+}
+
+export interface DecisionCandidate {
+  id: string;
+  description?: string;
+  target?: VisualizationTarget;
+  has_structure_evidence?: boolean;
+  projections?: Partial<Record<"xy" | "xz" | "yz", string[]>>;
+}
+
+export interface RecordedDecision {
+  kind: "regions" | "actions";
+  candidates: DecisionCandidate[];
+  selected_ids: string[];
+  partial?: boolean;
+  candidate_count?: number;
+  eligible_candidate_count?: number;
+  unknown_only_count?: number;
+  region_budget?: number;
+  strategy_requested?: string;
+  strategy_used?: string;
+  fallback_reason?: string;
+  status?: string;
+  goal?: string;
+  next_tool?: string;
 }
 
 export interface VisualizationCell {
@@ -31,6 +58,17 @@ export interface VisualizationCell {
   origin_m?: Vec3;
   size_m?: number;
   bounds_m?: { min: Vec3; max: Vec3 };
+}
+
+export interface RecordedCellSelection {
+  source: "request" | "result";
+  path: string;
+  entity_id: string;
+  part_id: string;
+  asset_ref?: string;
+  addresses: ([number, number] | [number, number, number | null, number | null])[];
+  total: number;
+  omitted_count?: number;
 }
 
 export interface VisualizationInterval {
@@ -116,10 +154,15 @@ export interface VisualizationReceipt {
   result_summary?: string;
   evidence_summary?: string;
   targets: VisualizationTarget[];
+  asset_geometry?: AssetGeometry;
+  material_view?: MaterialView;
   evidence?: VisualizationEvidence;
+  decision?: RecordedDecision;
   motion?: VisualizationMotion;
+  translation_path?: TranslationPath;
   focus_angle_deg?: number;
   cells?: VisualizationCell[];
+  cell_selections?: RecordedCellSelection[];
   omitted_cells?: number;
   recursion?: Record<string, unknown>;
   operation_trace?: TraversalTrace;
@@ -127,4 +170,33 @@ export interface VisualizationReceipt {
   review_call_id?: number;
   review_tool?: string;
   region_m?: [Vec3, Vec3];
+}
+
+export interface SurfacePatch { face_id: number; dimension: number; vertices_m: Vec3[] }
+
+export type MaterialView = {entity: string; part: string} & (
+  {kind: "volume"} |
+  {kind: "section"; point: Vec3; normal: Vec3; space: "asset_local" | "world"} |
+  {kind: "leaf"; depth: number; morton: number; patches?: SurfacePatch[]} |
+  {kind: "cut"; normal: Vec3; side: "positive" | "negative"});
+
+export interface AssetGeometry {
+  asset_ref: string;
+  part_id?: string;
+  component_id?: string;
+  bounds: {min: Vec3; max: Vec3}[];
+  triangles: [Vec3, Vec3, Vec3][];
+  page?: {offset: number; count: number; total: number};
+}
+
+export interface TranslationPath {
+  moving: VisualizationTarget;
+  fixed: VisualizationTarget;
+  start_offset_m: Vec3;
+  displacement_m: Vec3;
+  complete: boolean;
+  penetration?: boolean;
+  end_support_contact?: boolean;
+  first_contact_t?: number;
+  witnesses: {t: number; label: string; evidence?: VisualizationEvidence}[];
 }

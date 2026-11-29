@@ -61,9 +61,77 @@ export async function listDocuments(): Promise<DocumentLibrary | null> {
   return readResponse<DocumentLibrary>(response);
 }
 
-export async function createDocument(name: string): Promise<WorkspaceDocument> {
+export interface TaskSource {
+  task_statement: string;
+  task_constraints?: string;
+  solution_guidance?: string;
+  task_attachments?: { name: string; data_url: string }[];
+}
+
+export interface TaskBrief {
+  tasks: string[];
+  constraints: string[];
+  inputs: string[];
+  unknowns: string[];
+  deliverables: string[];
+  steps: string[];
+}
+
+export interface TaskBriefState {
+  status: "none" | "running" | "ready" | "failed";
+  brief_version?: number;
+  created_at?: number;
+  task_statement?: string;
+  task_constraints?: string;
+  original_constraints?: string;
+  solution_guidance?: string;
+  clarifications?: { version: number; text: string }[];
+  brief_history?: { brief_version: number; created_at: number; status: string; brief?: TaskBrief | null; error?: string | null }[];
+  planning_scene?: {
+    branch: string;
+    step: number;
+    entity_count: number;
+    models: { name: string; entity_ids: string[]; status?: string }[];
+  } | null;
+  attachment_names?: string[];
+  brief?: TaskBrief | null;
+  planning_progress?: {
+    completed_segments: string[];
+    partial_brief: Partial<TaskBrief>;
+    requests: {
+      context: { segment?: string };
+      started_at: number;
+      event: string;
+      elapsed_ms: number;
+      body_sent_ms: number | null;
+      headers_ms: number | null;
+      first_output_ms: number | null;
+      last_output_ms: number | null;
+      output_chars: number;
+    }[];
+  };
+  error?: string | null;
+}
+
+const taskBriefUrl = `${libraryUrl}/${encodeURIComponent(documentId)}/task-brief`;
+
+export async function getTaskBrief(): Promise<TaskBriefState> {
+  const response = await fetch(taskBriefUrl, { cache: "no-store" });
+  return readResponse<TaskBriefState>(response);
+}
+
+export type TaskBriefRequest = TaskSource | { clarification?: string; expected_version: number };
+
+export async function submitTaskBrief(source?: TaskBriefRequest): Promise<TaskBriefState> {
+  const response = await fetch(taskBriefUrl, {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(source ?? {}),
+  });
+  return readResponse<TaskBriefState>(response);
+}
+
+export async function createDocument(name: string, source: TaskSource): Promise<WorkspaceDocument> {
   const response = await fetch(libraryUrl, {
-    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name}),
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({name, ...source}),
   });
   return (await readResponse<{ document: WorkspaceDocument }>(response)).document;
 }

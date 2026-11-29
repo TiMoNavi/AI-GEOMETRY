@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "run_type": "directed indexed Session-tool replay; no AI turn",
+  "recipe": "experiments/assembly/indexed_docking.py",
+  "recipe_sha256": "4269e0fa3d12eaf72eeb97f72f734bf4ac272eb7ebb9c78326e1ca51879fe145",
+  "adaptation": "Only the two per-part GLB inputs, original placement checks and final readback reference were adapted. The existing acceptance recipe selects surface-level bands and tolerance, recomputes the section registration and runs a displaced negative control. No saved pose or feature correspondence supplied.",
+  "started_utc": "2026-11-28T18:04:08.134955+00:00",
+  "inputs": [
+    {
+      "part_id": "B001",
+      "path": "competition/比赛制作题目和文件路径描述/模型/B-rocket.glb",
+      "sha256": "c583da7e8ef8a51a5d03a0ecf50fd8191411cad951cdfd8c5cd6dfef2e11c50a"
+    },
+    {
+      "part_id": "B002",
+      "path": "competition/比赛制作题目和文件路径描述/模型/B-platform.glb",
+      "sha256": "ce6e447849fea33835f28bde1d1378ad9839fc3fe1db40c0acdf4238a4fbd2ba"
+    }
+  ],
+  "pitch_m": 0.1,
+  "verdict": "pass",
+  "original_translations_m": {
+    "B001": [
+      -0.17821156978607178,
+      -0.6588871479034424,
+      1.100000023841858
+    ],
+    "B002": [
+      -1.7999999523162842,
+      -1.5,
+      0.0
+    ]
+  },
+  "body_slice_world_z_m": [
+    1.2000000178813934,
+    1.4000000059604645
+  ],
+  "platform_slice_world_z_m": 0.3850000128149986,
+  "pivot_world_m": [
+    0.664018631128884,
+    0.21975782507405223,
+    1.5
+  ],
+  "post_rotation_translation_m": [
+    -0.6338404318887783,
+    -0.2339136578554769,
+    -0.8999999761581421
+  ],
+  "horizontal_distance_m": 0.6756251123428452,
+  "engagement_depth_m": 0.3999999761581421,
+  "tip_to_floor_m": 0.030000045895576477,
+  "axis_error_deg": [
+    3.9311925601331117e-08,
+    3.931191451779744e-08
+  ],
+  "support_witness_area_m2": 0.0019303918799340903,
+  "offset_control_m": 0.007999959248161636,
+  "export_moving_vertex_error_m": 7.87498933366061e-08,
+  "export_fixed_vertex_error_m": 1.043081283569336e-07,
+  "decoded_glb_support_area_m2": 0.0019303926993274973,
+  "export_triangle_counts": {
+    "B001": 1278,
+    "B002": 60
+  },
+  "horizontal_direction_deg_from_positive_x": -159.74382777002234,
+  "fit": {
+    "rotation_deg": 40.00000082777108,
+    "rms_m": 2.1325689862353138e-08,
+    "pivot_xy_m": [
+      0.664018631128884,
+      0.21975782507405223
+    ],
+    "pivot_delta_xy_m": [
+      -0.6338404318887783,
+      -0.2339136578554769
+    ],
+    "pairs": [
+      {
+        "moving_contour_id": 0,
+        "socket_contour_id": 2,
+        "clearance_m": 0.0039999509774861245,
+        "moving_area_m2": 0.05600000803999272,
+        "socket_area_m2": 0.05990398946920927
+      },
+      {
+        "moving_contour_id": 1,
+        "socket_contour_id": 1,
+        "clearance_m": 0.003999979624080818,
+        "moving_area_m2": 0.060000004057020315,
+        "socket_area_m2": 0.06406400566540871
+      },
+      {
+        "moving_contour_id": 2,
+        "socket_contour_id": 3,
+        "clearance_m": 0.003999968017372082,
+        "moving_area_m2": 0.040800001609688885,
+        "socket_area_m2": 0.04414400122248136
+      }
+    ],
+    "target_indices": [
+      1,
+      0,
+      2
+    ],
+    "max_residual_m": 2.7278083743818347e-08,
+    "rotation_determined": true
+  },
+  "second_section_fit": {
+    "rotation_deg": 40.00000083422983,
+    "rms_m": 2.1207962832023704e-08,
+    "pivot_xy_m": [
+      0.6640186311141651,
+      0.21975782491349305
+    ],
+    "pivot_delta_xy_m": [
+      -0.6338404318740594,
+      -0.23391365769491773
+    ],
+    "pairs": [
+      {
+        "moving_contour_id": 0,
+        "socket_contour_id": 2,
+        "clearance_m": 0.003999951188323854,
+        "moving_area_m2": 0.05600000803999272,
+        "socket_area_m2": 0.05990398946920927
+      },
+      {
+        "moving_contour_id": 1,
+        "socket_contour_id": 1,
+        "clearance_m": 0.003999979611126549,
+        "moving_area_m2": 0.06000000405702031,
+        "socket_area_m2": 0.06406400566540871
+      },
+      {
+        "moving_contour_id": 2,
+        "socket_contour_id": 3,
+        "clearance_m": 0.003999967940708777,
+        "moving_area_m2": 0.040800001379129314,
+        "socket_area_m2": 0.04414400122248136
+      }
+    ],
+    "target_indices": [
+      1,
+      0,
+      2
+    ],
+    "max_residual_m": 2.7108121707516846e-08,
+    "rotation_determined": true
+  },
+  "sweep": {
+    "complete": true,
+    "penetration": false,
+    "end_support_contact": true,
+    "first_boundary_contact_t_exact": "1",
+    "triangle_pairs_tested": 2185,
+    "stop_reason": "separated_until_end",
+    "support_witness": {
+      "moving_face_id": 99,
+      "fixed_face_id": 18
+    },
+    "geometry_basis": "continuous_translation_indexed_triangles",
+    "parameter_interval": [
+      0,
+      1
+    ],
+    "visited_pairs": 17367,
+    "candidate_pairs_checked": 28546,
+    "source_triangle_reads": 0,
+    "displacement_m": [
+      0,
+      0,
+      -0.8999999761581421
+    ],
+    "start_offset_m": [
+      0,
+      0,
+      0
+    ]
+  },
+  "offset_control": {
+    "complete": true,
+    "penetration": true,
+    "end_support_contact": null,
+    "first_boundary_contact_t_exact": "4194304/7549747",
+    "triangle_pairs_tested": 2186,
+    "stop_reason": "penetration_witness",
+    "geometry_basis": "continuous_translation_indexed_triangles",
+    "parameter_interval": [
+      0,
+      1
+    ],
+    "visited_pairs": 17423,
+    "candidate_pairs_checked": 28446,
+    "source_triangle_reads": 0,
+    "displacement_m": [
+      0,
+      0,
+      -0.8999999761581421
+    ],
+    "start_offset_m": [
+      0.007999959248161636,
+      0,
+      0
+    ]
+  },
+  "calls": [
+    {
+      "tool": "import_model",
+      "elapsed_s": 7.8823,
+      "source_reads": 1
+    },
+    {
+      "tool": "instantiate_geometry_asset",
+      "elapsed_s": 0.005,
+      "source_reads": null
+    },
+    {
+      "tool": "import_model",
+      "elapsed_s": 1.5677,
+      "source_reads": 1
+    },
+    {
+      "tool": "instantiate_geometry_asset",
+      "elapsed_s": 0.0065,
+      "source_reads": null
+    },
+    {
+      "tool": "geometry-survey-surface-levels",
+      "elapsed_s": 0.3895,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-survey-surface-levels",
+      "elapsed_s": 0.2695,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-match-section-contours",
+      "elapsed_s": 0.0243,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-match-section-contours",
+      "elapsed_s": 0.0153,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-measure-section",
+      "elapsed_s": 0.0554,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-measure-section",
+      "elapsed_s": 0.0544,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-measure-section",
+      "elapsed_s": 0.0565,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-rotate",
+      "elapsed_s": 0.0008,
+      "source_reads": null
+    },
+    {
+      "tool": "translate",
+      "elapsed_s": 0.0007,
+      "source_reads": null
+    },
+    {
+      "tool": "motion-check-translation",
+      "elapsed_s": 1.2584,
+      "source_reads": 0
+    },
+    {
+      "tool": "motion-check-translation",
+      "elapsed_s": 1.043,
+      "source_reads": 0
+    },
+    {
+      "tool": "translate",
+      "elapsed_s": 0.0009,
+      "source_reads": null
+    },
+    {
+      "tool": "geometry-measure-section",
+      "elapsed_s": 0.055,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-measure-section",
+      "elapsed_s": 0.0553,
+      "source_reads": 0
+    },
+    {
+      "tool": "geometry-measure-section",
+      "elapsed_s": 0.0549,
+      "source_reads": 0
+    },
+    {
+      "tool": "model-export-geometry",
+      "elapsed_s": 0.0156,
+      "source_reads": 0
+    }
+  ],
+  "export_file": "docking-replay.glb",
+  "export_sha256": "024c0827b9f72c2b9a92ca85ee48a12bf5596cf34ca2def841ce24133b3231cb",
+  "elapsed_s": 12.856,
+  "invocation": "Session.invoke; each tool name is available in voxel profile",
+  "rotation_axis_world": [
+    0,
+    0,
+    1
+  ],
+  "import_elapsed_s": 9.45,
+  "independent_exported_pin_fit": {
+    "method": "Read the final GLB from disk; assign each pin section to its labelled source faces; test strict containment and boundary distance in each platform hole at world z=0.45 m. Cross-reference its envelope with the earlier AI opening; those candidates were not used to solve the pose.",
+    "pairs": [
+      {
+        "input_pin": "insertion_pin_1",
+        "platform_candidate_in_ai_opening": "candidate C",
+        "ai_selection_call_id": 13,
+        "clearance_m": 0.003999970117127527
+      },
+      {
+        "input_pin": "insertion_pin_2",
+        "platform_candidate_in_ai_opening": "candidate A",
+        "ai_selection_call_id": 11,
+        "clearance_m": 0.003999967713140448
+      },
+      {
+        "input_pin": "insertion_pin_3",
+        "platform_candidate_in_ai_opening": "candidate B",
+        "ai_selection_call_id": 12,
+        "clearance_m": 0.003999941897469499
+      }
+    ]
+  }
+}

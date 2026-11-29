@@ -86,6 +86,10 @@ def preview_split_components(asset, source, part_id):
     components = [summary for _, _, _, summary in _candidate_meshes(asset, source, part_id)]
     return {"asset_ref": asset["asset_ref"], "part_id": part_id, "coordinate_space": "asset_local",
             "connectivity": "shared_source_edge", "closed_body_grouping": "even_odd_shell_nesting",
+            "interpretation": "component_count counts candidate mesh groups. Touching objects may share a group "
+                              "and one object may span several groups. For identification, compare cross-sections "
+                              "with geometry-measure-section or inspect source faces in a selected boundary leaf "
+                              "with geometry-read-cell-surface (include_diagnostics=true).",
             "component_count": len(components), "can_split": len(components) >= 2, "components": components}
 
 

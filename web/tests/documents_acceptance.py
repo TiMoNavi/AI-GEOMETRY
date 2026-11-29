@@ -148,6 +148,115 @@ def verify_measurements(first, second):
           "All three queries rejected the absent entity in A and preserved both histories.")
 
 
+def verify_task_brief(browser, url):
+    """Exercise the planner UI with deterministic agent responses; never call a provider."""
+    with browser.new_context(viewport={"width": 1440, "height": 900}) as context:
+        page = context.new_page()
+        phase = "running"
+        messages = []
+        version = 1
+        clarifications = []
+        history = []
+        solving = False
+        statement = "检查两个零件能否装配。"
+        constraints = "不得移动底座。"
+        brief = {"tasks": ["检查配合"], "inputs": ["base.glb"], "unknowns": [], "constraints": [constraints],
+                 "steps": ["确认底座和运动件"], "deliverables": ["配合结论"]}
+
+        def create(route):
+            if route.request.method != "POST":
+                return route.continue_()
+            data = route.request.post_data_json
+            assert data["task_statement"] == statement and data["task_constraints"] == constraints
+            assert data["task_attachments"] == [{"name": "base.glb", "data_url": "data:model/gltf-binary;base64,Z2xURg=="}]
+            # Create only the empty test document; the planner endpoint below supplies its brief.
+            response = page.request.post(route.request.url, data={"name": data["name"]})
+            route.fulfill(response=response)
+
+        def planner(route):
+            nonlocal phase, version
+            if route.request.method == "POST":
+                request = route.request.post_data_json
+                assert request["expected_version"] == version
+                if "clarification" in request:
+                    assert not solving
+                    history.append({"brief_version": version, "created_at": 100 * version,
+                                    "status": phase, "brief": brief, "error": None})
+                    version += 1
+                    if request["clarification"]:
+                        clarifications.append({"version": version, "text": request["clarification"]})
+                else:
+                    assert phase == "failed"
+                phase = "ready"
+            route.fulfill(json={"status": phase, "created_at": 100 * version, "task_statement": statement,
+                                "task_constraints": constraints, "original_constraints": constraints, "brief_version": version,
+                                "planning_scene": {"branch": "main", "step": version, "entity_count": 1,
+                                                   "models": [{"name": "base.glb", "entity_ids": ["base"]}]}
+                                                  if phase == "ready" else None,
+                                "clarifications": clarifications, "brief_history": history,
+                                "attachment_names": ["base.glb"], "brief": brief if phase == "ready" else None,
+                                "error": "模型连接中断" if phase == "failed" else None})
+
+        def solver(route):
+            nonlocal solving
+            if route.request.method == "POST":
+                request = route.request.post_data_json
+                assert request["expected_version"] == version
+                messages.append(request["message"])
+                solving = True
+            events = [{"role": "assistant", "event_type": "message", "content": "第一版报告。",
+                       "trace_id": "first", "created_at": 150}] if messages and not solving else []
+            turns = [{"trace_id": "first", "started_at": 110, "finished_at": 150, "status": "completed"}] if events else []
+            review = {"run_id": "first", "brief_version": 1, "status": "passed", "rounds": []} if events else None
+            route.fulfill(json={"configured": True, "codex_available": True, "model": "test-model", "events": events,
+                                "turns": turns, "verification": review, "status": "running" if solving else "idle", "error": None,
+                                "project_settings": {"import_voxel_size_m": .1, "minimum_cell_size_m": .001}})
+
+        page.route("**/api/documents", create)
+        page.route("**/api/documents/*/task-brief", planner)
+        page.route("**/api/documents/*/agent", solver)
+        page.goto(url)
+        page.get_by_label("新工程名称").fill("拆题界面测试")
+        expect(page.get_by_role("button", name="新建工程并拆题")).to_be_disabled()
+        page.get_by_label("原始题面").fill(statement)
+        page.get_by_label("补充限制（可选）").fill(constraints)
+        page.get_by_label("任务附件").set_input_files({"name": "base.glb", "mimeType": "", "buffer": b"glTF"})
+        page.get_by_role("button", name="新建工程并拆题").click()
+        expect(page.get_by_text("正在准备工程模型与规划快照", exact=True).first).to_be_visible()
+        expect(page.get_by_label("发送给工程 AI")).to_be_disabled()
+        phase = "failed"
+        expect(page.get_by_text("拆题失败", exact=False)).to_be_visible()
+        page.get_by_role("button", name="重试本版拆题").click()
+        expect(page.get_by_text("确认底座和运动件")).to_be_visible()
+        page.get_by_text("查看原始输入").click()
+        expect(page.get_by_text(statement, exact=True)).to_be_visible()
+        assert not messages
+        page.get_by_role("button", name="按清单开始解题").click()
+        expect(page.get_by_role("button", name="停止 AI")).to_be_visible()
+        assert len(messages) == 1
+        page.get_by_text("重新理解提示词", exact=True).click()
+        replan = page.get_by_role("button", name="根据当前模型重新拆题")
+        expect(replan).to_be_disabled()
+        solving = False
+        expect(replan).to_be_enabled(timeout=10000)
+        expect(page.get_by_label("独立验收", exact=True)).to_contain_text("验收通过")
+        page.get_by_label("补充说明（可选）").fill("使用底座顶面为基准。")
+        replan.click()
+        expect(page.get_by_role("heading", name="拆题清单 · 第 2 版")).to_be_visible()
+        expect(page.get_by_text("规划快照 · main 第 2 步", exact=False)).to_be_visible()
+        expect(page.get_by_label("独立验收", exact=True)).to_have_count(0)
+        expect(page.get_by_label("题目逐项验收", exact=True)).to_have_count(0)
+        page.get_by_text("历次补充说明", exact=True).click()
+        expect(page.get_by_text("第 2 版 · 使用底座顶面为基准。")).to_be_visible()
+        page.get_by_text("查看历史清单", exact=True).click()
+        expect(page.get_by_text("第 1 版", exact=True)).to_be_visible()
+        expect(page.get_by_label("补充说明（可选）")).to_have_value("")
+        replan.click()
+        page.get_by_role("button", name="按第 3 版清单解题").click()
+        assert len(messages) == 2 and "第 3 版" in messages[-1]
+        assert clarifications == [{"version": 2, "text": "使用底座顶面为基准。"}]
+
+
 def verify(browser, url, directory, second_url=None):
     second_url = second_url or url
     context = browser.new_context(viewport={"width": 1440, "height": 900}, accept_downloads=True)
@@ -160,13 +269,12 @@ def verify(browser, url, directory, second_url=None):
             data={"tool": "history_read", "args": {"limit": 0}}).json()["state"]
 
     def create(page, label, frontend_url):
-        page.goto(frontend_url)
-        expect(page.get_by_role("heading", name="工程列表", exact=True)).to_be_visible()
-        page.get_by_label("新工程名称").fill(label)
-        page.get_by_role("button", name="新建空白工程").click()
-        page.wait_for_function("location.pathname.startsWith('/project/') && location.pathname.endsWith('/')")
+        response = page.request.post(f"{frontend_url.rstrip('/')}/api/documents", data={"name": label})
+        assert response.status == 201
+        doc_id = response.json()["document"]["id"]
+        page.goto(f"{frontend_url.rstrip('/')}/project/{doc_id}/")
         expect(page.locator(".headline-stats b").first).to_have_text("0")
-        return project_id_from_url(page.url)
+        return doc_id
 
     try:
         homepage_requests = []
@@ -304,6 +412,7 @@ def verify(browser, url, directory, second_url=None):
         print("Two concurrent project files stayed isolated. GLB assets, recursive focus and branch histories survived .angrid export/import.")
     finally:
         context.close()
+    verify_task_brief(browser, url)
 
 
 if __name__ == "__main__":

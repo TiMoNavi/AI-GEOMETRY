@@ -1,0 +1,447 @@
+{
+  "task": 5,
+  "kind": "Targeted follow-up on saved chair placements and clearance to the floor-level opening in wall C002.",
+  "method": "AnGrid Session.invoke on a temporary byte-for-byte copy of the archived project. Step 7 reproduces the submitted geometry. Step 8 is a temporary correction in this follow-up only. Threshold results concern the one measured opening.",
+  "source_project": "outputs/original-ten-20261129-1121/task05/project.angrid",
+  "source_project_sha256": "32cb4c06d9ec62d5ef39e8735a0751345d40bf1c457f18658ab2b1b7abef644d",
+  "input_model": "competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb",
+  "input_model_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2",
+  "measurement_unit": "m",
+  "target_offsets_xy_m": [
+    [
+      0.7,
+      1.62
+    ],
+    [
+      1.6,
+      1.62
+    ],
+    [
+      1.2,
+      2.4
+    ]
+  ],
+  "length_tolerance_m": 0.001,
+  "tool_arguments": {
+    "center_and_datum": {
+      "tool": "geometry-locate-cell-anchor",
+      "basis": "indexed_surface",
+      "tolerance_m": 0.001,
+      "chair_axes": {
+        "x": "C040 center",
+        "y": "C040 center",
+        "z": "C040 min"
+      },
+      "room_axes": {
+        "x": "C002 max",
+        "y": "C001 min",
+        "z": "C001 max"
+      },
+      "offset_formula": "Subtract the room datum from the chair anchor in world coordinates. The first two coordinates yield horizontal offsets and the third yields the gap between chair bottom and floor top."
+    },
+    "door_clearance": {
+      "tool": "geometry-measure-cell-opening-distance",
+      "wall_part_id": "C002",
+      "floor_part_id": "C001",
+      "subject_part_id": "C040",
+      "axis": "z",
+      "normal_axis": "x",
+      "side": "max",
+      "threshold_m": 1.0,
+      "tolerance_m": 0.001,
+      "indexed_grid_pitch_m": 0.001
+    }
+  },
+  "temporary_edit": {
+    "tool": "translate",
+    "ids": [
+      "chair_pos1",
+      "chair_pos2",
+      "chair_pos3"
+    ],
+    "delta": [
+      -0.05,
+      0.0,
+      0.0
+    ],
+    "unit": "m",
+    "base_version": 7
+  },
+  "snapshots": [
+    {
+      "step": 7,
+      "branch": "main",
+      "world_version": 7,
+      "placements": [
+        {
+          "position": 1,
+          "chair_entity": "chair_pos1",
+          "room_entity": "room_pos1",
+          "chair_anchor": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              14.650000019073486,
+              1.6199999999999999,
+              0.12
+            ]
+          },
+          "room_datum": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              13.899999141693115,
+              0.0,
+              0.11999999731779099
+            ]
+          },
+          "offset_from_left_wall_and_front_edge_m": [
+            0.750000877380371,
+            1.6199999999999999
+          ],
+          "bottom_minus_floor_top_m": 2.682209010451686e-09,
+          "x_offset_error_m": 0.05000087738037107,
+          "opening_measurement": {
+            "status": "complete",
+            "indexed_surface_face_reads": 216,
+            "endpoints_world_m": [
+              [
+                13.89975000006637,
+                0.4502500000021499,
+                0.11999999731779099
+              ],
+              [
+                13.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            ],
+            "distance_interval_m": [
+              0.5198964465421263,
+              0.5206035533251352
+            ],
+            "threshold_status": "fail",
+            "nearest_pair_world_m": {
+              "footprint_world_m": [
+                14.42,
+                1.3699999999999999,
+                0.11999999731779099
+              ],
+              "segment_world_m": [
+                13.89975000006637,
+                1.37,
+                0.11999999731779099
+              ]
+            }
+          }
+        },
+        {
+          "position": 2,
+          "chair_entity": "chair_pos2",
+          "room_entity": "room_pos2",
+          "chair_anchor": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              21.550000019073487,
+              1.6199999999999999,
+              0.12
+            ]
+          },
+          "room_datum": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              19.899999141693115,
+              0.0,
+              0.11999999731779099
+            ]
+          },
+          "offset_from_left_wall_and_front_edge_m": [
+            1.6500008773803714,
+            1.6199999999999999
+          ],
+          "bottom_minus_floor_top_m": 2.682209010451686e-09,
+          "x_offset_error_m": 0.05000087738037129,
+          "opening_measurement": {
+            "status": "complete",
+            "indexed_surface_face_reads": 216,
+            "endpoints_world_m": [
+              [
+                19.89975000006637,
+                0.4502500000021499,
+                0.11999999731779099
+              ],
+              [
+                19.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            ],
+            "distance_interval_m": [
+              1.4198964465421267,
+              1.4206035533251355
+            ],
+            "threshold_status": "pass",
+            "nearest_pair_world_m": {
+              "footprint_world_m": [
+                21.32,
+                1.3699999999999999,
+                0.11999999731779099
+              ],
+              "segment_world_m": [
+                19.89975000006637,
+                1.37,
+                0.11999999731779099
+              ]
+            }
+          }
+        },
+        {
+          "position": 3,
+          "chair_entity": "chair_pos3",
+          "room_entity": "room_pos3",
+          "chair_anchor": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              27.150000019073484,
+              2.4000000000000004,
+              0.12
+            ]
+          },
+          "room_datum": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              25.899999141693115,
+              0.0,
+              0.11999999731779099
+            ]
+          },
+          "offset_from_left_wall_and_front_edge_m": [
+            1.2500008773803692,
+            2.4000000000000004
+          ],
+          "bottom_minus_floor_top_m": 2.682209010451686e-09,
+          "x_offset_error_m": 0.05000087738036929,
+          "opening_measurement": {
+            "status": "complete",
+            "indexed_surface_face_reads": 216,
+            "endpoints_world_m": [
+              [
+                25.89975000006637,
+                0.4502500000021499,
+                0.11999999731779099
+              ],
+              [
+                25.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            ],
+            "distance_interval_m": [
+              1.2368045306280275,
+              1.2375116374110364
+            ],
+            "threshold_status": "pass",
+            "nearest_pair_world_m": {
+              "footprint_world_m": [
+                26.919999999999998,
+                2.1500000000000004,
+                0.11999999731779099
+              ],
+              "segment_world_m": [
+                25.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "step": 8,
+      "branch": "main",
+      "world_version": 8,
+      "placements": [
+        {
+          "position": 1,
+          "chair_entity": "chair_pos1",
+          "room_entity": "room_pos1",
+          "chair_anchor": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              14.600000019073486,
+              1.6199999999999999,
+              0.12
+            ]
+          },
+          "room_datum": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              13.899999141693115,
+              0.0,
+              0.11999999731779099
+            ]
+          },
+          "offset_from_left_wall_and_front_edge_m": [
+            0.7000008773803703,
+            1.6199999999999999
+          ],
+          "bottom_minus_floor_top_m": 2.682209010451686e-09,
+          "x_offset_error_m": 8.773803703565619e-07,
+          "opening_measurement": {
+            "status": "complete",
+            "indexed_surface_face_reads": 216,
+            "endpoints_world_m": [
+              [
+                13.89975000006637,
+                0.4502500000021499,
+                0.11999999731779099
+              ],
+              [
+                13.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            ],
+            "distance_interval_m": [
+              0.4698964465421256,
+              0.4706035533251345
+            ],
+            "threshold_status": "fail",
+            "nearest_pair_world_m": {
+              "footprint_world_m": [
+                14.37,
+                1.37,
+                0.11999999731779099
+              ],
+              "segment_world_m": [
+                13.89975000006637,
+                1.37,
+                0.11999999731779099
+              ]
+            }
+          }
+        },
+        {
+          "position": 2,
+          "chair_entity": "chair_pos2",
+          "room_entity": "room_pos2",
+          "chair_anchor": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              21.500000019073486,
+              1.6199999999999999,
+              0.12
+            ]
+          },
+          "room_datum": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              19.899999141693115,
+              0.0,
+              0.11999999731779099
+            ]
+          },
+          "offset_from_left_wall_and_front_edge_m": [
+            1.6000008773803707,
+            1.6199999999999999
+          ],
+          "bottom_minus_floor_top_m": 2.682209010451686e-09,
+          "x_offset_error_m": 8.773803705786065e-07,
+          "opening_measurement": {
+            "status": "complete",
+            "indexed_surface_face_reads": 216,
+            "endpoints_world_m": [
+              [
+                19.89975000006637,
+                0.4502500000021499,
+                0.11999999731779099
+              ],
+              [
+                19.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            ],
+            "distance_interval_m": [
+              1.369896446542126,
+              1.3706035533251348
+            ],
+            "threshold_status": "pass",
+            "nearest_pair_world_m": {
+              "footprint_world_m": [
+                21.27,
+                1.3699999999999999,
+                0.11999999731779099
+              ],
+              "segment_world_m": [
+                19.89975000006637,
+                1.37,
+                0.11999999731779099
+              ]
+            }
+          }
+        },
+        {
+          "position": 3,
+          "chair_entity": "chair_pos3",
+          "room_entity": "room_pos3",
+          "chair_anchor": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              27.100000019073484,
+              2.4000000000000004,
+              0.12
+            ]
+          },
+          "room_datum": {
+            "status": "within_tolerance",
+            "point_world_m": [
+              25.899999141693115,
+              0.0,
+              0.11999999731779099
+            ]
+          },
+          "offset_from_left_wall_and_front_edge_m": [
+            1.2000008773803685,
+            2.4000000000000004
+          ],
+          "bottom_minus_floor_top_m": 2.682209010451686e-09,
+          "x_offset_error_m": 8.773803685802051e-07,
+          "opening_measurement": {
+            "status": "complete",
+            "indexed_surface_face_reads": 216,
+            "endpoints_world_m": [
+              [
+                25.89975000006637,
+                0.4502500000021499,
+                0.11999999731779099
+              ],
+              [
+                25.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            ],
+            "distance_interval_m": [
+              1.1959052500709884,
+              1.1966123568539972
+            ],
+            "threshold_status": "pass",
+            "nearest_pair_world_m": {
+              "footprint_world_m": [
+                26.869999999999997,
+                2.1500000000000004,
+                0.11999999731779099
+              ],
+              "segment_world_m": [
+                25.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "source_project_sha256_after_check": "32cb4c06d9ec62d5ef39e8735a0751345d40bf1c457f18658ab2b1b7abef644d"
+}

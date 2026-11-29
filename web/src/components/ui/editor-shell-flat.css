@@ -1,0 +1,124 @@
+.app.editor-shell-flat {
+  --shell-left-panel: 0px;
+  --shell-right-panel: 0px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--surface);
+}
+.editor-shell-flat[data-left-open] { --shell-left-panel: 250px; }
+.editor-shell-flat[data-right-open] { --shell-right-panel: 330px; }
+.editor-shell-flat > header { flex: none; min-width: 0; }
+.editor-shell-flat > .editor-shell-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+}
+.editor-shell-flat .workbench {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 54px var(--shell-left-panel) minmax(0, 1fr) var(--shell-right-panel) 50px;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0;
+}
+.editor-shell-flat .workbench > :is(.editor-rail, .sidebar, .center) {
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.editor-shell-flat .editor-rail-left { grid-column: 1; }
+.editor-shell-flat .editor-rail-right { grid-column: 5; }
+.editor-shell-flat .workbench > :is(.sidebar, .center) {
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.editor-shell-flat .workbench > .center {
+  grid-column: 3;
+  isolation: isolate;
+}
+.editor-shell-flat .workbench > .sidebar { display: none; }
+.editor-shell-flat .workbench > .history {
+  grid-column: 2;
+  border-inline-end: 1px solid var(--line);
+}
+.editor-shell-flat .workbench > .calls {
+  grid-column: 4;
+  border-inline-start: 1px solid var(--line);
+}
+.editor-shell-flat[data-left-open] .workbench > .history,
+.editor-shell-flat[data-right-open] .workbench > .calls {
+  display: flex;
+}
+
+.shell-divider {
+  position: relative;
+  z-index: 3;
+  grid-column: 3;
+  grid-row: 1;
+  align-self: stretch;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+.shell-divider-left { justify-self: start; margin-inline-start: -4px; }
+.shell-divider-right { justify-self: end; margin-inline-end: -4px; }
+.shell-divider::after {
+  content: "";
+  position: absolute;
+  top: 50%; left: 4px; width: 2px; height: 30px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--muted);
+}
+.shell-divider:is(:hover, :focus-visible, :active)::after {
+  inset-block: 0; height: auto; transform: none;
+  background: var(--green);
+}
+
+/* The compact frame keeps the canvas full width underneath either drawer. */
+.editor-shell-flat[data-compact] .workbench { grid-template-columns: minmax(0, 1fr); }
+.editor-shell-flat[data-compact] .workbench > .editor-rail { display: none; }
+.editor-shell-flat[data-compact] .workbench > .center { grid-column: 1; }
+.editor-shell-flat[data-compact] .workbench > .sidebar {
+  position: absolute;
+  grid-column: auto;
+  inset-block: 0;
+  z-index: 4;
+  width: min(360px, calc(100% - 24px));
+  max-width: 100%;
+  background: var(--surface);
+  box-shadow: 0 24px 48px -12px rgb(0 0 0 / 22%);
+}
+.editor-shell-flat[data-compact] .workbench > .history { inset-inline-start: 0; }
+.editor-shell-flat[data-compact] .workbench > .calls { inset-inline-end: 0; }
+.editor-shell-flat[data-compact] .workbench > .scrim {
+  display: block;
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: rgb(20 28 24 / 28%);
+}

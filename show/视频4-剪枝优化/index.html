@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>剪枝实测与 SolidWorks 对照 · 视频 4</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, "Microsoft YaHei", system-ui, sans-serif; background: #111517; color: #edf1f1; }
+  * { box-sizing: border-box; }
+  body { max-width: 1440px; margin: auto; padding: 1.3rem clamp(1rem, 3vw, 3rem) 2rem; }
+  h1 { font-size: clamp(1.25rem, 2.5vw, 1.8rem); margin: 0 0 .65rem; }
+  h2 { font-size: clamp(1.15rem, 2vw, 1.5rem); margin: 1.5rem 0 .6rem; }
+  p { line-height: 1.65; }
+  video { width: 100%; max-height: 75vh; display: block; background: #080a0c; }
+  nav { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.2rem; margin: 1rem 0; }
+  a { color: #95dcd3; text-underline-offset: .23em; }
+  .chapters a { display: inline-block; padding: .25rem 0; }
+  summary { cursor: pointer; width: fit-content; }
+  table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: .5rem 1rem .5rem 0; border-bottom: 1px solid #354145; }
+  .table-wrap { overflow-x: auto; }
+  .views { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.2rem; }
+  figure { margin: 0; }
+  figure img { display: block; width: 100%; background: #15191a; border: 1px solid #354145; }
+  figcaption { line-height: 1.7; padding-top: .5rem; }
+  .costs { min-width: 78rem; width: 100%; font-size: .94rem; line-height: 1.55; }
+  .costs th, .costs td { text-align: right; padding: .65rem .6rem; white-space: nowrap; }
+  .costs thead th { white-space: normal; }
+  .costs thead tr:first-child th { text-align: center; }
+  .costs th[scope="row"], .costs thead th[rowspan] { position: sticky; left: 0; text-align: left; background: #111517; }
+  .costs thead th[rowspan] { background: #1c292b; }
+  .costs tbody tr > :nth-child(7), .costs .sw-start, .costs thead tr:nth-child(2) th:nth-child(6) { border-left: 1px solid #465653; }
+  .costs .delivery { width: 20rem; min-width: 17rem; text-align: left; white-space: normal; }
+  .costs .delivery a { white-space: nowrap; }
+  .costs thead { background: #1c292b; }
+  .costs tfoot { color: #c6d4d4; }
+  .costs tfoot tr:last-child { color: #a6e5db; font-weight: bold; }
+  .costs tfoot td[colspan] { text-align: center; }
+  #comparison details { margin: 1rem 0; }
+  @media (max-width: 700px) {
+    .views { grid-template-columns: 1fr; }
+    .costs .delivery { width: calc(100vw - 10rem); min-width: 10rem; max-width: 16rem; }
+  }
+  #comparison video { max-height: 72vh; margin: 1rem 0; }
+  #comparison p { max-width: 88ch; }
+  :focus-visible { outline: 2px solid #a2e1da; outline-offset: 3px; }
+</style>
+<main>
+  <h1>剪枝实测与 SolidWorks 对照</h1>
+  <section aria-labelledby="review-heading" id="review">
+    <h2 id="review-heading">第四段审片 · 从画框的一角到操作选区</h2>
+    <video id="review-film" src="第四段-剪枝与实机对照-审片.mp4" controls playsinline preload="metadata" aria-label="第四段审片，含电台男主播配音和中文字幕"></video>
+    <nav aria-label="第四段审片与复剪材料">
+      <a href="第四段-剪枝与实机对照-审片.mp4" download>下载第四段审片</a>
+      <a href="视频4-新版旁白取材与剪辑.md">逐句取材与源片时间</a>
+      <a href="实测/新版旁白-实测对照.png">放大十题 token 对照图</a>
+      <a href="实测/SolidWorks交付复核-开门与门框.png">放大开门与门框复核图</a>
+      <a href="#costs">查看十题用量与交付结果</a>
+      <a href="实测/SolidWorks十题交付与用量核对.md">阅读逐题交付核对报告</a>
+      <a href="制作/第四段-中文字幕.vtt" download>下载中文字幕</a>
+    </nav>
+  </section>
+  <nav aria-label="视频选择"><a href="#scan">递归搜索与 Jev 剪枝</a><a href="#window">12 秒实机短片</a><a href="#comparison">AnGrid 与 SolidWorks 的十题实测</a></nav>
+  <section id="scan" aria-labelledby="scan-heading">
+    <h2 id="scan-heading">只看到框的一角，还要查多少格？</h2>
+    <video id="scan-film" src="窗户还是画框-含遍历退化.mp4" controls playsinline preload="metadata" aria-label="从局部取样、广搜粗格、深搜细格到 Jev 选区，33 秒">
+      <track id="scan-captions" kind="subtitles" srclang="zh-CN" label="中文旁白" default src="data:text/vtt;base64,V0VCVlRUCgowMDowMDowMC4wMDAgLS0+IDAwOjAwOjAyLjQwMArnnIvopb/lopnvvIzmsr/ov5nkuKrnspfmoLzlvoDph4zmn6XjgIIKCjAwOjAwOjAyLjQwMCAtLT4gMDA6MDA6MDUuNTAwCueUu+ahhuWPqumcsuWHuuS4gOaoquS4gOerluOAggrnqpfmoYbkuZ/mnInov5nmoLfnmoTnm7Top5LjgIIKCjAwOjAwOjA1LjUwMCAtLT4gMDA6MDA6MTAuMDAwCue6v+e0ouS4jeWkn+OAguaKiuaVtOmXtOaIv+eahOeyl+agvOmAkOWxguWxleW8gO+8jArov5nkuIDova7nlZnkuIvkuobkuInljYHlha3lpITlgJnpgInjgIIKCjAwOjAwOjEwLjAwMCAtLT4gMDA6MDA6MTQuMDAwCuavj+S4gOaUr+W+gOS4i+afpeOAguafpeWIsOacgOe7hueahOi+ueeVjOagvO+8jArpgIDlm57mnaXvvIzlho3mjaLnm7jpgrvnmoTkuIDmlK/jgIIKCjAwOjAwOjE0LjAwMCAtLT4gMDA6MDA6MTguMDAwCuWFiei/measoee7huafpe+8jOWwseiuv+mXruS6huS4pOS4h+S6lOWNg+WkmuS4quiKgueCueOAggoKMDA6MDA6MTguMDAwIC0tPiAwMDowMDoyMS4wMDAK5YaN5p+l5qGG5ZCO5pyJ5rKh5pyJ6LSv6YCa77yM57uT5p6c5LuN54S25pyq5Yaz44CCCgowMDowMDoyMS4wMDAgLS0+IDAwOjAwOjI1LjAwMArmjaLkuIDova7vvIzorqkgSmV2IOWFiOeci+OAggrkuozljYHkuIDkuKrlgJnpgInljLrvvIzlroPmjJHkuoblha3lpITjgIIKCjAwOjAwOjI1LjAwMCAtLT4gMDA6MDA6MjkuMDAwCui/meagvOmUmeW8gOWIh+Wxgu+8jOi3s+i/h+OAggrml4Hovrnov5nmoLznorDliLDkuobvvIzkv53nlZnjgIIKCjAwOjAwOjI5LjAwMCAtLT4gMDA6MDA6MzMuMDAwCuWNl+WimeW8gOS6hua0nu+8jOi/meaYr+eql+OAggropb/lopnku47moYblkI7ov57ov4fljrvvvIzov5nmmK/nlLvmoYbjgIIK">
+    </video>
+    <nav aria-label="剪辑素材"><a href="墙面遍历退化.mp4">单看 18 秒工作台复现</a><a href="http://127.0.0.1:5173/project/14ce993140774071b3b33da091b68fd2/?call=829">细查走过哪些格</a><a href="http://127.0.0.1:5173/project/14ce993140774071b3b33da091b68fd2/?call=1088">查看框后贯通的未决回执</a><a href="窗户还是画框-含遍历退化.mp4" download>下载 33 秒剪辑</a></nav>
+  </section>
+  <section id="comparison" aria-labelledby="comparison-heading">
+    <h2 id="comparison-heading">安格与 SolidWorks + AI · 四道精选案例</h2>
+    <p>先看工作台怎样把方窗改圆，再看两份相同的碰撞角答案为什么交出了不同的门。片中选取第 06、08、09、10 题。<a href="#costs">查看十题交付结果与用量</a></p>
+    <video id="comparison-film" src="AnGrid与SolidWorks-十题实测对照.mp4" poster="实测/圆窗两端实机对照.jpg" controls playsinline preload="metadata" aria-label="四道精选实测案例，含圆窗实机回放和普通话旁白"></video>
+    <nav aria-label="对照片章节" class="comparison-links">
+      <a href="#c=0" data-start="0">00:00 方窗改圆实机</a>
+      <a href="#c=16" data-start="16">00:16 圆窗用时与 token</a>
+      <a href="#c=26" data-start="26">00:26 开门交付件</a>
+      <a href="#c=41" data-start="41">00:41 匿名识别错误</a>
+      <a href="#c=58" data-start="58">00:58 火箭对接</a>
+      <a href="#c=70" data-start="70">01:10 四个 Agent 的累计时间</a>
+      <a href="AnGrid与SolidWorks-十题实测对照.mp4" download>下载 MP4</a>
+    </nav>
+    <h3>四个 Agent 累计用了多久？</h3>
+    <p>SolidWorks 基线共有九个已完成回合。总控用时 <strong>6,333.730 秒</strong>，三个子 Agent 各自累计 <strong>1,000.647、375.934、918.962 秒</strong>。四者相加为 <strong>143 分 49 秒</strong>，含回合中的工具和协调等待。子任务与总控并行，这批任务从启动到完成实际经过 <strong>105 分 34 秒</strong>。<a href="../../competition/solidworks-ai-baseline/运行记录/会话用量.csv">逐线程时长原表</a></p>
+    <p>安格取十道题各自最近一次成功回合，其中 05、06、10 采用优化后复测，合计 <strong>83 分 32 秒</strong>。两份记录按回合时长求和相差 <strong>60 分 17 秒</strong>。两批的推理强度、协作方式和计入的工作不同，安格按成功答题回合计，SolidWorks 总控还包含准备、排错和打包。两侧 token 均含缓存输入。<a href="../../outputs/geometry-optimization-20261129/ten-task-cost-audit.json">安格逐题计量</a> · <a href="实测/逐题对照.json">汇总及计量口径</a></p>
+    <h3>第 06 题 · 房间改宽后，圆窗怎样保持居中？</h3>
+    <div class="views">
+      <figure><a href="实测/angrid-view.png"><img src="实测/angrid-view.png" alt="安格工作台中第 06 题的圆窗房间"></a><figcaption><strong>安格工作台</strong> · Agent 在工程里修改净宽，联动后墙开口、窗框和玻璃，再量左右净距。图为重开本次计量的工程 main/5，净宽 5.4 m，窗心到两侧墙各 2.7 m。<a href="../../outputs/geometry-optimization-20261129/ai06/task06/answer.md">作答记录</a> · <a href="../../outputs/geometry-optimization-20261129/ai06/task06/project.angrid">截图所用工程</a></figcaption></figure>
+      <figure><a href="实测/solidworks-view.png"><img src="实测/solidworks-view.png" alt="SolidWorks 2026 重开第 06 题的 5.4 米圆窗房间零件，显示特征树和模型"></a><figcaption><strong>SolidWorks + AI 基线</strong> · Agent 在外部程序里按净宽计算窗心、生成 STL，再经 SolidWorks 导入、保存零件并读回尺寸。继续改宽时由生成程序驱动。<a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口D-题06/记录.md">操作记录</a> · <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口D-题06/产物/Room_width_5.4_circle_window_verified.SLDPRT">截图所用零件</a></figcaption></figure>
+    </div>
+    <p>工作台实录包含净宽 6.0 m 的方窗、同宽圆窗和缩宽至 5.4 m 后的圆窗三种状态。整题 <strong>5 分 37 秒、1,487,611 token</strong>，SolidWorks 基线能归到这道题的模型响应合计 <strong>3,310,423 token</strong>。<a href="实测/安格圆窗实机回放.mp4">查看圆窗实机原片</a></p>
+    <h3>第 08、09 题 · 两处影响交付的错误</h3>
+    <p><strong>第 08 题，AI 导出的门姿态错误。</strong> 两套工作流都报出 20.9° 首触。基线两份标称 0° 的关闭件实测均为 130°，两份标称 90° 的全开件均为 40°。同样的偏差已经存在于导入 CAD 之前的 STL。安格保存的关闭、全开快照和连续扫掠使用同一铰轴。<a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口A-题08/记录.md">四份零件逐件实测</a> · <a href="../../outputs/standard-flow-check/task08/answer.md">安格端点及扫掠回读</a></p>
+    <p><strong>第 09 题，AI 在答卷中标错门框方位。</strong> 基线答卷把 G11、G12 分别写成 <span lang="en">lower side segment</span> 和 <span lang="en">upper side segment</span>。按该答卷定义的竖轴 Y，两件的底部都在 −0.125 m，顶部都在 1.975 m，分别立在门洞两侧。门、窗和画框的墙面归属有几何证据支持。参与识别的线程还读取过普通模型的部件标识，影响了匿名盲测。<a href="实测/匿名门框原网格核验.png">查看原网格门框</a> · <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口B-题09/产物/Task_09_geometry_only_report.json">AI 原答卷和几何坐标</a> · <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口B-题09/记录.md">输入审计</a></p>
+    <h3>第 10 题 · 火箭对接</h3>
+    <p>安格整题 <strong>3 分 47 秒、1,159,558 token</strong>。SolidWorks 基线在该题已归属 <strong>9,314,764 token</strong>。两边末态对接吻合。基线每下降 1 mm 检查一次，901 个位置均未检出穿入；安格验收覆盖整段下降，并确认首次接触发生在终点。<a href="../../outputs/geometry-optimization-20261129/ai10/validation.json">安格连续验证</a> · <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口C-题10/记录.md">基线采样与末态核验</a></p>
+    <details id="costs" open>
+    <summary><strong>十题用量与 SolidWorks 最终交付复核</strong></summary>
+    <p>安格每题取最近一次成功的 AI 整题回合，第 05、06、10 题采用优化后复测。SolidWorks 由一个主线程和三个子线程跨题执行，逐题列出可明确归属的调用与模型响应。跨题工作在表末单列，单题完整耗时无独立计量。</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="十题逐项数据，可横向滚动">
+      <table class="costs">
+        <thead>
+          <tr><th rowspan="2" scope="col">题目</th><th colspan="5" scope="colgroup">安格 · 成功整题回合</th><th colspan="4" scope="colgroup" class="sw-start">SolidWorks + AI · 跨题工作流</th></tr>
+          <tr><th scope="col">八叉树节点查找</th><th scope="col">业务调用</th><th scope="col">工具耗时合计（秒）</th><th scope="col">AI 整题耗时</th><th scope="col">整题 token</th><th scope="col">外层调用</th><th scope="col">调用等待合计（秒）</th><th scope="col">模型响应 token</th><th scope="col" class="delivery">最终交付与复核证据</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">01 空间变换</th><td>5,884</td><td>80</td><td>17.81</td><td>14 分 51 秒</td><td>1,863,602</td><td>21</td><td>146.267</td><td>1,846,470</td><td class="delivery">指定轴旋转 90° 后，924 个三角面逐一对应，最大坐标分量差 0.00049 mm。 <a href="../../competition/solidworks-ai-baseline/运行记录/第一批/窗口A-题01/记录.md">旋转复核</a></td></tr>
+          <tr><th scope="row">02 摆位与接触</th><td>20,303</td><td>39</td><td>11.44</td><td>16 分 01 秒</td><td>1,566,860</td><td>13</td><td>42.688</td><td>1,632,975</td><td class="delivery">提交前纠正球冠内外及分离间隙。相交时球在立方体内的网格体积为 3.531214 m³，分离时相距 0.50 m。 <a href="../../competition/solidworks-ai-baseline/运行记录/第一批/窗口B-题02/记录.md">位置与间隙</a></td></tr>
+          <tr><th scope="row">03 测量与截面</th><td>3,292</td><td>29</td><td>5.73</td><td>2 分 36 秒</td><td>576,755</td><td>10</td><td>24.662</td><td>1,877,512</td><td class="delivery">CAD 读回方体 15.625 m³、球 4.184582 m³。整椅投影复算得到 0.23 m²。 <a href="../../competition/solidworks-ai-baseline/运行记录/第一批/窗口C-题03/记录.md">尺寸与体积</a></td></tr>
+          <tr><th scope="row">04 规则检查</th><td>16,704</td><td>26</td><td>8.77</td><td>3 分 47 秒</td><td>1,395,926</td><td>3</td><td>9.496</td><td>593,510</td><td class="delivery">AI 查出原椅位门距仅 0.47 m，低于 1 m 要求。其余三项布置检查合规。 <a href="../../competition/solidworks-ai-baseline/运行记录/第一批/窗口D-题04/记录.md">原位检查</a></td></tr>
+          <tr><th scope="row">05 摆位优化</th><td>588</td><td>57</td><td>7.97</td><td>4 分 26 秒</td><td>1,203,490</td><td>4</td><td>21.520</td><td>662,951</td><td class="delivery">两个合规摆位中，位置 2 移动较短（0.90 m）。另将原位右移 0.55 m，实测门距增至 1.02 m。 <a href="../../competition/solidworks-ai-baseline/运行记录/第一批/窗口E-题05/记录.md">三种摆位</a></td></tr>
+          <tr><th scope="row">06 参数化编辑</th><td>2,709</td><td>63</td><td>16.41</td><td>5 分 37 秒</td><td>1,487,611</td><td>18</td><td>65.303</td><td>3,310,423</td><td class="delivery">改宽后窗心随动。实测圆洞面积约 1.959188 m²，比等面积目标小 0.0414%，题面未给圆窗容差。 <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口D-题06/记录.md">圆洞复测</a></td></tr>
+          <tr><th scope="row">07 原件改面</th><td>4,147</td><td>32</td><td>4.47</td><td>3 分 14 秒</td><td>912,363</td><td>20</td><td>40.693</td><td>2,993,522</td><td class="delivery">试算体积已纠正。CAD 读回拉高方体 18.75 m³、切球 3.530974 m³，切球网格封闭。 <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口E-题07/记录.md">实体读回</a></td></tr>
+          <tr><th scope="row">08 连续开门</th><td>2,064</td><td>39</td><td>4.43</td><td>13 分 23 秒</td><td>1,548,511</td><td>17</td><td>44.071</td><td>3,124,226</td><td class="delivery">AI 报首触 20.9°。交付的两份关闭件标称 0°、实测 130°，两份全开件标称 90°、实测 40°。 <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口A-题08/记录.md">四件实测</a></td></tr>
+          <tr><th scope="row">09 匿名识别</th><td>32,693</td><td>78</td><td>12.09</td><td>15 分 50 秒</td><td>2,161,505</td><td>6</td><td>14.988</td><td>997,066</td><td class="delivery">AI 答作上下两段，原网格显示为门洞两侧各高 2.10 m 的竖框。识别线程也读过普通模型的部件标识。 <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口B-题09/记录.md">输入与原答卷</a> · <a href="实测/匿名门框原网格核验.png">门框实测</a></td></tr>
+          <tr><th scope="row">10 火箭配合</th><td>14,857</td><td>26</td><td>12.24</td><td>3 分 47 秒</td><td>1,159,558</td><td>49</td><td>164.295</td><td>9,314,764</td><td class="delivery">末态对接吻合。下降中每 1 mm 采样，共查 901 个位置，采样之间的连续路径尚未验证。 <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口C-题10/记录.md">对接复核</a></td></tr>
+        </tbody>
+        <tfoot>
+          <tr><th scope="row">可归属小计</th><td colspan="5">—</td><td class="sw-start">161</td><td>573.983</td><td>26,353,419</td><td class="delivery">能归到单题的 162 个模型响应。</td></tr>
+          <tr><th scope="row">共享与跨题</th><td colspan="5">—</td><td class="sw-start">124</td><td>312.105</td><td>13,341,960</td><td class="delivery">其余 133 个响应，含跨题计算、准备、排错与归档。</td></tr>
+          <tr><th scope="row">十题总计</th><td>103,241</td><td>469</td><td>101.36</td><td>83 分 32 秒</td><td>13,876,181</td><td class="sw-start">285</td><td>886.088</td><td>39,695,379</td><td class="delivery">SolidWorks 全批 295 个模型响应，含上述两项。</td></tr>
+        </tfoot>
+      </table>
+    </div>
+    <p>表内 token 均含缓存输入。安格节点查找含缓存命中，工具耗时为业务回执时长之和。整题耗时还含推理、工具往返和等待，按未舍入的十个回合时长相加。SolidWorks 的等待时间来自外层调用发出到回执的间隔。两边使用同一模型系列，安格推理强度为 high，SolidWorks 基线为 ultra。<a href="实测/立方体世界模型10题实测，直接贴图.png">安格十题实测原图</a> · <a href="实测/逐题对照.json">对照数据</a> · <a href="../../outputs/geometry-optimization-20261129/ten-task-cost-audit.json">安格逐题计量</a> · <a href="../../competition/solidworks-ai-baseline/运行记录/逐题用时与执行步骤.md">SolidWorks 归属记录</a></p>
+    </details>
+    <p><strong>相同任务设置下，安格怎样省下时间？</strong> 第 06 题改用联动轮廓后，安格从 245 次业务调用降到 63 次，两次完整作答分别用时 26 分 21 秒和 5 分 37 秒。交付的工程重开后，改到题面以外的 5.73 m，圆窗仍居中。第 05 题十二次椅墙检查只需先看两边的包围盒，节点查找由 57,356 次降到 24 次。<a href="../../outputs/geometry-optimization-20261129/复测.md">优化前后的同题复测</a></p>
+    <details><summary>补充实验 · 截面计算与开门扫掠</summary>
+    <p>几何准备就绪后，两套算法各预热一次，再交替计时五轮。两个子任务中，基线调用的外部 Python 脚本都更快。安格同时给出了可追查的原始面和轮廓，或连续角程的碰撞结果。</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th scope="col">子任务及计时范围</th><th scope="col">AnGrid 中位数</th><th scope="col">基线脚本中位数</th><th scope="col">复现</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">26 个指定切面。安格生成截面证据，基线返回面积</th><td>1,461.0 ms</td><td>67.7 ms</td><td><a href="实测/q03_timing.json">逐轮数据</a> · <a href="实测/q03_timing.py">脚本</a></td></tr>
+        <tr><th scope="row">移椅后开门。安格连续扫掠，基线二维采样并细化</th><td>118.0 ms</td><td>55.8 ms</td><td><a href="实测/q08_timing.json">逐轮数据</a> · <a href="实测/q08_timing.py">脚本</a></td></tr>
+      </tbody>
+    </table></div>
+    <details>
+      <summary>球截面查询的 0.83 秒省在哪里？</summary>
+      <p>在安格内部固定球网格和 26 个切面，每种算法测五轮。先按三角面的高度范围筛掉切不到的面，精确求交从 61,440 次降到 10,368 次，减少 <strong>83.1%</strong>。两次查询的逐面证据一致，整条查询的中位耗时从 <strong>2.398 秒降至 1.568 秒</strong>，减少 <strong>34.6%</strong>。计时包含工具分发、存储和几何计算，模型已导入。<a href="../../experiments/geometry_tool_bakeoff/integration-results.json">五轮计时及几何校验</a> · <a href="../../competition/solidworks-ai-baseline/运行记录/第一批/窗口C-题03/产物/Task_03_measurements.json">基线球截面读数</a></p>
+    </details>
+    <details>
+      <summary>开门题的采样和连续扫掠各查了什么？</summary>
+      <p>基线脚本检查移椅后的 1,801 个二维姿态，再二分求出进入和退出角。安格用门扇和椅子的原三角面核验整段角程，确认仅有一段重叠。两边均可用 65 mm 的高度差排除把手。基线的碰撞计算和模型导出采用了不同的转轴和转向，四份保存的端点零件均与文件标称角度有偏差。<a href="../../outputs/standard-flow-check/task08/answer.md">安格正反向扫掠及端点快照</a> · <a href="../../competition/solidworks-ai-baseline/运行记录/第二批/窗口A-题08/记录.md">基线脚本及四份零件读数</a></p>
+    </details>
+    </details>
+  </section>
+  <h2 id="window">两个框都贴着墙，哪一个是窗户？</h2>
+  <video id="film" src="窗户还是画框-Jev与剪枝.mp4" controls playsinline muted preload="metadata" aria-label="第九题工作台的选区、剪枝与剖面，12 秒"></video>
+  <nav class="chapters" aria-label="跳到视频章节">
+    <a href="#t=0" data-time="0">00:00 Jev 选区</a>
+    <a href="#t=4" data-time="4">00:04 工作台剪枝</a>
+    <a href="#t=8" data-time="8">00:08 两墙剖面</a>
+    <a href="制作/窗户还是画框-Jev与剪枝-62秒原片.mp4">看 62 秒详版</a>
+  </nav>
+  <nav aria-label="本机工作台逐格回放">
+    <strong>工作台原始回放</strong>
+    <a href="http://127.0.0.1:5288/project/c06900b7389141259bbd1f74123eaa10/?call=5">#5 · Jev 从 21 格中选 6 格</a>
+    <a href="http://127.0.0.1:5288/project/c06900b7389141259bbd1f74123eaa10/?call=6">#6 · 逐格剪枝</a>
+    <a href="同一刀经过哪些格.png">放大这一刀的侧视图</a>
+    <a href="http://127.0.0.1:5288/project/c06900b7389141259bbd1f74123eaa10/?call=16">#16 · 南墙剖面</a>
+    <a href="http://127.0.0.1:5288/project/c06900b7389141259bbd1f74123eaa10/?call=17">#17 · 西墙剖面</a>
+    <a href="窗户与画框-原始剖面对照.png">放大两处剖面</a>
+  </nav>
+  <details>
+    <summary>同一份匿名房间模型，改用 Jev 后少读了多少格？</summary>
+    <p>另一次对照固定了模型快照、粗查得到的 36 个候选和两格精查预算。两种策略选中了不同位置。</p>
+    <table>
+      <thead><tr><th scope="col">选区策略</th><th scope="col">精查节点读取</th><th scope="col">精查耗时</th><th scope="col">选区与精查总耗时</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><a href="http://127.0.0.1:5287/project/621d7362607642a0b325f2324cc1f5fd/?trace_id=anon-compact-regions-local">本地排序</a></th><td>508</td><td>49.7 ms</td><td>0.103 s</td></tr>
+        <tr><th scope="row"><a href="http://127.0.0.1:5287/project/6b41670ca9a443128ab9c6a89c3df138/?trace_id=anon-compact-regions-auto">Jev 排序</a></th><td>223</td><td>27.2 ms</td><td>1.092 s</td></tr>
+      </tbody>
+    </table>
+    <p>这次 Jev 选区让精查少读 285 个节点，约 56%。计入模型调用后，总耗时增加。</p>
+  </details>
+
+</main>
+<script>
+  const film = document.getElementById('film');
+  const comparisonFilm = document.getElementById('comparison-film');
+  const players = [film, comparisonFilm, document.getElementById('scan-film'), document.getElementById('review-film')];
+  for (const player of players) {
+    player.addEventListener('play', () => {
+      for (const other of players) if (other !== player) other.pause();
+    });
+  }
+  function seekChapter() {
+    const match = location.hash.match(/^#t=(\d+)$/);
+    if (match && Number(match[1]) < film.duration) {
+      film.currentTime = Number(match[1]);
+      film.scrollIntoView({block: 'center'});
+    }
+  }
+  function seekComparison() {
+    const match = location.hash.match(/^#c=(\d+)$/);
+    if (match && Number(match[1]) < comparisonFilm.duration) comparisonFilm.currentTime = Number(match[1]);
+  }
+  comparisonFilm.addEventListener('loadedmetadata', seekComparison);
+  window.addEventListener('hashchange', seekComparison);
+  document.querySelector('.comparison-links').addEventListener('click', event => {
+    const link = event.target.closest('a[data-start]');
+    if (link && comparisonFilm.readyState >= 1) {
+      comparisonFilm.currentTime = Number(link.dataset.start);
+      comparisonFilm.play().catch(() => {});
+    }
+  });
+  film.addEventListener('loadedmetadata', seekChapter);
+  window.addEventListener('hashchange', seekChapter);
+  document.querySelector('.chapters').addEventListener('click', event => {
+    const link = event.target.closest('a[data-time]');
+    if (link && film.readyState >= 1) {
+      film.currentTime = Number(link.dataset.time);
+      film.play().catch(() => {});
+    }
+  });
+</script>
+</html>

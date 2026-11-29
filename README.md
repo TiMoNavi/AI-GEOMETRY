@@ -1,14 +1,148 @@
 # 安格 AnGrid · 立方体世界模型
 
-安格研究一个问题：把几何写进一份由立方格组成的世界状态后，能否用同一份状态测量、编辑和检查运动，再让 AI 组合这些操作去解新题？项目以三个层次检验这一设想：格子能表示什么，多个操作能否共享状态，AI 能否在未见过的任务中选择并执行这些操作。
+安格（AnGrid）是一个让人和 AI 一起处理三维几何问题的工作台。导入 GLB 模型，给出题面和约束，Codex 会在浏览器里可见的同一份场景上选择部件、测量尺寸或移动物体。每次编辑都会留下一个可回看的步骤，你可以点回操作前后，核对模型究竟发生了什么变化。
+
+[实机演示](#实机演示) · [快速上手](#快速上手) · [配置 Codex 和 Jev](#配置-codex-和-jev) · [部署到自己的机器](#部署到自己的机器) · [工作台操作指南](#打开网页工作台)
+
+## 实机演示
+
+![火箭与发射台的 AnGrid 工作台实机截图，左侧是操作历史，中间是三维模型，右侧是工程 AI](docs/media/rocket-workbench.jpg)
+
+**火箭怎样对准发射台？** 中间视口显示火箭和带孔的发射台，左侧历史列出各次操作，右侧保留工程 AI 的解题过程。选择不同历史步骤，可以复查移动前后的相对位置。遇到局部形状需要辨认时，安格可以把粗格逐层细分，检查相应位置的几何细节。
+
+**切开球体后，切面在哪里？** 下方动图节选自工作台录屏。回放从查看球体局部的立方格，切换到翻转模型、查看平整切面的步骤。[查看完整实机视频（MP4，25 秒）](docs/media/sphere-cut.mp4)
+
+[![球体切割回放，展示球面局部的立方格和翻转后的切面](docs/media/sphere-cut-preview.gif)](docs/media/sphere-cut.mp4)
+
+继续观看模型表示、八叉树细分、实机解题和选区优化的演示，或打开几何 Skill 查看 Codex 如何选择工具。[前四部分视频合辑](show/前四部分-合辑.mp4) · [第五部分：人机共享与复现](show/视频5-总结与回放/第五段-人机共享与复现.mp4) · [全部视频与制作素材](show/) · [AnGrid 几何 Skill](.agents/skills/angrid-geometry/SKILL.md)
+
+## 快速上手
+
+准备 Git、Python 3.12、Node.js 24（含 npm），以及**必填的 Codex 模型 API Key**。请准备好签发该 Key 的服务商提供的 Responses API 基础地址和可用模型 ID。使用 Jev 辅助选择几何区域时，另需 FoxAPI Key。
+
+视频合集、原始录屏和较大的实验数据库使用 Git LFS 保存。要把这些文件一并下载，请先安装 [Git LFS](https://git-lfs.com/)。
+
+```sh
+git lfs install
+git clone https://github.com/TiMoNavi/AI-GEOMETRY.git
+cd AI-GEOMETRY
+```
+
+**Windows PowerShell**　从仓库根目录执行。这里显式指定虚拟环境中的 Python，工作台启动的后端也会使用它。
+
+```powershell
+python -m venv .venv
+$env:PYTHON = (Resolve-Path .venv\Scripts\python.exe).Path
+& $env:PYTHON -m pip install -r requirements.txt
+npm --prefix web ci
+```
+
+**macOS / Linux**　从仓库根目录执行。
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements.txt
+npm --prefix web ci
+```
+
+依赖安装完成后，继续按下一节安装 Codex CLI、填写 Key，再启动工作台并提交第一道题。
+
+## 配置 Codex 和 Jev
+
+| 想做什么 | 需要的凭据 | 放在哪里 |
+| --- | --- | --- |
+| 让工程 AI 阅读题面、调用工具解题并核验结果 | **必填**，所用模型服务商签发的 API Key。使用 OpenAI 可在 [API Keys](https://platform.openai.com/api-keys) 创建 | 仓库根目录下的 `.angrid/agent.json` → `provider.api_key` |
+| 让 Jev Choice 在多个候选几何区域中选择优先检查的区域 | 有 Jev 模型权限的 [FoxAPI](https://foxapi.chat) Key | 启动 Python 后端的进程环境变量 `FOXAPI_KEY` |
+
+### 配置 Codex Key（必填）
+
+1. 在运行后端的机器上安装 Codex CLI，用 `codex --version` 确认终端能找到它。再给快速上手创建的 Python 环境安装 MCP 适配器，让 Codex 能调用本工作台的几何工具。
+
+   ```sh
+   npm install -g @openai/codex
+   codex --version
+   ```
+
+   Windows PowerShell 使用 `& .\.venv\Scripts\python.exe -m pip install "mcp>=1.30,<2"`。macOS / Linux 使用 `.venv/bin/python -m pip install "mcp>=1.30,<2"`。
+
+2. 在仓库根目录复制模板。已有 `.angrid/agent.json` 时直接编辑原文件。
+
+   **Windows PowerShell**
+
+   ```powershell
+   New-Item -ItemType Directory -Force .angrid | Out-Null
+   if (!(Test-Path .angrid/agent.json)) { Copy-Item agent.example.json .angrid/agent.json }
+   notepad .angrid/agent.json
+   ```
+
+   **macOS / Linux**
+
+   ```sh
+   mkdir -p .angrid
+   (umask 077 && cp -n agent.example.json .angrid/agent.json)
+   nano .angrid/agent.json
+   ```
+
+3. 在本地文件中把 `provider.base_url`、`provider.model` 和 `provider.api_key` 改成**同一家服务商**的 API 基础地址、你有权限使用的模型 ID 和密钥。工作台会向这个地址发送密钥，并使用 Responses API。模板预填了第三方网关；使用 OpenAI 签发的 Key 时，将地址设为 `https://api.openai.com/v1`。保留模板的其余字段，以 UTF-8 保存。
+
+4. 如果要启用 Jev，先在同一终端按下一节设置 `FOXAPI_KEY`。然后在仓库根目录启动工作台。
+
+   ```sh
+   npm --prefix web run dev
+   ```
+
+5. 打开终端显示的地址，通常是 `http://127.0.0.1:5173`。在首页填写工程名「立方体测量」和题面「创建边长 0.25 米的立方体，测量并报告它的高度」，点击「新建工程并拆题」。收到拆题清单后开始解题，在「调用记录」查看测量回执，并核对报告的高度。在终端按 Ctrl+C 可停止工作台。
+
+### Jev：启用候选区域排序
+
+在**启动工作台的终端**执行对应命令，按提示粘贴 FoxAPI Key。输入时不会显示密钥。若服务已运行，先按 Ctrl+C 停止，设置后在同一个终端重新启动。单独运行 Python 后端时，把变量设在后端所在的终端或服务环境中。
+
+**Windows PowerShell**
+
+```powershell
+$env:FOXAPI_KEY = [System.Net.NetworkCredential]::new('', (Read-Host 'FoxAPI Key' -AsSecureString)).Password
+```
+
+**macOS / Linux（Bash）**
+
+```bash
+read -rsp 'FoxAPI Key: ' FOXAPI_KEY && export FOXAPI_KEY
+printf '\n'
+```
+
+这个变量仅对当前终端和它启动的进程生效。Jev 通过 FoxAPI 调用 `jev-1.14.0`。在「调用记录」中查看 `geometry-prioritize-cell-regions` 的回执，`strategy_used` 为 `jev` 表示该次排序确实使用了 Jev。默认策略在候选较少时直接本地排序；缺少 Key 或远端请求失败时也能继续，并可从 `fallback_reason` 查看原因。[Jev 选区接入与回执示例](competition/Jev选区接入方案.md)
+
+两把密钥都留在运行后端的机器上。`.angrid/` 已被 Git 忽略。仓库里的 `agent.example.json`、网页前端的 `VITE_*` 变量和 GitHub 提交中只应出现占位值。
+
+## 部署到自己的机器
+
+在自己的电脑或有 SSH 访问权限的服务器上，先安装上述依赖和 Codex CLI，并在**部署机器**的 `.angrid/agent.json` 中配置 Codex Key。停止开发服务，在仓库根目录执行以下命令。新开的终端需重新设置 Windows 的 `$env:PYTHON` 或激活 macOS / Linux 的虚拟环境，使用 Jev 时也需重新设置 `FOXAPI_KEY`。
+
+```sh
+npm --prefix web run build
+npm --prefix web run preview -- --port 4173 --strictPort
+```
+
+保持预览进程运行，浏览器打开 `http://127.0.0.1:4173`。也可打开 `http://127.0.0.1:4173/api/documents`，看到含 `documents` 列表的 JSON 就表示网页代理已连到 Python 后端。预览服务会同时启动后端。部署时需要保留项目源码、Python 环境、前端依赖和构建出的 `web/dist/`。GitHub Pages 等纯静态托管只能提供网页文件，几何操作和 AI 会话都需要后端。
+
+**从自己的电脑访问远程部署**　工作台默认只接受回环地址的请求。在服务器上运行上述预览命令，再在自己电脑的另一个终端执行下面的命令。把 `user@server` 换成你的 SSH 用户和主机，保持连接后在本机浏览器打开同一个 `http://127.0.0.1:4173`。
+
+```sh
+ssh -N -L 127.0.0.1:4173:127.0.0.1:4173 user@server
+```
+
+默认工作区在部署机器的 `.angrid/` 中。重启后继续使用同一目录即可恢复工程。在工作台的「工程文件」中选择「下载当前工程文件」，可把单个工程的场景和历史保存为 `.angrid` 文件。
 
 ## 从哪里开始
+
+安格研究一个问题：把几何写进一份由立方格组成的世界状态后，能否用同一份状态测量、编辑和检查运动，再让 AI 组合这些操作去解新题？项目以三个层次检验这一设想：格子能表示什么，多个操作能否共享状态，AI 能否在未见过的任务中选择并执行这些操作。
 
 接手项目先看[当前状态、验收证据和下一项工作](status.md)。任务依赖与交付物见[实施任务](task.md)，研究假设、对照组和判定标准见[实验分支设计](docs/实验分支设计.md)。
 
 | 目的 | 入口 |
 | --- | --- |
-| 查看实际调用路径、模块依赖、已复现的工具偏差及当前能力边界 | [当前架构图（SVG）](docs/architecture.svg) · [架构与能力核查](docs/架构与能力核查.md) |
+| 了解调用路径和模块职责，查阅 11 月 27 日核查时的工具覆盖与测量结果 | [架构图（SVG）](docs/architecture.svg) · [架构与能力核查](docs/架构与能力核查.md) |
 | 理解世界里存什么，物体跨格移动时如何保持身份 | [方块、物体与状态](docs/安格世界模型核心设计.md) |
 | 了解球、自由曲面和薄壳怎样写进立方格，以及如何测距和跨格连接 | [立方体世界模型中的曲面描述](docs/立方体世界模型中的曲面描述.md) |
 | 理解当前 25 cm 方块、动态显示粒度与计算精度，以及干涉查询如何递归 | [方块粒度与自适应细化专题调查](docs/方块粒度与自适应细化专题调查.md) |
@@ -17,7 +151,7 @@
 | 查看匿名椅子几何数据能支持什么结构推断 | [椅子几何结构盲测](docs/椅子几何结构盲测.md) |
 | 对照 AI 工具的输入输出、局部递归、计算精度与视图副作用 | [几何工具调用与原子操作专题调查](docs/几何工具调用与原子操作专题调查.md) |
 | 让 AI 把自然语言几何问题编排成有范围、有尺度、有停止条件的工具调用 | [AnGrid geometry Skill](.agents/skills/angrid-geometry/SKILL.md) |
-| 用现有规则试做十道题，积累 AI 选择工具、改变策略和复核的实际经历 | [解题探索 Skill](docs/skill工具调用研究草案/SKILL.md) · [AI 实现过程经历草案](docs/skill工具调用研究草案/AI实现过程经历草案.md) |
+| 用现有规则试做十道题，积累 AI 选择工具、改变策略和复核的实际经历 | [解题探索 Skill](docs/skill工具调用研究草案.md/SKILL.md) · [AI 实现过程经历草案](docs/skill工具调用研究草案.md/AI实现过程经历草案.md) |
 | 看三个命题、精度边界和对照实验 | [立方体世界模型研究方案](docs/安格立方体世界模型研究方案.md) |
 | 了解模型如何运行，以及怎样分阶段搭建 | [运行与搭建](docs/运行与搭建.md) |
 | 规划网页中的 AI 对话、操作历史和逐步回放 | [AI 立方体工作台交互设计](docs/AI立方体工作台交互设计.md) |
@@ -31,16 +165,13 @@
 
 ## 打开网页工作台
 
-使用 Node.js 24 和 Python 3.10 或更高版本。本次工作台复核使用 Python 3.12。从项目根目录执行以下命令，打开终端显示的本机地址。
+浏览器首页列出工程和本机工程目录。首次打开「默认工作台」时，它位于三步演示记录的终态。已有工程会恢复上次的执行游标。回放演示的第三步并将进度拖到 50%，顶层方块的底面高度为 0.75 m。
 
-```powershell
-python -m pip install -r requirements.txt
-cd web
-npm ci
-npm run dev
-```
+**用工程 AI 解题**时，在首页填写工程名称和原始题面，可以附上 GLB、截图和测量口径。创建工程后，工作台先按文件原位放置上传的模型，再把当前分支、步骤、对象和部件范围交给拆题 AI。只给题面也能生成清单，在已有工程中则使用当前场景。清单列出待确认的基准、要实测的量和交付物。
 
-浏览器首页列出工程和本机工程目录。选择「默认工作台」可打开演示场景，首次启动时它位于三步记录的终态。已有工程打开时恢复上次的执行游标。在演示工程的历史列表点击第二步可回看移动前的 9 个选中实体。回放第三步并将进度拖到 50%，顶层方块的底面高度为 0.75 m。
+在拆题清单中可以补充口径并重新理解。例如，明确门洞中心取墙厚中面后，按新版清单开始解题。留空补充说明可按模型当前位姿重新规划。每次修订保留原题、历次口径和清单版本，解题与独立验收使用同一版。
+
+解题 AI 提交答复后，**验证 AI 会对照原题和限制逐项核验工程快照与工具回执**。要求交付模型时，验证 AI 指定工程、分支和步骤，由工作台导出 GLB 并重新读取文件供它核对。可以在「独立验收」查看每项要求的结论和依据，验收通过后可下载交付文件。若缺少结果或工程证据无法支持答复，验证 AI 会列出缺项，自动退回解题 AI 返工一次。复验仍未通过时，本轮停止并保留两次验收记录。
 
 想试一次分支编辑，可以先点“撤销”回到第 2 步，在“几何编辑”中把 X 位移设为 `0.25` 米，点击“移动选区”。新分支的 9 块沿世界 X 轴右移。切回 `main` 并点“重做”，可以看到原方案沿 Z 轴上移 0.5 米。撤销至初始空场景后，面板还可以生成 3×3×3 方块堆、选中顶层，再按 XYZ 三轴输入位移。
 
@@ -64,7 +195,7 @@ npm run dev
 
 内置 AI 每轮从 `.angrid/agent.json` 的顶层 `tool_profile` 读取工具模式。默认 `"voxel"` 使用体素工具目录。要恢复完整目录，在同一位置设置 `"tool_profile": "full"`，下一条工程消息即生效，已有会话也会更新。[配置示例](agent.example.json)
 
-两种模式都能调用只读工具 `geometry-prioritize-cell-regions`。当精查名额有限时，它从同一部件的粗格中提出优先读取的区域。默认使用本地排序，显式传 `strategy="jev"` 才会将目标描述和匿名区域观察发给 FoxAPI 的 Jev Choice。工作台后端优先读取 `FOXAPI_KEY`，Windows 也支持通过 pywin32 读取当前用户凭据管理器中与此工作目录绑定的凭据。回执的 `strategy_used` 和 `fallback_reason` 给出实际路径。[AI 选格指引](.agents/skills/angrid-geometry/references/voxel-workflows.md) · [接入与实测](competition/Jev选区接入方案.md)
+两种模式都能调用只读工具 `geometry-prioritize-cell-regions`。默认策略 `auto` 先在本地粗查同一部件。当有结构证据的候选超过精查名额时，它把目标描述和匿名区域观察发给已配置的 FoxAPI Jev Choice；名额足够时直接返回选区。显式传 `strategy="local"` 可全程在本地排序，`strategy="jev"` 可明确要求使用 Jev。服务缺少配置或请求失败时回退到本地，回执的 `strategy_requested`、`strategy_used` 和 `fallback_reason` 记录实际路径。工作台后端优先读取 `FOXAPI_KEY`，Windows 也支持通过 pywin32 读取当前用户凭据管理器中与此工作目录绑定的凭据。[AI 选格指引](.agents/skills/angrid-geometry/references/voxel-workflows.md) · [接入与实测](competition/Jev选区接入方案.md)
 
 在支持 MCP 的客户端添加一个 stdio 服务，工作目录设为本项目根目录，命令和参数如下。将地址替换成当前工作台显示的地址。MCP 适配器使用 Python 3.10 或更高版本，首次使用时在该解释器中安装 `python -m pip install "mcp>=1.30,<2"`。
 
@@ -74,7 +205,7 @@ python -m angrid.transport.mcp --url http://127.0.0.1:5173
 
 stdio MCP 默认使用 `voxel`，需完整目录时在启动命令后加 `--tool-profile full`。`tools/list` 列出三个入口。`search_tools` 用中英文关键词或命令名搜索当前模式的操作，候选带有用途、副作用和八叉树标记。`describe_tool` 返回选中操作的完整参数。`call_tool` 用名称和 `arguments` 执行，返回原操作的回执。例如先搜索 `家具占地边缘到门洞的距离`，再查看 `geometry-measure-cell-footprint-distance` 的定义。执行写操作时，将会话、版本和重试字段也放在 `arguments` 中。
 
-多个客户端可以同时连接同一工作台。所有 AnGrid MCP 客户端均使用按需发现工具目录。
+多个客户端可以同时连接同一工作台。所有 AnGrid MCP 客户端均使用按需发现工具目录。按拆题清单求解时，可以用中英文操作词或完整工具名搜索。“预览拆分独立部件”对应只读预览，“执行拆分独立部件”会修改调用所指向的工程，返回的 `effect` 和 `readOnlyHint` 标明操作性质。
 
 项目 skill `$angrid-geometry` 和 MCP 资源 `angrid://skills/angrid-geometry/workflows` 按当前模式提供工作流。`voxel` 指导局部选区、材料测量和未决结果的报告，GLB 导出使用 `surface=voxel`。`full` 另提供源几何流程、研究指南 `angrid://skills/angrid-explore` 和实验记录 `angrid://skills/angrid-explore/experience`。网页与 HTTP 使用工作台的完整工具目录。[体素工作流](.agents/skills/angrid-geometry/references/voxel-workflows.md) · [编辑器操作指南](.agents/skills/angrid-geometry/SKILL.md)
 
@@ -260,6 +391,7 @@ python prototypes/voxel_demo.py
 | [experiments/observation/](experiments/observation/) | 八叉树局部观测和可回放工程生成 |
 | [experiments/workbench/](experiments/workbench/) | 经工作台 HTTP 或 MCP 接口运行的实验 |
 | [experiments/evidence/](experiments/evidence/) | 按运行日期保留的实验输出，作为状态登记的证据 |
+| [outputs/](outputs/) | 按运行或工程 ID 保存的复核产物。比赛交付的模型、生成脚本和答复放在对应赛题的结果目录 |
 | [prototypes/](prototypes/) | 可直接运行的原型代码 |
 | `competition/` | 比赛资料、十题拆解、HTML 预览和原始附件。解压目录内保留官方格式分组及配套文件 |
 | `reference/` | 论文 PDF、索引和中文精读 |

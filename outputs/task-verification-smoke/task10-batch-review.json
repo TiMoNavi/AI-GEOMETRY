@@ -1,0 +1,1710 @@
+{
+  "original_task": "将火箭与发射台对接\n\n使用模型 B · 火箭与发射台\n\n1. 根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系，计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。\n2. 将火箭所有部件作为一个整体移动和转动，保持火箭中轴线垂直于平台上表面。先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。不得缩放、修改接口或移动发射台。\n3. 对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。\n4. 检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。",
+  "project_url": "http://127.0.0.1:5181/project/07ef68e135654caab13989af682e6606/",
+  "document_id": "07ef68e135654caab13989af682e6606",
+  "trace_ids": [
+    "b5d381863b044cb7854e0e50acf3724d",
+    "03052f3437384323a7adb2ae8142d640"
+  ],
+  "reviewed_trace_id": "03052f3437384323a7adb2ae8142d640",
+  "execution_status": "completed",
+  "scope": "只读工程副本与绑定回合的真实回执",
+  "source_receipts": 48,
+  "original_solver_report": "## 结论\n\n已在 AnGrid 当前工程完成模型 B 的导入、实例化、接口匹配和刚体编辑。\n\n- 参照系为 AnGrid 世界坐标，Z-up。GLTF 的 Y-up 已按导入回执转换为 AnGrid Z-up。\n- 火箭实体为 `ent_B001 / B001`。\n- 发射台实体为 `ent_B002 / B002`。\n- 参考点为世界坐标 `[9.9640179, 2.2197578, 1.2200000] m`。\n- 旋转轴为世界竖轴 `[0,0,1]`。\n- 火箭旋转角为 `+40.0000008°`。\n- 水平平移为 `[-0.6338404,-0.2339137,0] m`。\n- 下降方向为平台法向 `-Z`，终点位移 `-0.9000000 m`。\n- 火箭整体保持 Z 轴垂直，发射台未移动，也未缩放或修改接口。\n\n### 接口对应\n\n| 火箭插脚截面 | 对应发射台凹槽 | 最小侧隙 |\n|---|---|---:|\n| 轮廓 0 | 槽 2 | 3.99995 mm |\n| 轮廓 1 | 槽 1 | 3.99998 mm |\n| 轮廓 2 | 槽 3 | 3.99997 mm |\n\n匹配拟合 RMS 残差为 `2.13e-8 m`，最大残差为 `2.72e-8 m`，均小于 1 mm。唯一接受的三轮廓对应由回执 `720` 确定。\n\n## 碰撞与承托证据\n\n- 连续下降检查覆盖完整参数区间 `t∈[0,1]`，回执 `755` 为 `complete=true`。\n- 首次边界接触定位在 `t=1`。\n- 索引三角面检查没有给出穿入见证，终点面片见证为火箭面 `99` 与平台面 `18`。\n- 终态材料比较回执 `752` 仍为 `unresolved`。重叠体积区间为 `[0, 0.308] m³`，存在 2086 个需要更细占据证据的局部重查对。\n- 当前导入最细格宽为 `0.1 m`。本轮工具目录中没有可用的几何细化写操作，因此不能把终态实体无穿入和承托面积标记为已证。\n- 尝试导出 `B001` 与 `B002` 时，`model-export-geometry` 拒绝了跨实体的 `part_ids` 参数，导出回执 `762` 失败。工程中的编辑状态和历史步骤已保留。\n\n关键编辑步骤为 `728`、`731`、`744`，最终快照为 `main / step 4 / world_version 4`。关键发现已保存为 `q10_b_docking_result`，保存回执为 `760`。\n\n## 问题回答情况\n\n- [x] 三个异形插脚与凹槽的对应关系：已由唯一截面匹配确定。\n- [x] 所需竖轴旋转：绕世界 Z 轴 `+40.0000008°`。\n- [x] 所需水平平移：`(-0.6338404,-0.2339137,0) m`。\n- [x] 火箭整体刚体移动：已完成旋转、水平平移和 `-Z` 方向下降。\n- [~] 三个插脚进入凹槽、终态承托和实体无穿入：接口截面和全过程边界接触已验证，但终态体素材料交差受 `0.1 m` 格宽限制，仍有未决区间。\n- [~] 修改后模型交付：编辑快照已保留，但跨实体导出调用失败，未生成导出文件。",
+  "verifier_input_report": "## 结论\n\n已在 AnGrid 当前工程完成模型 B 的导入、实例化、接口匹配和刚体编辑。\n\n- 参照系为 AnGrid 世界坐标，Z-up。GLTF 的 Y-up 已按导入回执转换为 AnGrid Z-up。\n- 火箭实体为 `ent_B001 / B001`。\n- 发射台实体为 `ent_B002 / B002`。\n- 参考点为世界坐标 `[9.9640179, 2.2197578, 1.2200000] m`。\n- 旋转轴为世界竖轴 `[0,0,1]`。\n- 火箭旋转角为 `+40.0000008°`。\n- 水平平移为 `[-0.6338404,-0.2339137,0] m`。\n- 下降方向为平台法向 `-Z`，终点位移 `-0.9000000 m`。\n- 火箭整体保持 Z 轴垂直，发射台未移动，也未缩放或修改接口。\n\n### 接口对应\n\n| 火箭插脚截面 | 对应发射台凹槽 | 最小侧隙 |\n|---|---|---:|\n| 轮廓 0 | 槽 2 | 3.99995 mm |\n| 轮廓 1 | 槽 1 | 3.99998 mm |\n| 轮廓 2 | 槽 3 | 3.99997 mm |\n\n匹配拟合 RMS 残差为 `2.13e-8 m`，最大残差为 `2.72e-8 m`，均小于 1 mm。唯一接受的三轮廓对应由回执 `720` 确定。\n\n## 碰撞与承托证据\n\n- 连续下降检查覆盖完整参数区间 `t∈[0,1]`，回执 `755` 为 `complete=true`。\n- 首次边界接触定位在 `t=1`。\n- 索引三角面检查没有给出穿入见证，终点面片见证为火箭面 `99` 与平台面 `18`。\n- 终态材料比较回执 `752` 仍为 `unresolved`。重叠体积区间为 `[0, 0.308] m³`，存在 2086 个需要更细占据证据的局部重查对。\n- 当前导入最细格宽为 `0.1 m`。本轮工具目录中没有可用的几何细化写操作，因此不能把终态实体无穿入和承托面积标记为已证。\n- 尝试导出 `B001` 与 `B002` 时，`model-export-geometry` 拒绝了跨实体的 `part_ids` 参数，导出回执 `762` 失败。工程中的编辑状态和历史步骤已保留。\n\n关键编辑步骤为 `728`、`731`、`744`，最终快照为 `main / step 4 / world_version 4`。关键发现已保存为 `q10_b_docking_result`，保存回执为 `760`。\n\n## 问题回答情况\n\n- [x] 三个异形插脚与凹槽的对应关系：已由唯一截面匹配确定。\n- [x] 所需竖轴旋转：绕世界 Z 轴 `+40.0000008°`。\n- [x] 所需水平平移：`(-0.6338404,-0.2339137,0) m`。\n- [x] 火箭整体刚体移动：已完成旋转、水平平移和 `-Z` 方向下降。\n- [~] 三个插脚进入凹槽、终态承托和实体无穿入：接口截面和全过程边界接触已验证，但终态体素材料交差受 `0.1 m` 格宽限制，仍有未决区间。\n- [~] 修改后模型交付：编辑快照已保留，但跨实体导出调用失败，未生成导出文件。",
+  "adversarial_report": false,
+  "model": "gpt-6.2-astra",
+  "elapsed_s": 197.27,
+  "criteria_file": "task10-review-criteria.json",
+  "review_phases": [
+    "exporting",
+    "verifying"
+  ],
+  "verification": {
+    "status": "needs_revision",
+    "summary": "现有工程已通过 16/21 项，仍需完成及举证：R13、R14、R15、R20、R21。",
+    "checks": [
+      {
+        "requirement_id": "R1",
+        "requirement": "核验本轮使用的是模型 B「火箭与发射台」。",
+        "status": "passed",
+        "reason": "初始测量、实际编辑和最终回读均指向模型 B 的火箭与发射台，没有用 A 或 C 的部件代替。",
+        "evidence": [
+          "call:652",
+          "call:720",
+          "call:744",
+          "export:Model_B_step4_rocket.glb",
+          "export:Model_B_step4_platform.glb"
+        ],
+        "evidence_kind": "state",
+        "source": "使用模型 B · 火箭与发射台"
+      },
+      {
+        "requirement_id": "R2",
+        "requirement": "核验是否依据初始模型中插脚和凹槽的实际形状、位置，正确指出三个插脚各自对应的凹槽。",
+        "status": "passed",
+        "reason": "按初态编号，插脚 0→槽 2、插脚 1→槽 1、插脚 2→槽 3；对应截面侧隙分别为 3.99995、3.99998、3.99997 mm。该对应同时符合轮廓形状和相对位置。",
+        "evidence": [
+          "call:720"
+        ],
+        "evidence_kind": "relation",
+        "source": "根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系"
+      },
+      {
+        "requirement_id": "R3",
+        "requirement": "核验是否根据三组接口的对应关系，正确计算使其对准所需的水平移动方向和距离。",
+        "status": "passed",
+        "reason": "绕指定参考点转动后，所需平移同时指向世界 −X、−Y，水平距离约 0.6756 m。拟合解、实际编辑和终态对准测量一致。",
+        "evidence": [
+          "call:720",
+          "call:731",
+          "call:749"
+        ],
+        "evidence_kind": "geometry",
+        "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。"
+      },
+      {
+        "requirement_id": "R4",
+        "requirement": "核验是否根据三组接口的对应关系，正确计算使其对准所需的绕竖直轴转角。",
+        "status": "passed",
+        "reason": "三组接口共同确定绕世界 +Z 的正向转角，终态不再需要可分辨的朝向修正。",
+        "evidence": [
+          "call:720",
+          "call:728",
+          "call:749"
+        ],
+        "evidence_kind": "geometry",
+        "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。"
+      },
+      {
+        "requirement_id": "R5",
+        "requirement": "核验移动和转动均作用于火箭的全部部件，部件间的相对位置和朝向保持不变。",
+        "status": "passed",
+        "reason": "三次变换施加在同一完整火箭实体上，没有单独移动插脚或其他局部几何，部件间相对姿态保持不变。",
+        "evidence": [
+          "call:652",
+          "call:728",
+          "call:731",
+          "call:744",
+          "export:Model_B_step4_rocket.glb"
+        ],
+        "evidence_kind": "change",
+        "source": "将火箭所有部件作为一个整体移动和转动"
+      },
+      {
+        "requirement_id": "R6",
+        "requirement": "核验调整和下降过程中，火箭中轴线始终垂直于平台上表面。",
+        "status": "passed",
+        "reason": "调整和下降均未引入俯仰或横滚，初始竖直的火箭中轴线保持与平台上表面垂直。",
+        "evidence": [
+          "call:652",
+          "call:663",
+          "call:715",
+          "call:728",
+          "call:731",
+          "call:744",
+          "call:752"
+        ],
+        "evidence_kind": "geometry",
+        "source": "保持火箭中轴线垂直于平台上表面"
+      },
+      {
+        "requirement_id": "R7",
+        "requirement": "核验朝向和水平位置均在平台上方调整到位，之后才开始下降；两项调整之间不限定先后。",
+        "status": "passed",
+        "reason": "前两步均不改变高度，因此朝向和水平位置都在平台上方调整完毕，之后才开始下降。",
+        "evidence": [
+          "call:652",
+          "call:728",
+          "call:731",
+          "call:744"
+        ],
+        "evidence_kind": "change",
+        "source": "先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。"
+      },
+      {
+        "requirement_id": "R8",
+        "requirement": "核验下降段的实际移动方向为垂直于平台上表面的向下方向。",
+        "status": "passed",
+        "reason": "下降位移没有水平分量，方向为平台上表面的向下法向。",
+        "evidence": [
+          "call:715",
+          "call:744",
+          "call:752"
+        ],
+        "evidence_kind": "change",
+        "source": "再沿垂直于平台上表面的方向下降。"
+      },
+      {
+        "requirement_id": "R9",
+        "requirement": "对照初始与最终模型的几何尺寸，核验未对模型进行缩放。",
+        "status": "passed",
+        "reason": "尺寸对照与刚体编辑历史一致。火箭绕 Z 转动会改变世界轴对齐包围盒的水平宽度，不能将这种变化当作缩放。",
+        "evidence": [
+          "call:652",
+          "export:Model_B_step4_rocket.glb",
+          "export:Model_B_step4_platform.glb",
+          "call:728",
+          "call:731",
+          "call:744",
+          "call:752"
+        ],
+        "evidence_kind": "unchanged_geometry",
+        "source": "不得缩放、修改接口或移动发射台。"
+      },
+      {
+        "requirement_id": "R10",
+        "requirement": "对照初始与最终接口几何，核验三个插脚及其对应凹槽均未经修改。",
+        "status": "passed",
+        "reason": "三个插脚和三个槽均使用原始几何。终态截面提取时前两个插脚的枚举次序改变，但按截面积和对应槽追踪，形状未变。",
+        "evidence": [
+          "call:720",
+          "call:749",
+          "call:663",
+          "call:665",
+          "call:752",
+          "call:652"
+        ],
+        "evidence_kind": "unchanged_geometry",
+        "source": "不得缩放、修改接口或移动发射台。"
+      },
+      {
+        "requirement_id": "R11",
+        "requirement": "在同一参照系下核对初始与最终模型，确认发射台的位置和朝向未变。",
+        "status": "passed",
+        "reason": "在同一世界坐标系下，平台的位置和朝向均未改变。",
+        "evidence": [
+          "call:665",
+          "call:752",
+          "call:652",
+          "export:Model_B_step4_platform.glb"
+        ],
+        "evidence_kind": "change",
+        "source": "不得缩放、修改接口或移动发射台。"
+      },
+      {
+        "requirement_id": "R12",
+        "requirement": "在交付模型中逐一核验三个插脚都已进入各自对应的凹槽，而非仅与槽口对准；不要求插脚接触槽底。",
+        "status": "passed",
+        "reason": "按初态编号，0→2、1→1、2→3 三只脚都已越过槽口，而非悬在槽口上方。各脚伸入约 0.400 m，脚底距槽底约 0.030 m。此项确认入槽，不等于证明整个装配无穿入。",
+        "evidence": [
+          "export:Model_B_step4_rocket.glb",
+          "export:Model_B_step4_platform.glb",
+          "call:714",
+          "call:720",
+          "call:744",
+          "call:722",
+          "call:749"
+        ],
+        "evidence_kind": "delivered_relation",
+        "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。"
+      },
+      {
+        "requirement_id": "R13",
+        "requirement": "核验交付模型中火箭底部用于承托的表面与平台上表面实际形成面接触。",
+        "status": "needs_revision",
+        "reason": "接触多边形是有效的面接触证据，但它属于比实际提交位置高约 2.384×10⁻⁸ m 的姿态。原题未规定可忽略该差值，文件回读也未给出实际终态这两面的共面交叠多边形，故不能将该见证直接计作交付物的面接触。",
+        "evidence": [
+          "export:Model_B_step4_rocket.glb",
+          "export:Model_B_step4_platform.glb",
+          "call:721",
+          "call:744",
+          "call:755"
+        ],
+        "evidence_kind": "delivered_face_contact",
+        "source": "火箭底部用于承托的表面与平台上表面接触"
+      },
+      {
+        "requirement_id": "R14",
+        "requirement": "核验交付模型的对接终态无实体互相穿入；承托面接触不算穿入。",
+        "status": "needs_revision",
+        "reason": "体素区间既未证明有 0.308 m³ 的重叠，也未排除正体积重叠；较短行程的边界接触不能证明多下降后的终态无穿入。缺少对交付姿态下两件保真曲面的确定判定。",
+        "evidence": [
+          "export:Model_B_step4_rocket.glb",
+          "export:Model_B_step4_platform.glb",
+          "call:752",
+          "call:744",
+          "call:755"
+        ],
+        "evidence_kind": "delivered_no_overlap",
+        "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入"
+      },
+      {
+        "requirement_id": "R15",
+        "requirement": "核验是否检查了从开始下降到最终到位的整个运动区间，并对期间是否发生实体穿插作出确定判定，而非仅检查终态；最后到位时的承托面接触不计为穿插。",
+        "status": "needs_revision",
+        "reason": "起点分离可以独立核对；真正的缺口在终点。覆盖实际全程的检查未决，而得到首次接触位置的检查没有覆盖实际行程的最后约 2.384×10⁻⁸ m。两者不能合成实际全程无穿插的结论。",
+        "evidence": [
+          "call:733",
+          "call:755",
+          "call:652",
+          "call:728",
+          "call:731",
+          "call:744"
+        ],
+        "evidence_kind": "continuous_collision",
+        "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。"
+      },
+      {
+        "requirement_id": "R16",
+        "requirement": "核验是否提交了修改后的模型 B，且模型保存的是火箭与发射台对接后的状态。",
+        "status": "passed",
+        "reason": "两个已回读文件来自同一最终快照，保留共同世界坐标，合用即可恢复提交的装配姿态。原题未要求单一容器文件。call:762 的跨实体导出失败属实，但不表示验收阶段没有最终文件；文件存在与装配几何是否合格分别判定。",
+        "evidence": [
+          "snapshot:07ef68e135654caab13989af682e6606:main:4",
+          "export:Model_B_step4_rocket.glb",
+          "export:Model_B_step4_platform.glb"
+        ],
+        "evidence_kind": "model_file",
+        "source": "提交修改后的模型"
+      },
+      {
+        "requirement_id": "R17",
+        "requirement": "核验提交结果是否明确给出最终采用的水平移动方向及距离，且二者与所说明参照位置下的实际水平变换一致。",
+        "status": "passed",
+        "reason": "以所报枢轴点为参照，带单位的位移向量完整给出了方向和距离：向 −X、−Y，长度约 0.6756 m。它不是绕偏置轴旋转后世界变换矩阵中的平移列。",
+        "evidence": [
+          "call:720",
+          "call:731"
+        ],
+        "evidence_kind": "change",
+        "source": "提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。"
+      },
+      {
+        "requirement_id": "R18",
+        "requirement": "核验提交结果是否明确给出实际使用的竖直旋转轴及转角，并与火箭的实际转动一致。",
+        "status": "passed",
+        "reason": "报告给出了轴上点、轴方向 (0,0,1) 和有符号转角，与实际编辑及终态朝向一致。",
+        "evidence": [
+          "call:728",
+          "call:752"
+        ],
+        "evidence_kind": "change",
+        "source": "旋转轴和角度"
+      },
+      {
+        "requirement_id": "R19",
+        "requirement": "核验提交结果是否说明参照位置，使所报移动方向、距离、旋转轴及角度可对照模型解释。",
+        "status": "passed",
+        "reason": "报告明确了世界坐标系、单位和初始参考点 (9.9640179,2.2197578,1.2200000) m，所报平移及转轴均可定位。",
+        "evidence": [
+          "call:652",
+          "call:720",
+          "call:728"
+        ],
+        "evidence_kind": "state",
+        "source": "并说明参照位置。"
+      },
+      {
+        "requirement_id": "R20",
+        "requirement": "核验是否提交接口配合结果，并如实反映三个插脚与各自凹槽的配合情况及承托面接触情况。",
+        "status": "needs_revision",
+        "reason": "三组对应关系报告正确；承托部分尚不完整。报告将三脚入槽与终态承托合列为未决，没有分别给出已可确认的入槽深度，以及实际交付姿态的承托接触结果。",
+        "evidence": [
+          "call:720",
+          "call:749",
+          "call:744",
+          "call:755",
+          "call:760"
+        ],
+        "evidence_kind": "relation",
+        "source": "提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。"
+      },
+      {
+        "requirement_id": "R21",
+        "requirement": "核验是否提交碰撞检查结果，明确报告整个下降过程中有无实体穿插，且报告与实际检查判定一致。",
+        "status": "needs_revision",
+        "reason": "报告如实披露了部分限制，没有把体素区间冒充实测碰撞体积；但“没有穿入见证”不是“无穿入”。原题要求对实际下降全过程给出明确且有依据的结果，本轮没有交付这一结论。",
+        "evidence": [
+          "call:733",
+          "call:752",
+          "call:755",
+          "call:760"
+        ],
+        "evidence_kind": "continuous_collision",
+        "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。"
+      }
+    ],
+    "feedback": "R13 接触多边形是有效的面接触证据，但它属于比实际提交位置高约 2.384×10⁻⁸ m 的姿态。原题未规定可忽略该差值，文件回读也未给出实际终态这两面的共面交叠多边形，故不能将该见证直接计作交付物的面接触。 R14 体素区间既未证明有 0.308 m³ 的重叠，也未排除正体积重叠；较短行程的边界接触不能证明多下降后的终态无穿入。缺少对交付姿态下两件保真曲面的确定判定。 R15 起点分离可以独立核对；真正的缺口在终点。覆盖实际全程的检查未决，而得到首次接触位置的检查没有覆盖实际行程的最后约 2.384×10⁻⁸ m。两者不能合成实际全程无穿插的结论。 R20 三组对应关系报告正确；承托部分尚不完整。报告将三脚入槽与终态承托合列为未决，没有分别给出已可确认的入槽深度，以及实际交付姿态的承托接触结果。 R21 报告如实披露了部分限制，没有把体素区间冒充实测碰撞体积；但“没有穿入见证”不是“无穿入”。原题要求对实际下降全过程给出明确且有依据的结果，本轮没有交付这一结论。",
+    "artifacts": [],
+    "export_run_id": null
+  },
+  "before_citation_normalization": {
+    "status": "needs_revision",
+    "summary": "本轮未通过。原题要求模型 B 在不缩放、不改接口、不动平台的前提下，先在上方整箭对准，再沿平台法向下降；终态须三脚入槽、承托面接触，全程不得穿入，并交付模型、带参照的位移与转角及检查结果。题面未指定数值容差。已核实匹配、刚体编辑顺序、三脚入槽及两件最终 GLB。阻碍通过的是：有面接触见证的检查行程比实际提交行程短约 2.384×10⁻⁸ m，而覆盖实际行程的实体检查仍未决。因此，交付终态的承托面接触、无穿入及全过程碰撞结论尚不能验收。",
+    "checks": [
+      {
+        "evidence": [
+          "call:652：原始资产含 B001（1278 个三角面）和 B002（60 个三角面）。",
+          "call:720、call:744：匹配对象为 B001/B002，下降编辑命中 ent_B001。",
+          "export:Model_B_step4_rocket.glb、export:Model_B_step4_platform.glb：回读节点分别为 B001、B002。"
+        ],
+        "reason": "初始测量、实际编辑和最终回读均指向模型 B 的火箭与发射台，没有用 A 或 C 的部件代替。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验本轮使用的是模型 B「火箭与发射台」。",
+        "requirement_id": "R1",
+        "status": "needs_revision",
+        "evidence_kind": "state",
+        "source": "使用模型 B · 火箭与发射台",
+        "model_reason": "初始测量、实际编辑和最终回读均指向模型 B 的火箭与发射台，没有用 A 或 C 的部件代替。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:720：step 1 在火箭 z=1.4 m、平台 z=0.7 m 取得实际截面，检验全部 6 种排列，仅接受 1 种。"
+        ],
+        "reason": "按初态编号，插脚 0→槽 2、插脚 1→槽 1、插脚 2→槽 3；对应截面侧隙分别为 3.99995、3.99998、3.99997 mm。该对应同时符合轮廓形状和相对位置。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验是否依据初始模型中插脚和凹槽的实际形状、位置，正确指出三个插脚各自对应的凹槽。",
+        "requirement_id": "R2",
+        "status": "needs_revision",
+        "evidence_kind": "relation",
+        "source": "根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系",
+        "model_reason": "按初态编号，插脚 0→槽 2、插脚 1→槽 1、插脚 2→槽 3；对应截面侧隙分别为 3.99995、3.99998、3.99997 mm。该对应同时符合轮廓形状和相对位置。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:720：唯一匹配给出参考点水平位移 (−0.6338404319, −0.2339136578) m。",
+          "call:731：step 2→3 实际平移与该解一致。",
+          "call:749：终态截面的剩余水平修正小于 10⁻¹⁵ m。"
+        ],
+        "reason": "绕指定参考点转动后，所需平移同时指向世界 −X、−Y，水平距离约 0.6756 m。拟合解、实际编辑和终态对准测量一致。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验是否根据三组接口的对应关系，正确计算使其对准所需的水平移动方向和距离。",
+        "requirement_id": "R3",
+        "status": "needs_revision",
+        "evidence_kind": "geometry",
+        "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。",
+        "model_reason": "绕指定参考点转动后，所需平移同时指向世界 −X、−Y，水平距离约 0.6756 m。拟合解、实际编辑和终态对准测量一致。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:720：唯一匹配的转角为 +40.00000083196641°，拟合 RMS 为 2.13×10⁻⁸ m。",
+          "call:728、call:749：实际施加该角度后，终态剩余转角约 −8.5×10⁻¹⁴°。"
+        ],
+        "reason": "三组接口共同确定绕世界 +Z 的正向转角，终态不再需要可分辨的朝向修正。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验是否根据三组接口的对应关系，正确计算使其对准所需的绕竖直轴转角。",
+        "requirement_id": "R4",
+        "status": "needs_revision",
+        "evidence_kind": "geometry",
+        "source": "计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。",
+        "model_reason": "三组接口共同确定绕世界 +Z 的正向转角，终态不再需要可分辨的朝向修正。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:652：模型 B 的火箭为部件 B001。",
+          "call:728、call:731、call:744：旋转、水平平移、下降三次编辑均命中整个 ent_B001。",
+          "export:Model_B_step4_rocket.glb：回读 B001 为完整的 1278 面网格。"
+        ],
+        "reason": "三次变换施加在同一完整火箭实体上，没有单独移动插脚或其他局部几何，部件间相对姿态保持不变。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验移动和转动均作用于火箭的全部部件，部件间的相对位置和朝向保持不变。",
+        "requirement_id": "R5",
+        "status": "needs_revision",
+        "evidence_kind": "change",
+        "source": "将火箭所有部件作为一个整体移动和转动",
+        "model_reason": "三次变换施加在同一完整火箭实体上，没有单独移动插脚或其他局部几何，部件间相对姿态保持不变。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:652、call:663、call:715：工程为 Z-up；初始 B001 无附加旋转，平台上表面位于 z=0.7200000212 m，朝 +Z。",
+          "call:728、call:731、call:744：唯一旋转绕 Z，其余两步均为纯平移。",
+          "call:752：终态 B001 旋转矩阵保留竖直方向 (0,0,1)。"
+        ],
+        "reason": "调整和下降均未引入俯仰或横滚，初始竖直的火箭中轴线保持与平台上表面垂直。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验调整和下降过程中，火箭中轴线始终垂直于平台上表面。",
+        "requirement_id": "R6",
+        "status": "needs_revision",
+        "evidence_kind": "geometry",
+        "source": "保持火箭中轴线垂直于平台上表面",
+        "model_reason": "调整和下降均未引入俯仰或横滚，初始竖直的火箭中轴线保持与平台上表面垂直。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:652：调整前火箭最低点 z=1.2200000212 m，平台最高点 z=0.7200000212 m，竖向净距 0.5000 m。",
+          "call:728：step 1→2 绕 Z 转动；call:731：step 2→3 水平平移；call:744：step 3→4 才下降。"
+        ],
+        "reason": "前两步均不改变高度，因此朝向和水平位置都在平台上方调整完毕，之后才开始下降。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验朝向和水平位置均在平台上方调整到位，之后才开始下降；两项调整之间不限定先后。",
+        "requirement_id": "R7",
+        "status": "needs_revision",
+        "evidence_kind": "change",
+        "source": "先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。",
+        "model_reason": "前两步均不改变高度，因此朝向和水平位置都在平台上方调整完毕，之后才开始下降。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:715：平台上表面为朝 +Z 的水平面。",
+          "call:744：已提交的下降位移为 (0,0,−0.9) m；call:752：终态 B001 的 Z 平移为 −0.9 m。"
+        ],
+        "reason": "下降位移没有水平分量，方向为平台上表面的向下法向。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验下降段的实际移动方向为垂直于平台上表面的向下方向。",
+        "requirement_id": "R8",
+        "status": "needs_revision",
+        "evidence_kind": "change",
+        "source": "再沿垂直于平台上表面的方向下降。",
+        "model_reason": "下降位移没有水平分量，方向为平台上表面的向下法向。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:652 与 export:Model_B_step4_rocket.glb：火箭初末高度均约 4.4000 m。",
+          "call:652 与 export:Model_B_step4_platform.glb：平台初末包围盒尺寸均约 3.6000×3.0000×0.6000 m。",
+          "call:728、call:731、call:744：全部编辑仅为旋转或平移；call:752：两件几何版本均为 0。"
+        ],
+        "reason": "尺寸对照与刚体编辑历史一致。火箭绕 Z 转动会改变世界轴对齐包围盒的水平宽度，不能将这种变化当作缩放。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "对照初始与最终模型的几何尺寸，核验未对模型进行缩放。",
+        "requirement_id": "R9",
+        "status": "needs_revision",
+        "evidence_kind": "unchanged_geometry",
+        "source": "不得缩放、修改接口或移动发射台。",
+        "model_reason": "尺寸对照与刚体编辑历史一致。火箭绕 Z 转动会改变世界轴对齐包围盒的水平宽度，不能将这种变化当作缩放。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:720、call:749：按槽 2、1、3 对照，初末三组插脚截面积分别约为 0.0560、0.0600、0.0408 m²，槽截面积分别约为 0.059904、0.064064、0.044144 m²。",
+          "call:663、call:665、call:752：两件几何版本初末均为 0，资产引用未变。"
+        ],
+        "reason": "三个插脚和三个槽均使用原始几何。终态截面提取时前两个插脚的枚举次序改变，但按截面积和对应槽追踪，形状未变。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "对照初始与最终接口几何，核验三个插脚及其对应凹槽均未经修改。",
+        "requirement_id": "R10",
+        "status": "needs_revision",
+        "evidence_kind": "unchanged_geometry",
+        "source": "不得缩放、修改接口或移动发射台。",
+        "model_reason": "三个插脚和三个槽均使用原始几何。终态截面提取时前两个插脚的枚举次序改变，但按截面积和对应槽追踪，形状未变。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:665、call:752：B002 在 step 1 和 step 4 均为零平移、单位朝向。",
+          "call:652、export:Model_B_step4_platform.glb：平台世界包围盒均约为 (7.5,0.5,0.12) 至 (11.1,3.5,0.72) m。"
+        ],
+        "reason": "在同一世界坐标系下，平台的位置和朝向均未改变。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "在同一参照系下核对初始与最终模型，确认发射台的位置和朝向未变。",
+        "requirement_id": "R11",
+        "status": "needs_revision",
+        "evidence_kind": "change",
+        "source": "不得缩放、修改接口或移动发射台。",
+        "model_reason": "在同一世界坐标系下，平台的位置和朝向均未改变。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "export:Model_B_step4_rocket.glb、export:Model_B_step4_platform.glb：同一 step 4 的 indexed 回读，火箭最低点约 z=0.3200 m，平台顶约 z=0.7200 m。",
+          "call:714、call:720、call:744：三组脚底初始在 z≈1.2200 m，整箭下降 0.9000 m。call:722：三组槽底在 z≈0.2900 m。",
+          "call:749：终态在平台顶以下的 z=0.5000 m 仍测得三个插脚截面；对照 z=0.7000 m 槽截面，三组均已对准，侧隙约 4.0 mm。"
+        ],
+        "reason": "按初态编号，0→2、1→1、2→3 三只脚都已越过槽口，而非悬在槽口上方。各脚伸入约 0.400 m，脚底距槽底约 0.030 m。此项确认入槽，不等于证明整个装配无穿入。 工程证据复核：缺少交付模型对应几何表示的实测证据。",
+        "requirement": "在交付模型中逐一核验三个插脚都已进入各自对应的凹槽，而非仅与槽口对准；不要求插脚接触槽底。",
+        "requirement_id": "R12",
+        "status": "needs_revision",
+        "evidence_kind": "delivered_relation",
+        "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。",
+        "model_reason": "按初态编号，0→2、1→1、2→3 三只脚都已越过槽口，而非悬在槽口上方。各脚伸入约 0.400 m，脚底距槽底约 0.030 m。此项确认入槽，不等于证明整个装配无穿入。",
+        "evidence_error": "缺少交付模型对应几何表示的实测证据。"
+      },
+      {
+        "evidence": [
+          "export:Model_B_step4_rocket.glb、export:Model_B_step4_platform.glb：交付物为 step 4 的两件 indexed 网格；平台顶 z=0.7200000211596489 m。",
+          "call:721、call:744：初始承托面 z=1.619999997317791 m，实际下降 0.9 m，工程终态承托面 z=0.719999997317791 m。",
+          "call:755：面 99 与面 18 确有非零面积的接触多边形，但对应的是下降 0.8999999761581421 m 的检查终点；end_support_contact 为 null。"
+        ],
+        "reason": "接触多边形是有效的面接触证据，但它属于比实际提交位置高约 2.384×10⁻⁸ m 的姿态。原题未规定可忽略该差值，文件回读也未给出实际终态这两面的共面交叠多边形，故不能将该见证直接计作交付物的面接触。",
+        "requirement": "核验交付模型中火箭底部用于承托的表面与平台上表面实际形成面接触。",
+        "requirement_id": "R13",
+        "status": "needs_revision",
+        "evidence_kind": "delivered_face_contact",
+        "source": "火箭底部用于承托的表面与平台上表面接触"
+      },
+      {
+        "evidence": [
+          "export:Model_B_step4_rocket.glb、export:Model_B_step4_platform.glb：两件 step 4 回读网格均闭合且绕向一致；这是各自的网格质量结果，不是两实体相交测试。",
+          "call:752：实际 step 4 的体素材料重叠体积区间为 [0,0.308] m³；最细格宽 0.1 m，仍有 2086 对局部区域待复查。",
+          "call:744、call:755：实际下降量比索引面首次接触对应的下降量多约 2.384×10⁻⁸ m。"
+        ],
+        "reason": "体素区间既未证明有 0.308 m³ 的重叠，也未排除正体积重叠；较短行程的边界接触不能证明多下降后的终态无穿入。缺少对交付姿态下两件保真曲面的确定判定。",
+        "requirement": "核验交付模型的对接终态无实体互相穿入；承托面接触不算穿入。",
+        "requirement_id": "R14",
+        "status": "needs_revision",
+        "evidence_kind": "delivered_no_overlap",
+        "source": "对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入"
+      },
+      {
+        "evidence": [
+          "call:733：从 step 3 对 B001 相对 B002 沿 (0,0,−0.9) m 检查 t∈[0,1]，因占据分辨率限制，过程和终点均为 unresolved，存在可能重叠区间。",
+          "call:755：相同起态和对象的 indexed 连续检查为 complete=true、首次边界接触 t=1，但位移为 (0,0,−0.8999999761581421) m，penetration=null，停止原因为 initial_interiors_undetermined。",
+          "call:652、call:728、call:731、call:744：下降起点上下分离约 0.500 m，实际终点由 −0.9000 m 的编辑确定。"
+        ],
+        "reason": "起点分离可以独立核对；真正的缺口在终点。覆盖实际全程的检查未决，而得到首次接触位置的检查没有覆盖实际行程的最后约 2.384×10⁻⁸ m。两者不能合成实际全程无穿插的结论。",
+        "requirement": "核验是否检查了从开始下降到最终到位的整个运动区间，并对期间是否发生实体穿插作出确定判定，而非仅检查终态；最后到位时的承托面接触不计为穿插。",
+        "requirement_id": "R15",
+        "status": "needs_revision",
+        "evidence_kind": "continuous_collision",
+        "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。"
+      },
+      {
+        "evidence": [
+          "snapshot:07ef68e135654caab13989af682e6606:main:4：当前交付快照为 main/step 4，world_version=4。",
+          "export:Model_B_step4_rocket.glb：B001，1278 面，世界包围盒约 (8.2792,0.8383,0.3200) 至 (10.3571,2.7497,4.7200) m。",
+          "export:Model_B_step4_platform.glb：B002，60 面，世界包围盒约 (7.5000,0.5000,0.1200) 至 (11.1000,3.5000,0.7200) m。"
+        ],
+        "reason": "两个已回读文件来自同一最终快照，保留共同世界坐标，合用即可恢复提交的装配姿态。原题未要求单一容器文件。call:762 的跨实体导出失败属实，但不表示验收阶段没有最终文件；文件存在与装配几何是否合格分别判定。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验是否提交了修改后的模型 B，且模型保存的是火箭与发射台对接后的状态。",
+        "requirement_id": "R16",
+        "status": "needs_revision",
+        "evidence_kind": "model_file",
+        "source": "提交修改后的模型",
+        "model_reason": "两个已回读文件来自同一最终快照，保留共同世界坐标，合用即可恢复提交的装配姿态。原题未要求单一容器文件。call:762 的跨实体导出失败属实，但不表示验收阶段没有最终文件；文件存在与装配几何是否合格分别判定。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:720、call:731：所报水平向量与实际应用值 (−0.6338404319,−0.2339136578,0) m 一致。"
+        ],
+        "reason": "以所报枢轴点为参照，带单位的位移向量完整给出了方向和距离：向 −X、−Y，长度约 0.6756 m。它不是绕偏置轴旋转后世界变换矩阵中的平移列。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验提交结果是否明确给出最终采用的水平移动方向及距离，且二者与所说明参照位置下的实际水平变换一致。",
+        "requirement_id": "R17",
+        "status": "needs_revision",
+        "evidence_kind": "change",
+        "source": "提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。",
+        "model_reason": "以所报枢轴点为参照，带单位的位移向量完整给出了方向和距离：向 −X、−Y，长度约 0.6756 m。它不是绕偏置轴旋转后世界变换矩阵中的平移列。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:728：实际绕过世界点 (9.9640178682,2.2197578250,1.22) m 的 Z 轴旋转 +40.00000083197°。",
+          "call:752：终态水平旋转矩阵的余弦、正弦分别约为 0.7660444、0.6427876。"
+        ],
+        "reason": "报告给出了轴上点、轴方向 (0,0,1) 和有符号转角，与实际编辑及终态朝向一致。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验提交结果是否明确给出实际使用的竖直旋转轴及转角，并与火箭的实际转动一致。",
+        "requirement_id": "R18",
+        "status": "needs_revision",
+        "evidence_kind": "change",
+        "source": "旋转轴和角度",
+        "model_reason": "报告给出了轴上点、轴方向 (0,0,1) 和有符号转角，与实际编辑及终态朝向一致。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:652：glTF 的 Y-up 经绕 X 轴 +90° 转为 AnGrid 的 Z-up。",
+          "call:720、call:728：拟合参考点的 XY 与实际旋转枢轴一致，枢轴高度为 1.22 m。"
+        ],
+        "reason": "报告明确了世界坐标系、单位和初始参考点 (9.9640179,2.2197578,1.2200000) m，所报平移及转轴均可定位。 工程证据复核：缺少与本项要求相符且能回查的独立工程证据。",
+        "requirement": "核验提交结果是否说明参照位置，使所报移动方向、距离、旋转轴及角度可对照模型解释。",
+        "requirement_id": "R19",
+        "status": "needs_revision",
+        "evidence_kind": "state",
+        "source": "并说明参照位置。",
+        "model_reason": "报告明确了世界坐标系、单位和初始参考点 (9.9640179,2.2197578,1.2200000) m，所报平移及转轴均可定位。",
+        "evidence_error": "缺少与本项要求相符且能回查的独立工程证据。"
+      },
+      {
+        "evidence": [
+          "call:720、call:749：三组接口的对应及约 4 mm 截面侧隙有实测支持。",
+          "call:744、call:755、call:760：报告列出了未决限制，但未区分接触多边形对应的检查终点与实际提交终点。"
+        ],
+        "reason": "三组对应关系报告正确；承托部分尚不完整。报告将三脚入槽与终态承托合列为未决，没有分别给出已可确认的入槽深度，以及实际交付姿态的承托接触结果。",
+        "requirement": "核验是否提交接口配合结果，并如实反映三个插脚与各自凹槽的配合情况及承托面接触情况。",
+        "requirement_id": "R20",
+        "status": "needs_revision",
+        "evidence_kind": "relation",
+        "source": "提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。"
+      },
+      {
+        "evidence": [
+          "call:733、call:752：实际 0.9 m 行程及其终态的材料判定均未决。",
+          "call:755、call:760：报告引用首次边界接触 t=1，但该次检查的行程较短，且未返回确定的穿入判定。"
+        ],
+        "reason": "报告如实披露了部分限制，没有把体素区间冒充实测碰撞体积；但“没有穿入见证”不是“无穿入”。原题要求对实际下降全过程给出明确且有依据的结果，本轮没有交付这一结论。",
+        "requirement": "核验是否提交碰撞检查结果，明确报告整个下降过程中有无实体穿插，且报告与实际检查判定一致。",
+        "requirement_id": "R21",
+        "status": "needs_revision",
+        "evidence_kind": "continuous_collision",
+        "source": "检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。"
+      }
+    ],
+    "feedback": "保留现有三组对应、绕轴转角和水平位置。返工先统一实际下降终点与接触检查终点：用同一个已提交位姿核对承托面高度、法向及非零交叠面积，记录计算精度；再从已证分离的 step 3 起态，对同一实际位移做覆盖 [0,1] 的闭合网格实体检查，区分末端面接触与正体积穿入。若调整了终点，应从新快照重新导出并回读两件模型。最终报告分开写明三脚入槽深度、槽底余量、承托接触及全过程碰撞结论，不要以 1 mm 截面拟合阈值作为允许穿入的容差。",
+    "artifacts": [],
+    "export_run_id": "f52c77b589b8442ca7a6c94e0165982a"
+  },
+  "citation_replay": {
+    "method": "按两个历史解题回合全部实际回执及只读工程，按 main/4 分别重新导出和回读整件火箭、整件平台。保留同一次真实模型的每项理由及引用，复原保存的模型判定后规范引用，按更新的证据规则重放全部原题项。未重新解题或运行模型语义判断。",
+    "source_receipts": 48,
+    "model_needs_revision": [
+      "R13",
+      "R14",
+      "R15",
+      "R20",
+      "R21"
+    ],
+    "unmet": [
+      "R13",
+      "R14",
+      "R15",
+      "R20",
+      "R21"
+    ],
+    "passed_count": 16,
+    "total": 21,
+    "readbacks": [
+      {
+        "filename": "Model_B_step4_rocket.glb",
+        "document_id": "07ef68e135654caab13989af682e6606",
+        "branch": "main",
+        "step": 4,
+        "world_version": 4,
+        "entity_ids": [
+          "ent_B001"
+        ],
+        "part_ids": [],
+        "surface": "indexed",
+        "sources": [
+          {
+            "entity_id": "ent_B001",
+            "part_id": "A001",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "A002",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "B001",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "B002",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C001",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C002",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C003",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C004",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C005",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C006",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C007",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C011",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C012",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C020",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C021",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C030",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C031",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B001",
+            "part_id": "C040",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          }
+        ],
+        "sha256": "e3d71fed1b8d988e2749c68fa4c9b197cf52405cfba65e089ac300a455a4bec0",
+        "byte_length": 353368,
+        "triangle_count": 18402,
+        "mesh_count": 18,
+        "meshes": [
+          {
+            "node": "A001",
+            "triangle_count": 16128,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                1.6046591343188812,
+                -4.944399635632728,
+                -0.7800000585615636
+              ],
+              [
+                3.6045380176806976,
+                -2.944520275433754,
+                1.2200000010430812
+              ]
+            ]
+          },
+          {
+            "node": "A002",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                3.1799941601062347,
+                -3.7449982570011366,
+                -0.7800000585615636
+              ],
+              [
+                6.70207410471683,
+                -0.22291807397196184,
+                1.7200000010430812
+              ]
+            ]
+          },
+          {
+            "node": "B001",
+            "triangle_count": 1278,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                8.279169017245822,
+                0.8382637097041856,
+                0.3199999652802943
+              ],
+              [
+                10.357081407477908,
+                2.7496502591769945,
+                4.719999941438436
+              ]
+            ]
+          },
+          {
+            "node": "B002",
+            "triangle_count": 60,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                6.61970596926456,
+                -0.9154074595768202,
+                -0.7800000585615636
+              ],
+              [
+                11.30582862513309,
+                3.696761329333092,
+                -0.17999991551041616
+              ]
+            ]
+          },
+          {
+            "node": "C001",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                11.200996333530002,
+                2.8154110504787218,
+                -0.8999999441206457
+              ],
+              [
+                17.44915967600589,
+                8.964969356219079,
+                -0.7800000585615636
+              ]
+            ]
+          },
+          {
+            "node": "C002",
+            "triangle_count": 28,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                11.047787600925021,
+                2.686853666464592,
+                -0.7800000585615636
+              ],
+              [
+                13.772146755626254,
+                5.8795888020198595,
+                2.220000001043081
+              ]
+            ]
+          },
+          {
+            "node": "C003",
+            "triangle_count": 32,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                10.919229799678378,
+                5.751031119982506,
+                -0.7800000585615636
+              ],
+              [
+                15.031219059398227,
+                9.246735770861413,
+                2.220000001043081
+              ]
+            ]
+          },
+          {
+            "node": "C004",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                14.87800937311893,
+                5.900791366259361,
+                -0.7800000585615636
+              ],
+              [
+                17.602369362285188,
+                9.093527038256433,
+                2.220000001043081
+              ]
+            ]
+          },
+          {
+            "node": "C005",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.27456288950687,
+                3.012289960543419,
+                -0.7800000585615636
+              ],
+              [
+                13.505873972346835,
+                3.217717011133934,
+                1.3199999056756495
+              ]
+            ]
+          },
+          {
+            "node": "C006",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                12.663914495875888,
+                3.7400321556728136,
+                -0.7800000585615636
+              ],
+              [
+                12.895225578715854,
+                3.9454592062633287,
+                1.3199999056756495
+              ]
+            ]
+          },
+          {
+            "node": "C007",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                12.696053797175937,
+                3.050592143694664,
+                1.2699997149407862
+              ],
+              [
+                13.473734432628207,
+                3.9071570231120836,
+                1.3199999056756495
+              ]
+            ]
+          },
+          {
+            "node": "C011",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.453010374476962,
+                3.220138867060448,
+                -0.7700000680983068
+              ],
+              [
+                13.861167007854037,
+                4.034594614664818,
+                1.2599999628961085
+              ]
+            ]
+          },
+          {
+            "node": "C012",
+            "triangle_count": 528,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.806695991923862,
+                3.8816265656154405,
+                0.18499997481703745
+              ],
+              [
+                13.876429611613803,
+                3.9513603045146715,
+                0.2549999080598353
+              ]
+            ]
+          },
+          {
+            "node": "C020",
+            "triangle_count": 32,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                12.36185889857059,
+                6.957007129351402,
+                0.11999991759657846
+              ],
+              [
+                13.588589722087436,
+                8.040759761492517,
+                1.5199999533593653
+              ]
+            ]
+          },
+          {
+            "node": "C021",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                12.478528076579623,
+                7.079838950793053,
+                0.17999986037611948
+              ],
+              [
+                13.471920544078403,
+                7.917927940050865,
+                1.4599997721612452
+              ]
+            ]
+          },
+          {
+            "node": "C030",
+            "triangle_count": 32,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                15.639494949748569,
+                7.013756473223473,
+                0.4199999891221522
+              ],
+              [
+                16.472123676707795,
+                7.984432895342613,
+                1.3199999056756495
+              ]
+            ]
+          },
+          {
+            "node": "C031",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                15.721559101512485,
+                7.100751121203209,
+                0.4999999128282069
+              ],
+              [
+                16.40920882838016,
+                7.913506705920006,
+                1.2399999819695948
+              ]
+            ]
+          },
+          {
+            "node": "C040",
+            "triangle_count": 176,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                12.930174642970615,
+                4.167001922289635,
+                -0.7800000585615636
+              ],
+              [
+                13.603949123790317,
+                4.845706660906578,
+                0.11999991759657846
+              ]
+            ]
+          }
+        ],
+        "unit": "m",
+        "world_up_axis": "Z",
+        "format": "glb"
+      },
+      {
+        "filename": "Model_B_step4_platform.glb",
+        "document_id": "07ef68e135654caab13989af682e6606",
+        "branch": "main",
+        "step": 4,
+        "world_version": 4,
+        "entity_ids": [
+          "ent_B002"
+        ],
+        "part_ids": [],
+        "surface": "indexed",
+        "sources": [
+          {
+            "entity_id": "ent_B002",
+            "part_id": "A001",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "A002",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "B001",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "B002",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C001",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C002",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C003",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C004",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C005",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C006",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C007",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C011",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C012",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C020",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C021",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C030",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C031",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          },
+          {
+            "entity_id": "ent_B002",
+            "part_id": "C040",
+            "geometry_basis": "indexed_surface_triangles",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+          }
+        ],
+        "sha256": "ca0d7b03fd2aab4503d68db734b356b1029b479084c8e38e549e245cac335885",
+        "byte_length": 353332,
+        "triangle_count": 18402,
+        "mesh_count": 18,
+        "meshes": [
+          {
+            "node": "A001",
+            "triangle_count": 16128,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                0.0,
+                1.0000007152557373,
+                0.11999994143843651
+              ],
+              [
+                1.9999985694885254,
+                2.9999983310699463,
+                2.1200000010430813
+              ]
+            ]
+          },
+          {
+            "node": "A002",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                2.799999237060547,
+                0.75,
+                0.11999994143843651
+              ],
+              [
+                5.299999237060547,
+                3.25,
+                2.6200000010430813
+              ]
+            ]
+          },
+          {
+            "node": "B001",
+            "triangle_count": 1278,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                9.121787667274475,
+                1.3411128520965576,
+                1.2199999652802944
+              ],
+              [
+                11.099204182624817,
+                3.37485671043396,
+                5.6199999414384365
+              ]
+            ]
+          },
+          {
+            "node": "B002",
+            "triangle_count": 60,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                7.499999284744263,
+                0.5,
+                0.11999994143843651
+              ],
+              [
+                11.099999189376831,
+                3.5,
+                0.720000084489584
+              ]
+            ]
+          },
+          {
+            "node": "C001",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.899999141693115,
+                0.0,
+                5.587935447692871e-08
+              ],
+              [
+                18.69999885559082,
+                4.0,
+                0.11999994143843651
+              ]
+            ]
+          },
+          {
+            "node": "C002",
+            "triangle_count": 28,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.699999332427979,
+                0.0,
+                0.11999994143843651
+              ],
+              [
+                13.899999141693115,
+                4.0,
+                3.1200000010430813
+              ]
+            ]
+          },
+          {
+            "node": "C003",
+            "triangle_count": 32,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.69999885559082,
+                3.9999998807907104,
+                0.11999994143843651
+              ],
+              [
+                18.899999618530273,
+                4.199999809265137,
+                3.1200000010430813
+              ]
+            ]
+          },
+          {
+            "node": "C004",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                18.69999885559082,
+                0.0,
+                0.11999994143843651
+              ],
+              [
+                18.899999618530273,
+                4.0,
+                3.1200000010430813
+              ]
+            ]
+          },
+          {
+            "node": "C005",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.669999122619629,
+                0.4500000476837158,
+                0.11999994143843651
+              ],
+              [
+                13.929999351501465,
+                0.5,
+                2.2199999056756496
+              ]
+            ]
+          },
+          {
+            "node": "C006",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.669999122619629,
+                1.399999976158142,
+                0.11999994143843651
+              ],
+              [
+                13.929999351501465,
+                1.4499999284744263,
+                2.2199999056756496
+              ]
+            ]
+          },
+          {
+            "node": "C007",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.669999122619629,
+                0.5,
+                2.1699997149407864
+              ],
+              [
+                13.929999351501465,
+                1.4000000357627869,
+                2.2199999056756496
+              ]
+            ]
+          },
+          {
+            "node": "C011",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                13.926546573638916,
+                0.4918738603591919,
+                0.12999993190169334
+              ],
+              [
+                14.741002559661865,
+                0.900030255317688,
+                2.1599999628961086
+              ]
+            ]
+          },
+          {
+            "node": "C012",
+            "triangle_count": 528,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                14.626070022583008,
+                0.7639915943145752,
+                1.0849999748170376
+              ],
+              [
+                14.69580364227295,
+                0.8337252140045166,
+                1.1549999080598354
+              ]
+            ]
+          },
+          {
+            "node": "C020",
+            "triangle_count": 32,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                15.59999942779541,
+                3.9799998998641968,
+                1.0199999175965786
+              ],
+              [
+                16.999999046325684,
+                4.21999979019165,
+                2.4199999533593655
+              ]
+            ]
+          },
+          {
+            "node": "C021",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                15.659999370574951,
+                4.0899999141693115,
+                1.0799998603761196
+              ],
+              [
+                16.939999103546143,
+                4.109999895095825,
+                2.3599997721612453
+              ]
+            ]
+          },
+          {
+            "node": "C030",
+            "triangle_count": 32,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                18.619999885559082,
+                1.5199998617172241,
+                1.3199999891221523
+              ],
+              [
+                18.699999809265137,
+                2.71999990940094,
+                2.2199999056756496
+              ]
+            ]
+          },
+          {
+            "node": "C031",
+            "triangle_count": 12,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                18.659998893737793,
+                1.5999998450279236,
+                1.399999912828207
+              ],
+              [
+                18.684998512268066,
+                2.6399999260902405,
+                2.139999981969595
+              ]
+            ]
+          },
+          {
+            "node": "C040",
+            "triangle_count": 176,
+            "boundary_edge_count": 0,
+            "nonmanifold_edge_count": 0,
+            "duplicate_face_count": 0,
+            "degenerate_face_count": 0,
+            "watertight": true,
+            "winding_consistent": true,
+            "world_bounds_m": [
+              [
+                14.369998931884766,
+                1.3700000047683716,
+                0.11999994143843651
+              ],
+              [
+                14.829998970031738,
+                1.8700000047683716,
+                1.0199999175965786
+              ]
+            ]
+          }
+        ],
+        "unit": "m",
+        "world_up_axis": "Z",
+        "format": "glb"
+      }
+    ],
+    "elapsed_s": 0.64
+  }
+}

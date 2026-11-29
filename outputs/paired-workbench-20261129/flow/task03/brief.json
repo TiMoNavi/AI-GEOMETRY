@@ -1,0 +1,498 @@
+{
+  "status": "ready",
+  "task_statement": "# 第 03 题　测量模型的尺寸、面积和体积\r\n\r\n## 工作台附件\r\n\r\n在新工程中上传下列三个文件，各使用一次，保持原始摆放。\r\n\r\n| 附件 | 对象 |\r\n| --- | --- |\r\n| [模型/Q03-room.glb](模型/Q03-room.glb) | 模型 C 的地板 Floor、三面墙 LeftWall / BackWall / RightWall、整椅 Chair。墙体保留原门洞和窗洞 |\r\n| [模型/A-cube.glb](模型/A-cube.glb) | 模型 A 的正方体，部件 A002 |\r\n| [模型/A-sphere.glb](模型/A-sphere.glb) | 模型 A 的球，部件 A001 |\r\n\r\n## 任务\r\n\r\n1. 测量房间净宽、净深、墙高，以及门洞和窗洞的开口宽高。开口尺寸以墙体开口为准。\r\n2. 计算地板顶面面积，以及扣除整椅占地后的剩余面积。椅腿、座面和靠背的投影重叠部分只扣一次。地板面积只扣除椅子占地。\r\n3. 计算正方体和球的体积。球需同时给出网格测量和按理想球计算的结果，并比较差异。\r\n4. 在附件球网格的最低点到球心之间，找出面积为 1 m² 的水平截面，报告它距网格最低点的高度。\r\n\r\n## 测量与提交\r\n\r\n- 从房间敞开的一侧向内看，定义右、向里和向上为三个正方向。地板顶面靠观察者的一边为前边界。净尺寸以室内侧表面为准。\r\n- 椅子占地取整椅在地板顶面上的垂直投影并集。\r\n- 第 3 项列出所用网格、球的网格体积、理想球体积及相对差。该体积比较的相对误差容许 0.3%。\r\n- 第 4 项给出所报高度处的网格截面积及其与 1 m² 的差。长度容差为 1 mm。注明所选对象和测量误差。",
+  "task_constraints": "以下为参考解题流程。题目要求和交付物以原题为准。\n\n1. 从地板和相向的室内墙面建立基准。用左右墙内面、前边界到后墙内面、地板顶面到墙顶的实测跨度求三个净尺寸。只在平面身份不明确时扩查局部面。\n2. 在墙厚内截取墙体，沿厚度确认开口是否贯通，并用洞底与地板的关系区分候选洞口。沿墙的水平轴和竖直轴取开口实际边缘坐标差。\n3. 核实地板形状并求顶面积。将整椅各高度的几何垂直投到同一平面，合并投影后与地板范围取交，再从地板面积中扣除一次。\n4. 量方体边长并核对六面后求体积。对闭合球网格按一致朝向累加三角面构成的有符号四面体体积，另算理想球体积和相对差。\n5. 在网格球底至球心之间试切水平面，把相交线段拼成闭合轮廓求面积。用两端面积夹住目标来二分高度，达到所报精度后在报告高度上重新切网格，报告面积和相对目标的有符号残差。",
+  "created_at": 1795948823.0658445,
+  "brief": {
+    "tasks": [
+      "沿用快照中各仅一份的 Q03-room、A-cube、A-sphere，保持原始摆放；在 voxel 模式下用部件范围和已存立方格定位对象，从敞开侧向内看取右、向里、向上为正向，并以地板顶面及其靠观察者的前边界为基准。",
+      "测量左右墙内面间距、地板前边界至后墙内面的距离、地板顶面至墙顶的高度；若 0.1 m 栅格不足以辨认基准面或满足 1 mm 长度容差，则用对应源几何面定位。",
+      "在三面墙的墙厚内查找并确认贯通开口，用洞底与地板顶面的关系区分门洞和窗洞，再沿各自墙面的水平轴与竖直轴量取实际开口宽、高。",
+      "核实 Floor 顶面轮廓并求面积，将 Chair 的椅腿、座面和靠背等全部几何垂直投影至该平面，合并后与地板范围取交，只扣除一次所得面积。",
+      "核实 A002 的六个面和边长后求正方体体积；对 A001 的闭合源网格按一致朝向累加有符号四面体体积，再按实测半径用 4πr³/3 求理想球体积并计算两者相对差。",
+      "在 A001 网格最低点至球心之间水平切割源三角网格，将交线拼成闭合轮廓求面积，二分夹逼 1 m² 对应的高度直至满足 1 mm 容差，并在最终所报高度重新切片计算面积与残差。"
+    ],
+    "constraints": [
+      "三个附件各使用一次并保持原始摆放；快照中已各有一个实例，直接使用，不重复导入。",
+      "从房间敞开侧向内看，以右、向里、向上为正方向；前边界取地板顶面靠观察者的一边，净尺寸取室内侧表面。",
+      "门窗尺寸取墙体实际贯通开口的净宽、净高，不取墙体外包框或门窗构件尺寸。",
+      "地板顶面只扣除整椅在其范围内的垂直投影并集，椅腿、座面和靠背的重叠投影只扣一次。",
+      "立方格模式下先用部件范围和已存立方格定位；涉及洞边、投影轮廓、网格体积或精细截面时用源网格补测，不把体素外包络当作精确几何。",
+      "提交时注明所选对象和测量误差；长度容差为 1 mm，第 3 项体积比较的相对误差容许 0.3%，该容差不是对网格球与理想球固有差异的限制。"
+    ],
+    "inputs": [
+      "Q03-room.glb 对应 Q03-room，含 Floor、LeftWall、BackWall、RightWall、Chair 五个部件；快照给出各部件的源几何范围，未给出洞边或整椅投影轮廓。",
+      "A-cube.glb 对应 A-cube/A002，为题定正方体，闭合源网格有 12 个三角面。",
+      "A-sphere.glb 对应 A-sphere/A001，为题定球，闭合源网格有 16128 个三角面。",
+      "工程快照采用 Z 向上、单位为米的世界坐标；各部件最细立方格边长为 0.1 m，部件的源几何范围与实体级外包络已分别列出。"
+    ],
+    "unknowns": [
+      "用 Floor 和三面墙核实开敞方向，并一次记录左右墙内面、地板顶面前边界、后墙内面、地板顶面及墙顶的位置；由对应面或边的跨度分别求净宽、净深、墙高。",
+      "在各墙厚度内检查空区是否贯通，依据洞底与地板顶面的关系辨认门洞和窗洞，记录各自所在墙并沿墙水平轴和竖直轴量取洞边间距。",
+      "核实 Floor 顶面边界与形状，按实际顶面轮廓计算面积，单位为 m²。",
+      "将 Chair 全部几何沿竖直方向投至地板顶面，合并投影后与 Floor 顶面范围取交，报告交集面积及地板顶面积减去该面积后的剩余面积。",
+      "在 A002 上核对六个方体面并量取三向边长，由边长乘积报告正方体体积，单位为 m³。",
+      "在 A001 源网格上核实底点、球心高度及理想球半径的取值依据，检查三角面朝向一致后累加有符号四面体体积，列出网格标识、网格体积、理想体积 4πr³/3 和相对差（网格体积减理想体积，以理想体积为分母）。",
+      "在 A001 网格最低点至球心之间作水平切片，将交线拼成闭合轮廓求面积，用截面积夹住 1 m² 的两个高度二分求解；报告距网格最低点的高度，并在实际报出的高度重切，给出截面积、带符号残差（截面积减 1 m²）及高度误差界。"
+    ],
+    "deliverables": [
+      "房间净宽、净深、墙高及门洞、窗洞各自的净开口宽×高（m），注明所选墙体、测量基准及长度误差。",
+      "地板顶面面积、整椅在地板范围内的投影并集面积及仅扣除该并集后的剩余面积（m²），注明所选部件及面积误差。",
+      "列出 A002、A001 所用网格，报告正方体体积、球的网格体积与理想球体积（m³），并给出以理想球体积为基准的相对差（%）及测量误差；体积比较的相对误差容许 0.3%。",
+      "报告 A001 下半球目标截面距网格最低点的高度（m）、在所报高度复切所得的网格截面积 A（m²）及有符号残差 A−1 m²，注明高度误差并满足 1 mm 长度容差。"
+    ],
+    "steps": [
+      "沿用 main 第 3 步快照中各一份的 Q03-room、A-cube、A-sphere，不再导入或移动；在 voxel 模式下用 Floor 与三面墙的部件源几何范围及已存实心格邻接关系确认敞开侧，统一取向右为 +X、向里为 +Y、向上为 +Z，以地板顶面及其靠观察者的前边界为基准。",
+      "记录 LeftWall、RightWall 内面的 x 坐标、地板前边界与 BackWall 内面的 y 坐标、地板顶面与墙顶的 z 坐标，按右减左、后减前、顶减底分别报告净宽、净深、墙高（m）；范围端点能对应到所需平面即可取差，仅在平面身份不清时核对局部源面，不用 0.1 m 体素外包络量净距。",
+      "用三面墙的已存实心格定位疑似洞口，沿墙厚核对空区是否贯通，以洞底接地或高于地板区分门洞与窗洞；在各候选墙厚内取局部源网格截面，沿墙面水平轴和 Z 轴量实际洞边间距，分别报告所在墙及净宽×净高（m），不把墙端外侧空区计作开口。",
+      "核实 Floor 顶面轮廓，若为矩形则复用两向边长求面积，否则按实际轮廓求积；将 Chair 全部源三角面沿 Z 轴投到同一顶面，先取投影并集再与地板轮廓求交，报告地板面积、交集占地和两者之差（m²），不另扣墙体或重复扣除重叠椅件。",
+      "对题定正方体 A-cube/A002（闭合源网格，12 个三角面），核对六面与坐标轴的关系，从部件源几何范围取三向边长，确认等长后以边长乘积报告体积（m³），无需体素计数。",
+      "对 A-sphere/A001（闭合源网格，16128 个三角面），核对面朝向后以同一参考点累加有符号四面体体积并取总和绝对值得 V网格；由上下极点高差的一半取半径 r，以 4πr³/3 求 V理想，列出两体积（m³）及 100%×(V网格−V理想)/V理想，区分网格形状差异与计算误差，按 0.3% 相对误差容许值核验体积比较。",
+      "在 A001 网格最低点至球心高度间水平试切源三角面，将交线去重并拼成闭合轮廓求面积；用截面积分别小于和大于 1 m² 的高度夹住下半球目标截面，二分至夹逼与报数舍入合计的高度误差不超过 1 mm，再按实际报出的距底高度复切，列出高度（m）、网格截面积 A（m²）及有符号残差 A−1 m²。",
+      "汇总时为各结果注明所选部件、基准和误差依据：长度核对 1 mm 容差，面积与体积按源坐标精度、几何运算容差及报数舍入估计误差，截面高度另列最终夹逼区间。"
+    ]
+  },
+  "error": null,
+  "brief_version": 1,
+  "brief_history": [],
+  "clarifications": [],
+  "planning_scene": {
+    "branch": "main",
+    "step": 3,
+    "world_version": 3,
+    "entity_count": 3,
+    "entities": [
+      {
+        "id": "Q03-room",
+        "parent_id": null,
+        "world_translation_m": [
+          4.399999618530273,
+          -2.0,
+          -0.11999999731779099
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            4.3500000000000005,
+            -2.05,
+            -0.15000000000000002
+          ],
+          "max": [
+            9.65,
+            2.25,
+            3.0500000000000003
+          ]
+        },
+        "asset_ref": "sha256:886e371e798d97140384f0bf6d29ca9a05ff47567be5c2c66f376e2b370daf84",
+        "part_count": 5,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "BackWall",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.399999618530273,
+                1.9999998807907104,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.1999998092651367,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "Chair",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                5.069999694824219,
+                -0.6299999952316284,
+                0.0
+              ],
+              "max": [
+                5.529999732971191,
+                -0.12999999523162842,
+                0.8999999761581421
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "Floor",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.599999904632568,
+                -2.0,
+                -0.11999999731779099
+              ],
+              "max": [
+                9.399999618530273,
+                2.0,
+                0.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "LeftWall",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                4.400000095367432,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                4.599999904632568,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          },
+          {
+            "part_id": "RightWall",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                9.399999618530273,
+                -2.0,
+                0.0
+              ],
+              "max": [
+                9.600000381469727,
+                2.0,
+                3.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "A-cube",
+        "parent_id": null,
+        "world_translation_m": [
+          -6.5,
+          -1.25,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            -6.55,
+            -1.3500000000000003,
+            -0.05
+          ],
+          "max": [
+            -3.9499999999999997,
+            1.35,
+            2.5500000000000003
+          ]
+        },
+        "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "A002",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                -6.5,
+                -1.25,
+                0.0
+              ],
+              "max": [
+                -4.0,
+                1.25,
+                2.5
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "A-sphere",
+        "parent_id": null,
+        "world_translation_m": [
+          -9.299999237060547,
+          -0.9999992251396179,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            -9.350000000000001,
+            -1.05,
+            -0.05
+          ],
+          "max": [
+            -7.250000000000002,
+            1.0499999999999998,
+            2.05
+          ]
+        },
+        "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "A001",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                -9.299999237060547,
+                -0.9999992251396179,
+                0.0
+              ],
+              "max": [
+                -7.3000006675720215,
+                0.9999983310699463,
+                2.0
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      }
+    ],
+    "entities_omitted": 0,
+    "models": [
+      {
+        "name": "Q03-room.glb",
+        "source_path": "attachment:Q03-room.glb",
+        "sha256": "8896a2498f21d49e2e92d9c6a3fb3c680d15008b1bdca608aef690d16c90ed25",
+        "asset_ref": "sha256:886e371e798d97140384f0bf6d29ca9a05ff47567be5c2c66f376e2b370daf84",
+        "entity_ids": [
+          "Q03-room"
+        ],
+        "source_branch": "main",
+        "source_step": 1,
+        "source_entity_id": "Q03-room",
+        "status": "present"
+      },
+      {
+        "name": "A-cube.glb",
+        "source_path": "attachment:A-cube.glb",
+        "sha256": "09f60f9ecfc8de19f3b1ec477a485b144133c7c5ad4187b874439b3cfa3a6924",
+        "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+        "entity_ids": [
+          "A-cube"
+        ],
+        "source_branch": "main",
+        "source_step": 2,
+        "source_entity_id": "A-cube",
+        "status": "present"
+      },
+      {
+        "name": "A-sphere.glb",
+        "source_path": "attachment:A-sphere.glb",
+        "sha256": "21743f782dede69646e4723620667a77eae2cb4f762f6406a6a5ef2f8afa1e77",
+        "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+        "entity_ids": [
+          "A-sphere"
+        ],
+        "source_branch": "main",
+        "source_step": 3,
+        "source_entity_id": "A-sphere",
+        "status": "present"
+      }
+    ],
+    "coordinate_space": "AnGrid world, Z-up, metres",
+    "bounds_basis": "World-axis-aligned envelopes of the transformed local boxes. Part bounds identify the source geometry or occupied-cell envelope used."
+  },
+  "original_constraints": "以下为参考解题流程。题目要求和交付物以原题为准。\n\n1. 从地板和相向的室内墙面建立基准。用左右墙内面、前边界到后墙内面、地板顶面到墙顶的实测跨度求三个净尺寸。只在平面身份不明确时扩查局部面。\n2. 在墙厚内截取墙体，沿厚度确认开口是否贯通，并用洞底与地板的关系区分候选洞口。沿墙的水平轴和竖直轴取开口实际边缘坐标差。\n3. 核实地板形状并求顶面积。将整椅各高度的几何垂直投到同一平面，合并投影后与地板范围取交，再从地板面积中扣除一次。\n4. 量方体边长并核对六面后求体积。对闭合球网格按一致朝向累加三角面构成的有符号四面体体积，另算理想球体积和相对差。\n5. 在网格球底至球心之间试切水平面，把相交线段拼成闭合轮廓求面积。用两端面积夹住目标来二分高度，达到所报精度后在报告高度上重新切网格，报告面积和相对目标的有符号残差。",
+  "attachment_names": [
+    "Q03-room.glb",
+    "A-cube.glb",
+    "A-sphere.glb"
+  ],
+  "model_sources": {
+    "Q03-room.glb": "attachment:Q03-room.glb",
+    "A-cube.glb": "attachment:A-cube.glb",
+    "A-sphere.glb": "attachment:A-sphere.glb"
+  },
+  "planning_progress": {
+    "completed_segments": [
+      "scope",
+      "materials",
+      "steps"
+    ],
+    "partial_brief": {
+      "deliverables": [
+        "房间净宽、净深、墙高及门洞、窗洞各自的净开口宽×高（m），注明所选墙体、测量基准及长度误差。",
+        "地板顶面面积、整椅在地板范围内的投影并集面积及仅扣除该并集后的剩余面积（m²），注明所选部件及面积误差。",
+        "列出 A002、A001 所用网格，报告正方体体积、球的网格体积与理想球体积（m³），并给出以理想球体积为基准的相对差（%）及测量误差；体积比较的相对误差容许 0.3%。",
+        "报告 A001 下半球目标截面距网格最低点的高度（m）、在所报高度复切所得的网格截面积 A（m²）及有符号残差 A−1 m²，注明高度误差并满足 1 mm 长度容差。"
+      ],
+      "tasks": [
+        "沿用快照中各仅一份的 Q03-room、A-cube、A-sphere，保持原始摆放；在 voxel 模式下用部件范围和已存立方格定位对象，从敞开侧向内看取右、向里、向上为正向，并以地板顶面及其靠观察者的前边界为基准。",
+        "测量左右墙内面间距、地板前边界至后墙内面的距离、地板顶面至墙顶的高度；若 0.1 m 栅格不足以辨认基准面或满足 1 mm 长度容差，则用对应源几何面定位。",
+        "在三面墙的墙厚内查找并确认贯通开口，用洞底与地板顶面的关系区分门洞和窗洞，再沿各自墙面的水平轴与竖直轴量取实际开口宽、高。",
+        "核实 Floor 顶面轮廓并求面积，将 Chair 的椅腿、座面和靠背等全部几何垂直投影至该平面，合并后与地板范围取交，只扣除一次所得面积。",
+        "核实 A002 的六个面和边长后求正方体体积；对 A001 的闭合源网格按一致朝向累加有符号四面体体积，再按实测半径用 4πr³/3 求理想球体积并计算两者相对差。",
+        "在 A001 网格最低点至球心之间水平切割源三角网格，将交线拼成闭合轮廓求面积，二分夹逼 1 m² 对应的高度直至满足 1 mm 容差，并在最终所报高度重新切片计算面积与残差。"
+      ],
+      "constraints": [
+        "三个附件各使用一次并保持原始摆放；快照中已各有一个实例，直接使用，不重复导入。",
+        "从房间敞开侧向内看，以右、向里、向上为正方向；前边界取地板顶面靠观察者的一边，净尺寸取室内侧表面。",
+        "门窗尺寸取墙体实际贯通开口的净宽、净高，不取墙体外包框或门窗构件尺寸。",
+        "地板顶面只扣除整椅在其范围内的垂直投影并集，椅腿、座面和靠背的重叠投影只扣一次。",
+        "立方格模式下先用部件范围和已存立方格定位；涉及洞边、投影轮廓、网格体积或精细截面时用源网格补测，不把体素外包络当作精确几何。",
+        "提交时注明所选对象和测量误差；长度容差为 1 mm，第 3 项体积比较的相对误差容许 0.3%，该容差不是对网格球与理想球固有差异的限制。"
+      ],
+      "inputs": [
+        "Q03-room.glb 对应 Q03-room，含 Floor、LeftWall、BackWall、RightWall、Chair 五个部件；快照给出各部件的源几何范围，未给出洞边或整椅投影轮廓。",
+        "A-cube.glb 对应 A-cube/A002，为题定正方体，闭合源网格有 12 个三角面。",
+        "A-sphere.glb 对应 A-sphere/A001，为题定球，闭合源网格有 16128 个三角面。",
+        "工程快照采用 Z 向上、单位为米的世界坐标；各部件最细立方格边长为 0.1 m，部件的源几何范围与实体级外包络已分别列出。"
+      ],
+      "unknowns": [
+        "用 Floor 和三面墙核实开敞方向，并一次记录左右墙内面、地板顶面前边界、后墙内面、地板顶面及墙顶的位置；由对应面或边的跨度分别求净宽、净深、墙高。",
+        "在各墙厚度内检查空区是否贯通，依据洞底与地板顶面的关系辨认门洞和窗洞，记录各自所在墙并沿墙水平轴和竖直轴量取洞边间距。",
+        "核实 Floor 顶面边界与形状，按实际顶面轮廓计算面积，单位为 m²。",
+        "将 Chair 全部几何沿竖直方向投至地板顶面，合并投影后与 Floor 顶面范围取交，报告交集面积及地板顶面积减去该面积后的剩余面积。",
+        "在 A002 上核对六个方体面并量取三向边长，由边长乘积报告正方体体积，单位为 m³。",
+        "在 A001 源网格上核实底点、球心高度及理想球半径的取值依据，检查三角面朝向一致后累加有符号四面体体积，列出网格标识、网格体积、理想体积 4πr³/3 和相对差（网格体积减理想体积，以理想体积为分母）。",
+        "在 A001 网格最低点至球心之间作水平切片，将交线拼成闭合轮廓求面积，用截面积夹住 1 m² 的两个高度二分求解；报告距网格最低点的高度，并在实际报出的高度重切，给出截面积、带符号残差（截面积减 1 m²）及高度误差界。"
+      ],
+      "steps": [
+        "沿用 main 第 3 步快照中各一份的 Q03-room、A-cube、A-sphere，不再导入或移动；在 voxel 模式下用 Floor 与三面墙的部件源几何范围及已存实心格邻接关系确认敞开侧，统一取向右为 +X、向里为 +Y、向上为 +Z，以地板顶面及其靠观察者的前边界为基准。",
+        "记录 LeftWall、RightWall 内面的 x 坐标、地板前边界与 BackWall 内面的 y 坐标、地板顶面与墙顶的 z 坐标，按右减左、后减前、顶减底分别报告净宽、净深、墙高（m）；范围端点能对应到所需平面即可取差，仅在平面身份不清时核对局部源面，不用 0.1 m 体素外包络量净距。",
+        "用三面墙的已存实心格定位疑似洞口，沿墙厚核对空区是否贯通，以洞底接地或高于地板区分门洞与窗洞；在各候选墙厚内取局部源网格截面，沿墙面水平轴和 Z 轴量实际洞边间距，分别报告所在墙及净宽×净高（m），不把墙端外侧空区计作开口。",
+        "核实 Floor 顶面轮廓，若为矩形则复用两向边长求面积，否则按实际轮廓求积；将 Chair 全部源三角面沿 Z 轴投到同一顶面，先取投影并集再与地板轮廓求交，报告地板面积、交集占地和两者之差（m²），不另扣墙体或重复扣除重叠椅件。",
+        "对题定正方体 A-cube/A002（闭合源网格，12 个三角面），核对六面与坐标轴的关系，从部件源几何范围取三向边长，确认等长后以边长乘积报告体积（m³），无需体素计数。",
+        "对 A-sphere/A001（闭合源网格，16128 个三角面），核对面朝向后以同一参考点累加有符号四面体体积并取总和绝对值得 V网格；由上下极点高差的一半取半径 r，以 4πr³/3 求 V理想，列出两体积（m³）及 100%×(V网格−V理想)/V理想，区分网格形状差异与计算误差，按 0.3% 相对误差容许值核验体积比较。",
+        "在 A001 网格最低点至球心高度间水平试切源三角面，将交线去重并拼成闭合轮廓求面积；用截面积分别小于和大于 1 m² 的高度夹住下半球目标截面，二分至夹逼与报数舍入合计的高度误差不超过 1 mm，再按实际报出的距底高度复切，列出高度（m）、网格截面积 A（m²）及有符号残差 A−1 m²。",
+        "汇总时为各结果注明所选部件、基准和误差依据：长度核对 1 mm 容差，面积与体积按源坐标精度、几何运算容差及报数舍入估计误差，截面高度另列最终夹逼区间。"
+      ]
+    },
+    "requests": [
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "scope"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795948829.7441397,
+        "sending_ms": 0,
+        "body_sent_ms": 2282,
+        "headers_ms": 5907,
+        "first_event_ms": 5922,
+        "first_output_ms": 5922,
+        "last_event_ms": 20688,
+        "last_output_ms": 20157,
+        "last_sse_ms": 20688,
+        "max_sse_gap_ms": 454,
+        "heartbeat_count": 0,
+        "event_count": 657,
+        "output_chars": 877,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 20688
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "materials"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795948850.456014,
+        "sending_ms": 0,
+        "body_sent_ms": 2360,
+        "headers_ms": 5266,
+        "first_event_ms": 5282,
+        "first_output_ms": 5297,
+        "last_event_ms": 25110,
+        "last_output_ms": 24969,
+        "last_sse_ms": 25110,
+        "max_sse_gap_ms": 343,
+        "heartbeat_count": 0,
+        "event_count": 889,
+        "output_chars": 1248,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 25125
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "steps"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795948875.58874,
+        "sending_ms": 0,
+        "body_sent_ms": 1656,
+        "headers_ms": 4734,
+        "first_event_ms": 4750,
+        "first_output_ms": 4797,
+        "last_event_ms": 25281,
+        "last_output_ms": 25094,
+        "last_sse_ms": 25281,
+        "max_sse_gap_ms": 360,
+        "heartbeat_count": 0,
+        "event_count": 828,
+        "output_chars": 1077,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 25281
+      }
+    ]
+  }
+}

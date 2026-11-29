@@ -38,3 +38,13 @@ def boundary_rings(boundary):
         remaining.remove(start)
         rings.append(loop)
     return rings
+
+
+def recorded_contours(vertices, rings, limit=8192):
+    """Keep complete measured rings within the call visualization's vertex budget."""
+    contours = []
+    for ring in rings:
+        if len(ring) <= limit:
+            contours.append(vertices[ring].tolist())
+            limit -= len(ring)
+    return contours

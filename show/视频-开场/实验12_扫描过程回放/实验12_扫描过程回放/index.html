@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>实验12 · 扫描过程与分层重建</title>
+  <meta name="description" content="第三人称记录房间扫描，分层回放点云、体素与扫描后重建。">
+  <script>
+    const sequenceParams = new URLSearchParams(location.search);
+    if (sequenceParams.get('skipIntro') !== '1' && !['view', 'layers'].some(key => sequenceParams.has(key)))
+      document.documentElement.classList.add('sequence-active');
+  </script>
+  <link rel="stylesheet" href="style.css?v=unified-1">
+</head>
+<body>
+  <div id="intro-layer" class="sequence-layer intro-layer" aria-label="iPhone 空间扫描能力片头">
+    <iframe id="intro-frame" title="AR / 005 iPhone 片头与扫描能力示意" allow="autoplay"></iframe>
+  </div>
+  <p id="sequence-status" class="sequence-status" role="status" hidden></p>
+  <div id="stage" class="stage">
+    <canvas id="scene" aria-label="可旋转的三维房间扫描回放"></canvas>
+    <div class="scene-vignette" aria-hidden="true"></div>
+    <div class="teaser-copy"><p>同一份扫描资源 / 结果预告</p><h1>真实房间，<br>变成体素。</h1><span>从彩色房间表面到空间方块，随后回到扫描起点。</span></div>
+
+    <header class="topbar">
+      <a class="identity" href="../index.html" aria-label="返回 Angrid 空间实验室"><span class="identity-mark">⌖</span><span>ANGRID <i>/</i> FIELD RECORD</span></a>
+      <div class="topline"><span class="topline-dot"></span><span id="stage-name">扫描中</span><span id="stage-step">真实采集时间</span></div>
+      <a class="toplink" href="../实验4_扫描结果的体素网格转换/index.html?scan=office-2">查看实验4结果 <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <aside class="control-dock" aria-label="扫描显示控制">
+      <p class="eyebrow">实验 12 / 扫描记录</p>
+      <h1>房间，逐帧<br>显现。</h1>
+      <p class="dock-lead">跟随手机轨迹，彩色表面与 TSDF 网格在扫过的区域逐块显现；最后，房间自下而上堆成彩色体素。</p>
+      <p id="status" class="load-status" role="status">正在读取扫描时间线…</p>
+      <label id="import-drop" class="import-drop"><input id="import-zip" type="file" accept=".zip,application/zip" aria-label="导入扫描 ZIP"><strong>导入扫描 ZIP</strong><small>拖入或选择单房间扫描包，生成同款 30 秒回放</small></label>
+      <div class="pixel-size-control"><div><label for="pixel-size">终态体素尺寸</label><output id="pixel-size-label" for="pixel-size">20 cm</output></div><input id="pixel-size" type="range" min="5" max="30" step="5" value="20" disabled aria-label="完成后调节终态体素尺寸"><small id="pixel-count">像素化完成后，拖动即可重新量化房间。</small></div>
+
+      <div class="readouts" aria-label="扫描统计">
+        <div><span>表面点</span><strong id="point-count">—</strong></div>
+        <div><span>彩色深度帧</span><strong id="frame-count">—</strong></div>
+        <div><span>阶段进度</span><strong id="progress">—</strong></div>
+      </div>
+
+      <div class="section-label"><span>显示图层</span><span id="layer-status">1 / 6</span></div>
+      <div class="layer-stack" role="group" aria-label="显示图层">
+        <label class="layer-item"><input id="layer-points" type="checkbox" checked><span class="layer-symbol points"></span><span class="layer-copy"><strong>彩色轻量点云</strong><small>RGB-D · 首次观测</small></span></label>
+        <label class="layer-item"><input id="layer-voxels" type="checkbox"><span class="layer-symbol voxels"></span><span class="layer-copy"><strong>增量表面格网</strong><small>逐帧深度 · 估算表面</small></span></label>
+        <label class="layer-item"><input id="layer-tsdf" type="checkbox" checked><span class="layer-symbol tsdf"></span><span class="layer-copy"><strong>彩色 TSDF 网格</strong><small>按已扫区域渐显 · 可独立开关</small></span></label>
+        <label class="layer-item"><input id="layer-lidar" type="checkbox"><span class="layer-symbol lidar"></span><span class="layer-copy"><strong>LiDAR 终态网格</strong><small>扫描结束后 · PLY</small></span></label>
+        <label class="layer-item"><input id="layer-room" type="checkbox" checked><span class="layer-symbol room"></span><span class="layer-copy"><strong>RoomPlan 结构</strong><small>扫描后 · 墙体与家具框</small></span></label>
+        <label class="layer-item"><input id="layer-pixels" type="checkbox" checked><span class="layer-symbol pixels"></span><span class="layer-copy"><strong>终态体素方块</strong><small>自下而上堆叠 · 可调颗粒度</small></span></label>
+      </div>
+      <div class="dock-options">
+        <label><input id="layer-camera-plane" type="checkbox" checked>在视锥中显示相机画面</label>
+        <label for="frame-rotation">同步帧方向 <select id="frame-rotation"><option value="90" selected>顺时针 90° · 竖屏</option><option value="-90">逆时针 90° · 竖屏</option><option value="0">原始方向</option><option value="180">旋转 180°</option></select></label>
+        <label for="voxel-step">表面格密度 <select id="voxel-step"><option value="0.2" selected>20 cm</option><option value="0.1">10 cm</option><option value="0.05">5 cm</option></select></label>
+      </div>
+      <p id="layer-note" class="layer-note">彩色 TSDF 是最终导出网格，按采集镜头覆盖区域渐显，并非逐帧现场融合。</p>
+    </aside>
+
+    <div class="viewport-tools" role="group" aria-label="观看视角">
+      <button id="overview" type="button" class="view-button active" aria-pressed="true">第三人称</button>
+    </div>
+    <figure class="iphone-recording" aria-label="iPhone 应用实机屏幕录像">
+      <div class="iphone-recording-heading"><span class="live-dot"></span><span>iPhone 采集 / 实机录屏</span></div>
+      <video controls playsinline preload="metadata" poster="../.private/scan-replay/recordings/iphone-app-screen-recording-2026-11-15-poster.jpg" aria-label="2026 年 11 月 15 日 Living room 扫描应用屏幕录像">
+        <source src="../.private/scan-replay/recordings/iphone-app-screen-recording-2026-11-15.mp4" type="video/mp4">
+        浏览器无法播放这段 iPhone 屏幕录像。
+      </video>
+      <figcaption>Living room · 01:26 · 独立播放</figcaption>
+    </figure>
+    <div class="camera-preview"><div class="camera-preview-heading"><span class="live-dot"></span> 手机相机 / 竖屏同步帧</div><canvas id="phone-frame-portrait" width="480" height="640" role="img" aria-label="当前时刻手机拍到的竖屏房间画面"></canvas><img id="phone-frame" alt="" aria-hidden="true"></div>
+
+    <footer class="transport">
+      <nav class="chapter-track master-chapters" aria-label="完整回放章节">
+        <button type="button" data-master-start="0" aria-label="跳到结果预告">预告</button>
+        <button type="button" data-master-start="8" aria-label="跳到 iPhone 片头">iPhone</button>
+        <button type="button" data-master-start="13" aria-label="跳到逐帧扫描">扫描</button>
+        <button type="button" data-master-start="33" aria-label="跳到分层结果">结果</button>
+      </nav>
+      <div class="chapter-track scan-chapters" aria-label="扫描回放章节">
+        <span data-chapter="scan" class="current">采集</span>
+        <span data-chapter="filter">表面收束</span>
+        <span data-chapter="lidar">LiDAR 网格</span>
+        <span data-chapter="fusion">彩色网格</span>
+        <span data-chapter="structure">结构叠加</span>
+        <span data-chapter="pixels">体素堆叠</span>
+      </div>
+      <div class="play-row">
+        <button id="step-back" type="button" aria-label="回到开始">↺</button>
+        <button id="play" type="button" class="play-button">▶ 播放</button>
+        <input id="time" type="range" min="0" max="1" step="0.05" value="0" aria-label="完整回放时间轴">
+        <output id="time-label">00:00 / 00:00</output>
+        <select id="speed" aria-label="播放速度"><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+        <button id="record" type="button" class="export-button">录制 WebM</button>
+      </div>
+      <p class="truth-line">真实采集帧压缩回放；彩色 TSDF 终态网格按镜头所见区域渐显，不表示实时融合计算。终态体素来自已观测 RGB-D 表面点的空间量化；柔边点云不是训练后的 3DGS。</p>
+    </footer>
+  </div>
+  <script type="importmap">{"imports":{"three":"../shared/vendor/three.module.js"}}</script>
+  <script src="sequence.js?v=unified-1"></script>
+</body>
+</html>

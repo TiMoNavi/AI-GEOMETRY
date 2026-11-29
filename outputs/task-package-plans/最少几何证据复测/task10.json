@@ -1,0 +1,314 @@
+{
+  "task": 10,
+  "started_at": "2026-11-29T10:06:24.798853+00:00",
+  "elapsed_s": 82.375,
+  "document_id": "be70d7a51ad54f49990d8934da0f1a95",
+  "source": {
+    "number": 10,
+    "path": "competition/比赛制作题目和文件路径描述/题10.md",
+    "sha256": "a39657727e4ae0db4a4d3145962f47a66b9d56a200dd56f9942ad46e29b176c9",
+    "statement": "# 第 10 题　将火箭与发射台对接\r\n\r\n## 输入附件\r\n\r\n- 火箭总成 [B-rocket.glb](模型/B-rocket.glb)\r\n- 发射台 [B-platform.glb](模型/B-platform.glb)\r\n\r\n两份原始模型共同构成起始场景，保留它们在文件中的相对位置。火箭底部有三个形状不同、位置不对称的插脚。\r\n\r\n## 任务\r\n\r\n1. 根据三个插脚和凹槽的实际形状、位置，判断它们的对应关系，计算火箭需要的水平移动方向、距离，以及绕竖直轴转动的角度。\r\n2. 将火箭所有部件作为一个整体移动和转动，保持火箭中轴线垂直于平台上表面。先在平台上方调整朝向和水平位置，再沿垂直于平台上表面的方向下降。不得缩放、修改接口或移动发射台。\r\n3. 对接后三个插脚都应进入对应凹槽，火箭底部用于承托的表面与平台上表面接触，实体不得互相穿入；插脚不必碰到槽底。\r\n4. 检查整个下降过程是否有实体穿插，允许最后到位时承托面接触。提交修改后的模型、最终移动方向和距离、旋转轴和角度，以及接口配合与碰撞检查结果，并说明参照位置。\r\n\r\n## 测量与提交\r\n\r\n以发射台为固定参照，说明水平移动所用参考点、转轴和转角正向。用修改前后的模型位置、三个接口的配合结果和全程碰撞检查支撑结论。长度容差为 1 mm。\r\n",
+    "attachments": [
+      {
+        "name": "B-rocket.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/B-rocket.glb",
+        "sha256": "c583da7e8ef8a51a5d03a0ecf50fd8191411cad951cdfd8c5cd6dfef2e11c50a",
+        "bytes": 42472
+      },
+      {
+        "name": "B-platform.glb",
+        "path": "competition/比赛制作题目和文件路径描述/模型/B-platform.glb",
+        "sha256": "ce6e447849fea33835f28bde1d1378ad9839fc3fe1db40c0acdf4238a4fbd2ba",
+        "bytes": 3732
+      }
+    ]
+  },
+  "task_constraints": "",
+  "model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "tool_profile": "voxel",
+  "project_settings": {
+    "import_voxel_size_m": 0.1,
+    "minimum_cell_size_m": 0.001
+  },
+  "status": "ready",
+  "error": null,
+  "brief_version": 1,
+  "planning_scene": {
+    "branch": "main",
+    "step": 2,
+    "world_version": 2,
+    "entity_count": 2,
+    "entities": [
+      {
+        "id": "B-rocket",
+        "parent_id": null,
+        "world_translation_m": [
+          -0.17821156978607178,
+          -0.6588871479034424,
+          1.100000023841858
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            -0.25,
+            -0.7500000000000001,
+            1.05
+          ],
+          "max": [
+            1.85,
+            1.4500000000000002,
+            5.55
+          ]
+        },
+        "asset_ref": "sha256:a31587ab7b2450cec46213d94d69c5f8f1cea895ca670b75fe31aec6ba4e9e4d",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "B001",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                -0.17821156978607178,
+                -0.6588871479034424,
+                1.100000023841858
+              ],
+              "max": [
+                1.79920494556427,
+                1.37485671043396,
+                5.5
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      },
+      {
+        "id": "B-platform",
+        "parent_id": null,
+        "world_translation_m": [
+          -1.7999999523162842,
+          -1.5,
+          0.0
+        ],
+        "world_rotation_axes": [
+          1,
+          2,
+          3
+        ],
+        "kind": "model",
+        "world_bounds_m": {
+          "min": [
+            -1.85,
+            -1.55,
+            -0.05
+          ],
+          "max": [
+            1.85,
+            1.5500000000000003,
+            0.65
+          ]
+        },
+        "asset_ref": "sha256:65e38debe9ad4fb1260e94d4659c9eb3612851455df907d94a8e7f06724ac41d",
+        "part_count": 1,
+        "parts_omitted": 0,
+        "parts": [
+          {
+            "part_id": "B002",
+            "voxel_size_m": 0.1,
+            "finest_cell_size_m": 0.1,
+            "occupancy_semantics": "solid_volume",
+            "closed_mesh": true,
+            "source_volume_classification": "solid_for_closed_meshes",
+            "world_bounds_m": {
+              "min": [
+                -1.7999999523162842,
+                -1.5,
+                0.0
+              ],
+              "max": [
+                1.7999999523162842,
+                1.5,
+                0.6000000238418579
+              ]
+            },
+            "bounds_basis": "source_geometry_bounds_m"
+          }
+        ]
+      }
+    ],
+    "entities_omitted": 0,
+    "models": [
+      {
+        "name": "B-rocket.glb",
+        "source_path": "attachment:B-rocket.glb",
+        "sha256": "c583da7e8ef8a51a5d03a0ecf50fd8191411cad951cdfd8c5cd6dfef2e11c50a",
+        "asset_ref": "sha256:a31587ab7b2450cec46213d94d69c5f8f1cea895ca670b75fe31aec6ba4e9e4d",
+        "entity_ids": [
+          "B-rocket"
+        ],
+        "source_branch": "main",
+        "source_step": 1,
+        "source_entity_id": "B-rocket",
+        "status": "present"
+      },
+      {
+        "name": "B-platform.glb",
+        "source_path": "attachment:B-platform.glb",
+        "sha256": "ce6e447849fea33835f28bde1d1378ad9839fc3fe1db40c0acdf4238a4fbd2ba",
+        "asset_ref": "sha256:65e38debe9ad4fb1260e94d4659c9eb3612851455df907d94a8e7f06724ac41d",
+        "entity_ids": [
+          "B-platform"
+        ],
+        "source_branch": "main",
+        "source_step": 2,
+        "source_entity_id": "B-platform",
+        "status": "present"
+      }
+    ],
+    "coordinate_space": "AnGrid world, Z-up, metres",
+    "bounds_basis": "World-axis-aligned envelopes of the transformed local boxes. Part bounds identify the source geometry or occupied-cell envelope used."
+  },
+  "planning_progress": {
+    "completed_segments": [
+      "scope",
+      "materials",
+      "steps"
+    ],
+    "requests": [
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "scope"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795946794.8924582,
+        "sending_ms": 0,
+        "body_sent_ms": 1016,
+        "headers_ms": 4312,
+        "first_event_ms": 4328,
+        "first_output_ms": 4328,
+        "last_event_ms": 21891,
+        "last_output_ms": 21797,
+        "last_sse_ms": 21891,
+        "max_sse_gap_ms": 422,
+        "heartbeat_count": 0,
+        "event_count": 574,
+        "output_chars": 779,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 21891
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "materials"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795946816.8419216,
+        "sending_ms": 0,
+        "body_sent_ms": 1141,
+        "headers_ms": 4438,
+        "first_event_ms": 4484,
+        "first_output_ms": 4500,
+        "last_event_ms": 24672,
+        "last_output_ms": 24563,
+        "last_sse_ms": 24672,
+        "max_sse_gap_ms": 406,
+        "heartbeat_count": 0,
+        "event_count": 764,
+        "output_chars": 1085,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 24672
+      },
+      {
+        "context": {
+          "stage": "planning",
+          "segment": "steps"
+        },
+        "attempt": 1,
+        "timeout_s": 300,
+        "started_at": 1795946841.525255,
+        "sending_ms": 0,
+        "body_sent_ms": 1140,
+        "headers_ms": 5750,
+        "first_event_ms": 5765,
+        "first_output_ms": 5765,
+        "last_event_ms": 25453,
+        "last_output_ms": 25265,
+        "last_sse_ms": 25453,
+        "max_sse_gap_ms": 515,
+        "heartbeat_count": 0,
+        "event_count": 734,
+        "output_chars": 938,
+        "http_status": 200,
+        "response_format": "sse",
+        "event": "completed",
+        "elapsed_ms": 25453
+      }
+    ]
+  },
+  "brief": {
+    "tasks": [
+      "保留起始场景中两模型的相对位置，在 Z 向上、单位为米的世界坐标系内固定 B-platform（B002），用对象范围和已存体素定位平台上表面、火箭 B-rocket（B001）的中轴线与底部接口，并核实中轴线与平台上表面垂直。",
+      "在接口区域核对三个插脚和三个凹槽的实际轮廓、朝向及相对位置，逐一配对并定位火箭承托面；现有体素边长为 0.1 m，不足以判定细部或 1 mm 配合时，须用原始网格局部截面或表面距离补测。",
+      "以火箭中轴线与承托平面的交点为水平位移参考点、过该点的平台法线为转轴，约定从平台上方俯视时逆时针为正，用三组配对共同求取转角、水平移动方向和距离。",
+      "在平台上方将火箭整体绕约定转轴旋转并水平平移至三个插脚均对准槽口，再仅沿平台法线下降至承托面接触，全程不移动发射台、不缩放模型、不修改接口。",
+      "对从对准高度到最终位置的整个下降区间做连续扫掠碰撞检查，并在终态逐组核验插脚进入对应凹槽且无实体穿入，允许末端承托面接触，不要求插脚触及槽底。"
+    ],
+    "constraints": [
+      "以发射台为固定参照，保留两份原始模型的初始相对位置，不得分别居中、移动发射台、缩放模型或修改接口。",
+      "将火箭全部部件作为刚体，保持中轴线垂直于平台上表面，先在平台上方完成转向和水平对位，再沿上表面法线下降。",
+      "到位时三个插脚须分别进入对应凹槽，承托面须与平台上表面接触，插脚不必触底；整个下降过程不得发生实体穿入。",
+      "长度验收容差为 1 mm；现有 0.1 m 体素仅用于定位，不能单独证明毫米级配合或排除下降途中的碰撞。",
+      "提交修改后的模型，并以修改前后的位置、逐对接口配合结果及全程碰撞检查记录支撑最终位移和转角。"
+    ],
+    "inputs": [
+      "B-rocket.glb 对应快照对象 B-rocket、部件 B001；原始网格有 1278 个三角面，源几何在世界 Z 方向的范围约为 1.100–5.500 m。",
+      "B-platform.glb 对应快照对象 B-platform、部件 B002；原始网格有 60 个三角面，源几何在世界 Z 方向的范围约为 0.000–0.600 m。",
+      "main 第 2 步快照同时包含两个对象，世界坐标为 Z 向上、单位为 m；B001 和 B002 均记录为闭合网格，已有实体占据格的边长均为 0.1 m。",
+      "题面已给出火箭底部有三个形状不同、位置不对称的插脚，但未给出各插脚与凹槽的对应关系。"
+    ],
+    "unknowns": [
+      "先用对象范围和已存体素定位接口区，再用局部网格核实平台上表面的平面与法线、火箭中轴线和承托面，检查中轴线是否已与法线平行。",
+      "在平台固定坐标系中测取三个插脚和各凹槽的轮廓、中心位置及可辨方向，按形状和相对布局确定三对对应关系。",
+      "选定并记录中轴线上一个可复核的火箭固定点，以其初末位置在平台面内的投影差报告水平位移分量、方向和距离；以过该点且平行于上表面法线的直线为转轴，声明角度正向并求有符号转角。",
+      "对位后沿法线测量承托面至平台上表面的距离，据此确定下降行程并记录到位后的参考点坐标和火箭姿态。",
+      "对三对接口分别用局部几何核验插入深度、侧壁配合和槽底余隙，并检查承托面接触，区分边界接触与实体穿入。",
+      "用原始网格对整段下降行程作连续碰撞检查或等效的扫掠体检验，记录覆盖的行程、检测精度及穿入位置（如有），不得仅凭起终帧无碰撞判定全程通过。"
+    ],
+    "deliverables": [
+      "修改后的对接场景模型，保留发射台原位、火箭各部件的相对位姿、两模型的原始尺寸及接口几何。",
+      "以发射台为固定参照的位姿记录：列明水平参考点的定义及对接前后坐标、水平位移分量、方向和距离、转轴位置、转角正向和实际转角，以及沿平台法向的下降距离。",
+      "三组插脚与凹槽的配合记录，逐组标明形状与位置匹配依据、最终插入情况和最小侧向间隙，并报告承托面与平台上表面的最终间距。",
+      "覆盖整个下降路径的碰撞检查结果，注明检查行程、方法及精度，区分实体穿入与末端承托接触，并说明证据是否足以按 1 mm 长度容差验收。"
+    ],
+    "steps": [
+      "以 main 第 2 步为起点保留两件的原始相对位姿，固定 B-platform/B002，沿用 Z 向上、单位为 m 的世界坐标；源几何包围盒表明火箭最低点比平台最高点高约 0.500 m，此值只证明起始时两件分离，不作下降行程。",
+      "用 B001 底部和 B002 顶部的 0.1 m 实体占据格定位接口区，再用局部网格面核实平台上表面、火箭承托平面和中轴线；确认中轴线平行于平台向上法线 n，取中轴线与承托平面的交点 P 为火箭固定参考点，记录初始坐标 P₀，若不平行则先复核基准，不用水平平移或绕 n 转动掩盖倾斜。",
+      "在同一坐标系内提取三个插脚及三个槽口的局部网格轮廓，按形状、可辨朝向和三者的不对称布局逐对编号；若槽口截面不能区分候选或轮廓随深度变化，仅补查相关侧壁或深度截面，不以粗格轮廓判定毫米级配合。",
+      "用三对实测轮廓共同求一个不缩放的平面刚体变换，使旋转后的三个插脚同时对准对应槽口；转轴取过 P₀ 且平行于 n 的直线，从平台上方看逆时针为正，记录有符号转角，以及 P 的水平位移分量、距离和相对世界 +X 轴的方向。",
+      "在平台上方对 B-rocket 整体施加所求旋转和水平平移，不改接口或部件间位姿；对准后沿 n 实测承托面到平台上表面的间距，以该间距为行程仅沿 −n 下降，记录终态参考点 P₁ 和初末位姿。",
+      "用原始网格对整段下降做连续碰撞检测或等效扫掠体检验，仅排除扫掠包围盒与平台不相交的区域；在相交候选区区分边界接触与实体穿入，记录覆盖行程、数值误差及首次穿入位置（如有），不得用离散帧无碰撞代替全程证明。",
+      "在终态逐对记录插入深度、最小侧向间隙及槽底余隙，并核验承托面接触且无实体穿入，插脚不要求触底；按 1 mm 长度容差报告测量误差，若误差区间影响接触或穿入判断，只精查决定该判断的局部面，仍不能区分则标明未证实。",
+      "提交对接后的工程快照，附基准定义、初末坐标、位移和转角、三对接口结果及全程碰撞记录；由验证者最终导出并回读模型，复核发射台未动、两件尺寸及接口未改、火箭终态位姿与已验证快照一致。"
+    ]
+  },
+  "solver_turns": 0,
+  "verification_rounds": 0
+}

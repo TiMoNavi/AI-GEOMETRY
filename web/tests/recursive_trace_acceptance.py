@@ -132,6 +132,7 @@ async def verify(url, chrome):
                 await expect(controls).to_have_attribute("data-event-depth", str(event["depth"]))
                 await expect(controls).to_have_attribute("data-event-morton", str(event["morton"]))
                 await expect(canvas).to_have_attribute("data-review-cell", f"{event['depth']}:{event['morton']}")
+                await expect(canvas).to_have_attribute("data-review-parent-boxes", "1" if event["depth"] > 0 else "0")
                 assert int(await canvas.get_attribute("data-review-boxes")) > 0
                 lines = "15" if event["action"] == "expand" and event["reason"] == "stored_children" else "0"
                 await expect(canvas).to_have_attribute("data-review-subdivision-lines", lines)
@@ -162,6 +163,7 @@ async def verify(url, chrome):
                                if event.get("evidence", {}).get("segments")]
             assert witness_indices, [(event.get("action"), event.get("reason")) for event in clearance_events]
             witness_index = witness_indices[0]
+            assert clearance_row["event_keyframes"]["witness"] == witness_index
             witness_event = clearance_events[witness_index]
             assert witness_event["distance_unit"] == "m"
             assert {target["role"] for target in witness_event["targets"]} == {"moving", "obstacle"}
@@ -171,11 +173,24 @@ async def verify(url, chrome):
             await page.goto(f"{url}/project/default/?call={clearance_row['id']}")
             clearance_detail = page.locator('.execution-detail[data-tool="geometry-measure-cell-clearance"]')
             controls = clearance_detail.get_by_label("操作事件回放")
+            await expect(controls).to_be_visible(timeout=15000)
             await expect(controls).to_have_attribute("data-event-index", "0")
-            slider = controls.get_by_role("slider", name="操作事件序号")
-            await slider.evaluate("(element, value) => { element.value = value; element.dispatchEvent(new Event('input', {bubbles: true})); element.dispatchEvent(new Event('change', {bubbles: true})); }",
-                                  str(witness_index + 1))
+            await controls.get_by_label("播放速度").select_option("4")
+            await controls.evaluate("""element => {
+                element.playedPositions = new Set([0]);
+                const observer = new MutationObserver(() => {
+                    const index = element.getAttribute("data-event-index");
+                    if (index !== null) element.playedPositions.add(Number(index));
+                });
+                observer.observe(element, {attributes: true, attributeFilter: ["data-event-index"]});
+            }""")
+            await controls.get_by_role("button", name="播放事件").click()
+            await expect(controls).to_have_attribute("data-event-index", str(len(clearance_events) - 1), timeout=30000)
+            played_positions = await controls.evaluate("element => [...element.playedPositions]")
+            assert witness_index in played_positions and len(played_positions) < 30, played_positions
+            await seek_event(controls, witness_index)
             await expect(controls).to_have_attribute("data-event-index", str(witness_index))
+            await expect(controls.get_by_label("当前关键事件")).to_contain_text("首次取得几何见证")
             canvas = page.locator(".center canvas")
             await expect(canvas).to_have_attribute("data-review-moving-targets", "1")
             await expect(canvas).to_have_attribute("data-review-obstacle-targets", "1")
@@ -242,8 +257,15 @@ async def verify(url, chrome):
             await controls.get_by_role("button", name="最后一个事件").click()
             await check(len(measurement_events) - 1, measurement_events)
             await history.get_by_role("button", name="继续过程回放").click()
-            await expect(history).to_have_attribute("data-call-id", str(passage_calls[0]["id"]))
-            await history.get_by_role("button", name="暂停过程回放").click()
+            batch = history.get_by_role("region", name="连续检查概览")
+            await expect(batch).to_be_visible()
+            await batch.get_by_text("查看 3 次调用", exact=True).click()
+            await expect(history.get_by_role("button", name="继续过程回放")).to_be_visible()
+            await batch.locator(f'button[data-call-id="{passage_calls[1]["id"]}"]').click()
+            await expect(history).to_have_attribute("data-call-id", str(passage_calls[1]["id"]))
+            await expect(history.get_by_label("递归事件回放")).to_be_visible()
+            await history.get_by_role("button", name="返回本组概览").click()
+            await expect(batch).to_be_visible()
             state = (await operation(client, "state_read", "确认事件回看只影响浏览位置"))["state"]
             assert (state["head"], state["revision"]) == (4, moved["state"]["revision"])
             assert not errors, errors

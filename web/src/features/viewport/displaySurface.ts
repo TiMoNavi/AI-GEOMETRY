@@ -25,15 +25,16 @@ function gridOrigin(cube: Cube): Vec3 {
   return out;
 }
 
-async function loadParts(snapshot: DisplaySnapshot): Promise<VoxelPart[]> {
+export async function loadParts(snapshot: DisplaySnapshot, target?: {entity: string; part: string}): Promise<VoxelPart[]> {
   const samples = new Map<string, Cube>();
   for (const c of snapshot.cubes) if (c.sourceReadable && c.cellAddress && !samples.has(partKey(c))) samples.set(partKey(c), c);
   if (!samples.size) return [];
   const entityIds = Array.from(new Set(Array.from(samples.values(), c => c.entityId!)));
   const { result } = await callTool<{content_base64: string}>("model-export-geometry", {
     branch: snapshot.branch, step: snapshot.step, entity_ids: entityIds, mode: "parts", surface: "source",
+    ...(target && {entity_ids: [target.entity], part_ids: [target.part]}),
   }, {source_message: "读取当前快照的部件曲面，用于按格宽显示三维外壳",
-    activityKind: "visualization", activityGroupId: crypto.randomUUID()}, 120000);
+    backgroundSync: true, activityKind: "visualization"}, 120000);
   const glb = await new GLTFLoader().parseAsync(Uint8Array.from(atob(result.content_base64), c => c.charCodeAt(0)).buffer, "");
   glb.scene.updateMatrixWorld(true);
   const parts: VoxelPart[] = [];
@@ -54,7 +55,14 @@ async function loadParts(snapshot: DisplaySnapshot): Promise<VoxelPart[]> {
         const x = point.x - shift[0], y = -point.z - shift[1], z = point.y - shift[2];
         for (let a = 0; a < 3; a++) triangles[3*i+a] = inverse[a][0]*x + inverse[a][1]*y + inverse[a][2]*z;
       }
-      parts.push({key, triangles, origin, rootSize: c.size! * 2 ** c.cellAddress!.depth});
+      const indexedOrder = source.triangle_fidelity === "recorded_part_triangles_in_order" &&
+        source.first_source_face === 0 && source.triangle_count === count / 3;
+      const provenance = source.cut_provenance;
+      const parents = provenance?.parent?.source_face_ids;
+      const capFaces = indexedOrder && provenance?.null_parent_face === "generated_planar_cap" &&
+        Array.isArray(parents) && parents.length === count / 3
+        ? parents.flatMap((id: unknown, i: number) => id === null ? [i] : []) : undefined;
+      parts.push({key, triangles, origin, rootSize: c.size! * 2 ** c.cellAddress!.depth, indexedOrder, capFaces});
     }
     node.geometry.dispose();
     (Array.isArray(node.material) ? node.material : [node.material]).forEach(material => material.dispose());

@@ -10,7 +10,12 @@ from threading import Lock
 from time import monotonic
 
 from ..protocol.tools import tool_title
-from .review_evidence import evidence_text, rotation_evidence
+from ..geometry.assets.voxel_assets import MAX_OCTREE_DEPTH
+from .event_keyframes import EventKeyframes
+from .review_decision import review_decision
+from .review_asset import add_asset_observation
+from .review_evidence import add_paired_search_summary, evidence_text, rotation_evidence, vector
+from .review_selection import request_cell_selections, result_cell_selection
 
 
 EVENT_CHUNK_SIZE = 256
@@ -120,6 +125,15 @@ def _progress_snapshot(record):
     if isinstance(meta.get("branch"), str) and type(meta.get("step")) is int:
         return {key: meta[key] for key in ("branch", "step", "world_version") if key in meta}
     return None
+
+
+def _observation_cell(cell):
+    if not isinstance(cell, dict):
+        return False
+    depth, morton = cell.get("depth"), cell.get("morton")
+    return (type(depth) is int and 0 <= depth <= MAX_OCTREE_DEPTH and
+            type(morton) is int and 0 <= morton < 8**depth and
+            cell.get("state") in ("mixed", "solid", "boundary", "unknown", "empty"))
 
 
 def review_geometry(result):
@@ -321,12 +335,13 @@ def visualization_receipt(tool, args, result, before, *, call_id=None, failed=Fa
             receipt["cells"] = [{"entity_id": args.get("entity_id"), "part_id": args.get("part_id"), **{
                 key: cell.get(key) for key in (
                     "depth", "morton", "state", "stored", "origin_m", "size_m", "bounds_m")}}
-                for cell in cells[:4096] if isinstance(cell, dict)]
-            if len(cells) > 4096:
-                receipt["omitted_cells"] = len(cells) - 4096
+                for cell in cells[:4096] if _observation_cell(cell)]
+            total = evidence_result.get("returned_nodes")
+            if type(total) is int and total > len(receipt["cells"]):
+                receipt["omitted_cells"] = total - len(receipt["cells"])
             receipt["recursion"] = {key: evidence_result.get(key) for key in (
                 "requested", "resolved_root", "target_depth", "tree_max_depth", "returned_nodes",
-                "complete", "stop_reason", "frontier", "level_summary")}
+                "complete", "stop_reason", "frontier", "level_summary", "node_reads")}
             resolved_root = evidence_result.get("resolved_root")
             if isinstance(resolved_root, dict):
                 for target in receipt["targets"]:
@@ -355,6 +370,21 @@ def visualization_receipt(tool, args, result, before, *, call_id=None, failed=Fa
         if receipt["kind"] == "operation":
             receipt["kind"] = "geometry_evidence"
     receipt.update(evidence_text(tool, evidence_result, receipt))
+    if not running and not failed:
+        edit = step_receipt.get("geometry_edit") if isinstance(step_receipt, dict) else None
+        if isinstance(edit, dict) and edit.get("operation") in ("split_part", "detach_surface_region"):
+            add_target(edit.get("new_entity_id"), edit.get("part_id"))
+            contours = edit.get("seam_contours_world_m")
+            if isinstance(contours, list):
+                complete = [ring for ring in contours if isinstance(ring, list) and len(ring) >= 3
+                            and all(vector(point, 3) for point in ring)]
+                if complete:
+                    receipt.update(kind="geometry_evidence",
+                                   evidence={**receipt.get("evidence", {}), "polygons": complete})
+        add_paired_search_summary(receipt, evidence_result)
+        add_asset_observation(receipt, result)
+        if decision := review_decision(result, args):
+            receipt["decision"] = decision
     return receipt
 
 
@@ -368,6 +398,8 @@ class CallLog:
         self.db.execute("CREATE INDEX IF NOT EXISTS document_calls ON calls(document, id)")
         self.db.execute("CREATE INDEX IF NOT EXISTS trace_calls ON calls(document, trace_id, id)")
         self.db.execute("CREATE INDEX IF NOT EXISTS active_calls ON calls(status) WHERE status='running'")
+        self.db.execute("""CREATE INDEX IF NOT EXISTS project_forks ON calls(document,trace_id)
+            WHERE status='ok' AND json_extract(body,'$.tool')='branch_project'""")
         self.db.execute("""CREATE TABLE IF NOT EXISTS call_event_chunks(
             call_id INTEGER NOT NULL, chunk INTEGER NOT NULL, events TEXT NOT NULL,
             PRIMARY KEY(call_id, chunk)) WITHOUT ROWID""")
@@ -386,6 +418,22 @@ class CallLog:
 
     def close(self):
         self.db.close()
+
+    def owns_working_copy(self, root, child, client_id, trace_ids):
+        """Follow successful MCP forks from the bound project within this connection or solver run."""
+        trace_params = ",".join("?" for _ in trace_ids)
+        with self.lock:
+            return self.db.execute(f"""WITH RECURSIVE owned(id) AS (
+                VALUES (?)
+                UNION
+                SELECT json_extract(c.body,'$.result.document.id')
+                  FROM calls c JOIN owned ON c.document=owned.id
+                 WHERE c.status='ok' AND json_extract(c.body,'$.tool')='branch_project'
+                   AND json_extract(c.body,'$.source')='mcp'
+                   AND json_extract(c.body,'$.result.source.id')=c.document
+                   AND (json_extract(c.body,'$.client_id')=? OR c.trace_id IN ({trace_params}))
+            ) SELECT 1 FROM owned WHERE id=? LIMIT 1""",
+                (root, client_id, *trace_ids, child)).fetchone() is not None
 
     def start(self, doc_id, request, source, trace_id, client_id):
         now = timestamp()
@@ -410,7 +458,8 @@ class CallLog:
                 row = self.db.execute("INSERT INTO calls(document,trace_id,status,body) VALUES(?,?,'running',?)",
                                       (doc_id, trace_id, json.dumps(record)))
             rotation_args = request.get("args") if request["tool"] == "motion-check-rotation" else None
-            return Call(self, row.lastrowid, record, rotation_args)
+            selections = request_cell_selections(request["tool"], request.get("args"))
+            return Call(self, row.lastrowid, record, rotation_args, selections)
         except sqlite3.Error:
             logging.exception("Could not start tool call journal entry")
             return None
@@ -495,9 +544,32 @@ class CallLog:
                     running=call.get("status") == "running")
                 if snapshot := _progress_snapshot(call):
                     call["visualization"]["snapshot"] = snapshot
+            elif call.get("status") == "ok" and isinstance(call["visualization"], dict):
+                receipt = call["visualization"]
+                if receipt.get("kind") == "octree_observation" and isinstance(receipt.get("cells"), list):
+                    receipt["cells"] = [cell for cell in receipt["cells"] if _observation_cell(cell)]
+                    total = (receipt.get("recursion") or {}).get("returned_nodes")
+                    if type(total) is int:
+                        receipt["omitted_cells"] = max(0, total - len(receipt["cells"]))
+                add_paired_search_summary(receipt, call.get("result"))
+                add_asset_observation(receipt, call.get("result"))
+                if "decision" not in receipt and (decision := review_decision(call.get("result"), call.get("args"))):
+                    receipt["decision"] = decision
         next_id = calls[-1]["id"] if len(rows) > limit else None
         return {"calls": calls, "next_before": next_id if order == "desc" else None,
                 "next_after": next_id if order == "asc" else None}
+
+    def evidence_summaries(self, doc_id, ids):
+        """Read the cited receipts from this document's journal for a portable finding."""
+        params = ",".join("?" for _ in ids)
+        with self.lock:
+            rows = self.db.execute(
+                f"SELECT id,body FROM calls WHERE document=? AND id IN ({params})", (doc_id, *ids)).fetchall()
+        summaries = {}
+        for row_id, body in rows:
+            call = json.loads(body)
+            summaries[str(row_id)] = {k: call.get(k) for k in ("tool", "status", "started_at", "after")}
+        return summaries
 
     def latest_rotation(self, doc_id, branch, step):
         # Historical viewers used to record their own replays as browser calls.
@@ -513,12 +585,14 @@ class CallLog:
 
 
 class Call:
-    def __init__(self, journal, row_id, record, rotation_args=None):
+    def __init__(self, journal, row_id, record, rotation_args=None, selections=None):
         self.journal = journal
         self.row_id = row_id
         self.record = record
         self.rotation_args = rotation_args
+        self.request_selections = selections or []
         self.started = monotonic()
+        self.keyframes = EventKeyframes()
 
     def stage(self, name, *, before=None, handler=None):
         stage = {"name": name, "at": timestamp()}
@@ -557,11 +631,16 @@ class Call:
         lost = max(self.record.get("progress_lost_events", 0), observed - offset - len(batch))
         record = {**self.record, "progress": progress, "progress_event_count": offset + len(batch),
                   "progress_lost_events": lost}
+        keyframes = self.keyframes.with_batch(batch, offset)
+        record["event_keyframes"] = keyframes.positions
         try:
             self.journal.save(self.row_id, record, batch, offset=offset)
         except sqlite3.Error:
             record["progress_event_count"] = offset
             record["progress_lost_events"] = max(record["progress_lost_events"], observed - offset)
+            record["event_keyframes"] = self.keyframes.positions
+        else:
+            self.keyframes = keyframes
         self.record = record
 
     def finish(self, response, http_status):
@@ -591,7 +670,28 @@ class Call:
             metadata.update(event_count=len(events), call_id=self.row_id)
             result = {key: value for key, value in result.items() if key != "operation_trace"}
             response = {**response, "result": {**result, "operation_trace": metadata}}
-        result_preview = summary(result, result_preview=True)
+        # The replay consumes the full rings. Keep the tool response and its preview
+        # at their original size, including for retried calls served from history.
+        tool_result = result
+        edit_step = result.get("step") if isinstance(result, dict) else None
+        edit = edit_step.get("geometry_edit") if isinstance(edit_step, dict) else None
+        if isinstance(edit, dict) and "seam_contours_world_m" in edit:
+            compact_edit = {key: value for key, value in edit.items() if key != "seam_contours_world_m"}
+            tool_result = {**result, "step": {**edit_step, "geometry_edit": compact_edit}}
+            response = {**response, "result": tool_result}
+        if (self.record.get("tool") == "analyze_geometry_components"
+                and isinstance(tool_result, dict) and "next_face_call" in tool_result):
+            # Keep the same face and triangle samples under the journal's preview budget.
+            preview_input = dict(tool_result)
+            continuation = preview_input.pop("next_face_call")
+            result_preview = summary(preview_input, result_preview=True)
+            result_preview["next_face_call"] = summary(continuation)
+        else:
+            result_preview = summary(tool_result, result_preview=True)
+        if ok and self.record.get("tool") == "project-save-finding" and isinstance(tool_result, dict):
+            # Session validates this bounded list. Keep the links even when a long details table is shortened.
+            if isinstance(tool_result.get("evidence_call_ids"), list):
+                result_preview["evidence_call_ids"] = tool_result["evidence_call_ids"]
         geometry = review_geometry(result)
         if isinstance(result_preview, dict) and geometry:
             result_preview["review_geometry"] = geometry
@@ -603,6 +703,12 @@ class Call:
         visualization = visualization_receipt(self.record.get("tool"), self.record.get("args"), result,
                                                position, call_id=self.row_id,
                                                failed=not ok, operation_trace=metadata)
+        if ok:
+            selections = self.request_selections.copy()
+            if returned := result_cell_selection(self.record["tool"], result):
+                selections.append(returned)
+            if selections:
+                visualization["cell_selections"] = selections
         event_count = len(events) if events is not None else event_offset
         if self.record.get("progress"):
             self.record["progress"]["capture_complete"] = bool(ok and
@@ -615,6 +721,10 @@ class Call:
         if events is not None or "progress" in self.record:
             final_record["progress_event_count"] = event_count
         suffix = events[event_offset:] if events is not None else None
+        if events is not None and "progress" in final_record:
+            final_record["progress_lost_events"] = max(0, self.record["progress"]["event_count"] - event_count)
+        if suffix:
+            final_record["event_keyframes"] = self.keyframes.with_batch(suffix, event_offset).positions
         self.journal.save(self.row_id, final_record, suffix, offset=event_offset)
         self.record = final_record
         return response

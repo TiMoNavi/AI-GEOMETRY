@@ -1,0 +1,886 @@
+{
+  "mode": "direct tool replay with known host candidates on a private copy of the previous AI document",
+  "baseline_document": "ai-local-scope-contest-20261129-ff4de16b/workbench.sqlite3.documents/2306fbf137e6452abb4996683efc3825.angrid",
+  "document_sha256": "690d59a84c70db33a2683deedcddcb0dbc8d4b0254b9578bf97c4cd305d12fb2",
+  "original_import": {
+    "call_id": 20,
+    "args": {
+      "source_path": "competition/AI-Geometry-Models/GLTF/AI_Geometry_Input.glb",
+      "voxel_size_m": 0.1
+    },
+    "model_sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2"
+  },
+  "original_instantiation": {
+    "call_id": 32,
+    "args": {
+      "base_version": 0,
+      "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+      "entity_id": "s04_roomC_model",
+      "translation_m": [
+        0,
+        0,
+        0
+      ]
+    }
+  },
+  "tool": "geometry-measure-cell-opening-distance",
+  "tested_snapshot_sha256": "95512b283da7ef1e375e12733e6bdd5b11ed363f2cabad56e46eb11d4cf515ba",
+  "saved_snapshot": {
+    "branch": "main",
+    "step": 1,
+    "world_version": 1,
+    "revision": 7
+  },
+  "wall_replays": [
+    {
+      "wall_part": "C002",
+      "args": {
+        "floor": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C001",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "subject": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C040",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "branch": "main",
+        "step": 1,
+        "axis": "z",
+        "indexed_grid_pitch_m": 0.001,
+        "tolerance_m": 0.001,
+        "threshold_m": 1.0,
+        "max_indexed_faces": 4096,
+        "wall": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C002",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "normal_axis": "x",
+        "side": "max"
+      },
+      "result": {
+        "branch": "main",
+        "step": 1,
+        "world_version": 1,
+        "geometry_basis": "projected_square_cells_with_indexed_part_faces",
+        "measurement_target": "wall_base_opening_to_footprint_boundary",
+        "openings": [
+          {
+            "endpoints_world_m": [
+              [
+                13.89975000006637,
+                0.4502500000021499,
+                0.11999999731779099
+              ],
+              [
+                13.89975000006637,
+                1.4502500000069247,
+                0.11999999731779099
+              ]
+            ],
+            "endpoint_boxes_wall_grid_uv_m": [
+              [
+                [
+                  13.899500000066368,
+                  13.90000000006637
+                ],
+                [
+                  0.4500000000021487,
+                  0.45050000000215107
+                ]
+              ],
+              [
+                [
+                  13.899500000066368,
+                  13.90000000006637
+                ],
+                [
+                  1.4500000000069235,
+                  1.450500000006926
+                ]
+              ]
+            ],
+            "endpoint_planar_error_upper_m": [
+              0.00035355339104970926,
+              0.00035355339104970926
+            ],
+            "floor_height_error_upper_m": 4.547473508864641e-13,
+            "wall_grid_origin_world_m": [
+              0.0,
+              0.0,
+              0.11999999731779099
+            ],
+            "wall_grid_uv_world_axes": [
+              [
+                1,
+                0,
+                0
+              ],
+              [
+                0,
+                1,
+                0
+              ]
+            ],
+            "status": "bounded",
+            "distance_interval_m": [
+              0.46939644661073854,
+              0.4706035533937498
+            ],
+            "threshold_status": "fail",
+            "distance_midpoint_error_upper_m": 0.0006035533919603875,
+            "opening_model": "straight segment joining facing edges of adjacent wall-base sections",
+            "wall_evidence": "each wall-base section is enclosed between inner and outer grid rectangles",
+            "straight_wall_certified": false,
+            "nearest_pair": {
+              "footprint_world_m": [
+                14.369750000068613,
+                1.370500000006544,
+                0.11999999731779099
+              ],
+              "segment_world_m": [
+                13.89975000006637,
+                1.370500000006544,
+                0.11999999731779099
+              ],
+              "footprint_planar_error_upper_m": 0.00025000000045594106,
+              "segment_planar_error_upper_m": 0.00035355339104970926,
+              "distance_suboptimality_upper_m": 0.0012071067830112803,
+              "basis": "boundary_crossing_enclosure",
+              "footprint_evidence": {
+                "input": "subject",
+                "nearby_cells": [
+                  {
+                    "half_cell_offset": [
+                      0,
+                      0
+                    ],
+                    "cells": [
+                      {
+                        "state": "boundary",
+                        "block": 20,
+                        "cell_uv": [
+                          14369,
+                          1370
+                        ]
+                      },
+                      {
+                        "state": "solid",
+                        "block": 12,
+                        "cell_uv": [
+                          14370,
+                          1371
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "half_cell_offset": [
+                      1,
+                      0
+                    ],
+                    "cells": [
+                      {
+                        "state": "boundary",
+                        "block": 20,
+                        "cell_uv": [
+                          14369,
+                          1370
+                        ]
+                      },
+                      {
+                        "state": "solid",
+                        "block": 12,
+                        "cell_uv": [
+                          14370,
+                          1371
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "half_cell_offset": [
+                      0,
+                      1
+                    ],
+                    "cells": [
+                      {
+                        "state": "boundary",
+                        "block": 19,
+                        "cell_uv": [
+                          14369,
+                          1370
+                        ]
+                      },
+                      {
+                        "state": "solid",
+                        "block": 12,
+                        "cell_uv": [
+                          14370,
+                          1370
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "half_cell_offset": [
+                      1,
+                      1
+                    ],
+                    "cells": [
+                      {
+                        "state": "boundary",
+                        "block": 19,
+                        "cell_uv": [
+                          14369,
+                          1370
+                        ]
+                      },
+                      {
+                        "state": "solid",
+                        "block": 12,
+                        "cell_uv": [
+                          14370,
+                          1370
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              "segment_evidence": {
+                "input": "wall",
+                "endpoint_cells": [
+                  [
+                    {
+                      "half_cell_offset": [
+                        0,
+                        0
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 3,
+                          "cell_uv": [
+                            13899,
+                            450
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 9,
+                          "cell_uv": [
+                            13898,
+                            449
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "half_cell_offset": [
+                        1,
+                        0
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 3,
+                          "cell_uv": [
+                            13899,
+                            450
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 9,
+                          "cell_uv": [
+                            13898,
+                            449
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "half_cell_offset": [
+                        0,
+                        1
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 3,
+                          "cell_uv": [
+                            13899,
+                            449
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 10,
+                          "cell_uv": [
+                            13898,
+                            448
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "half_cell_offset": [
+                        1,
+                        1
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 3,
+                          "cell_uv": [
+                            13899,
+                            449
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 10,
+                          "cell_uv": [
+                            13898,
+                            448
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  [
+                    {
+                      "half_cell_offset": [
+                        0,
+                        0
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 2,
+                          "cell_uv": [
+                            13899,
+                            1450
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 6,
+                          "cell_uv": [
+                            13898,
+                            1451
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "half_cell_offset": [
+                        1,
+                        0
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 2,
+                          "cell_uv": [
+                            13899,
+                            1450
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 6,
+                          "cell_uv": [
+                            13898,
+                            1451
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "half_cell_offset": [
+                        0,
+                        1
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 2,
+                          "cell_uv": [
+                            13899,
+                            1449
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 7,
+                          "cell_uv": [
+                            13898,
+                            1450
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "half_cell_offset": [
+                        1,
+                        1
+                      ],
+                      "cells": [
+                        {
+                          "state": "boundary",
+                          "block": 2,
+                          "cell_uv": [
+                            13899,
+                            1449
+                          ]
+                        },
+                        {
+                          "state": "solid",
+                          "block": 7,
+                          "cell_uv": [
+                            13898,
+                            1450
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                ],
+                "segment_fraction": 0.92025,
+                "height_input": "floor"
+              }
+            }
+          }
+        ],
+        "wall_minus_floor_height_interval_m": [
+          -4.547473508864641e-13,
+          4.547473508864641e-13
+        ],
+        "threshold_m": 1.0,
+        "tolerance_m": 0.001,
+        "wall_normal_axis_local": "x",
+        "wall_side": "max",
+        "indexed_projection_blocks": 180,
+        "status": "complete",
+        "inputs": {
+          "wall": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C002",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "lower_support",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 28,
+            "grid_pitch_m": 0.0010000000000047748,
+            "indexed_blocks": 66,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          },
+          "floor": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C001",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "upper_support",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 12,
+            "grid_pitch_m": 0.0010000000000331966,
+            "indexed_blocks": 30,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          },
+          "subject": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C040",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "projection",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 176,
+            "grid_pitch_m": 0.0010000000000047748,
+            "indexed_blocks": 84,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "geometry_reads": {
+          "source_blob_reads": 0,
+          "source_blob_bytes": 0,
+          "source_scene_decodes": 0,
+          "source_scene_faces_decoded": 0,
+          "source_part_mesh_loads": 0,
+          "source_mesh_faces_loaded": 0,
+          "indexed_node_lookups": 0,
+          "indexed_node_db_reads": 0,
+          "cell_measurement_cache_hits": 0,
+          "indexed_surface_face_reads": 216,
+          "indexed_surface_face_bytes": 15552,
+          "manifest_node_records_loaded": 0,
+          "source_fallbacks": [],
+          "surface_area_cache_hit": null,
+          "scope": "this_invocation",
+          "kernel_work": {},
+          "requested_source_policy": null
+        },
+        "source_triangle_reads": 0
+      }
+    },
+    {
+      "wall_part": "C003",
+      "args": {
+        "floor": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C001",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "subject": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C040",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "branch": "main",
+        "step": 1,
+        "axis": "z",
+        "indexed_grid_pitch_m": 0.001,
+        "tolerance_m": 0.001,
+        "threshold_m": 1.0,
+        "max_indexed_faces": 4096,
+        "wall": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C003",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "normal_axis": "y",
+        "side": "min"
+      },
+      "result": {
+        "branch": "main",
+        "step": 1,
+        "world_version": 1,
+        "geometry_basis": "projected_square_cells_with_indexed_part_faces",
+        "measurement_target": "wall_base_opening_to_footprint_boundary",
+        "openings": [],
+        "wall_minus_floor_height_interval_m": [
+          -4.547473508864641e-13,
+          4.547473508864641e-13
+        ],
+        "threshold_m": 1.0,
+        "tolerance_m": 0.001,
+        "wall_normal_axis_local": "y",
+        "wall_side": "min",
+        "indexed_projection_blocks": 150,
+        "status": "complete",
+        "inputs": {
+          "wall": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C003",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "lower_support",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 32,
+            "grid_pitch_m": 0.0010000000000331966,
+            "indexed_blocks": 36,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          },
+          "floor": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C001",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "upper_support",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 12,
+            "grid_pitch_m": 0.0010000000000331966,
+            "indexed_blocks": 30,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          },
+          "subject": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C040",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "projection",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 176,
+            "grid_pitch_m": 0.0010000000000047748,
+            "indexed_blocks": 84,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "geometry_reads": {
+          "source_blob_reads": 0,
+          "source_blob_bytes": 0,
+          "source_scene_decodes": 0,
+          "source_scene_faces_decoded": 0,
+          "source_part_mesh_loads": 0,
+          "source_mesh_faces_loaded": 0,
+          "indexed_node_lookups": 0,
+          "indexed_node_db_reads": 0,
+          "cell_measurement_cache_hits": 0,
+          "indexed_surface_face_reads": 220,
+          "indexed_surface_face_bytes": 15840,
+          "manifest_node_records_loaded": 0,
+          "source_fallbacks": [],
+          "surface_area_cache_hit": null,
+          "scope": "this_invocation",
+          "kernel_work": {},
+          "requested_source_policy": null
+        },
+        "source_triangle_reads": 0
+      }
+    },
+    {
+      "wall_part": "C004",
+      "args": {
+        "floor": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C001",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "subject": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C040",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "branch": "main",
+        "step": 1,
+        "axis": "z",
+        "indexed_grid_pitch_m": 0.001,
+        "tolerance_m": 0.001,
+        "threshold_m": 1.0,
+        "max_indexed_faces": 4096,
+        "wall": {
+          "entity_id": "s04_roomC_model",
+          "part_id": "C004",
+          "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1"
+        },
+        "normal_axis": "x",
+        "side": "min"
+      },
+      "result": {
+        "branch": "main",
+        "step": 1,
+        "world_version": 1,
+        "geometry_basis": "projected_square_cells_with_indexed_part_faces",
+        "measurement_target": "wall_base_opening_to_footprint_boundary",
+        "openings": [],
+        "wall_minus_floor_height_interval_m": [
+          -4.547473508864641e-13,
+          4.547473508864641e-13
+        ],
+        "threshold_m": 1.0,
+        "tolerance_m": 0.001,
+        "wall_normal_axis_local": "x",
+        "wall_side": "min",
+        "indexed_projection_blocks": 144,
+        "status": "complete",
+        "inputs": {
+          "wall": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C004",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "lower_support",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 12,
+            "grid_pitch_m": 0.0010000000000331966,
+            "indexed_blocks": 30,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          },
+          "floor": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C001",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "upper_support",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 12,
+            "grid_pitch_m": 0.0010000000000331966,
+            "indexed_blocks": 30,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.11999999731779099
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          },
+          "subject": {
+            "entity_id": "s04_roomC_model",
+            "part_id": "C040",
+            "asset_ref": "sha256:b81e6a3cc5f2b229eb90e95bede1597cedb9a65f4da89d259711a41449e529d1",
+            "geometry_version": 0,
+            "grid_kind": "projection",
+            "grid_source": "indexed_part_faces",
+            "indexed_faces_read": 176,
+            "grid_pitch_m": 0.0010000000000047748,
+            "indexed_blocks": 84,
+            "phase_count": 4,
+            "grid_origin_local_m": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "rotation_axes": [
+              1,
+              2,
+              3
+            ],
+            "translation_m": [
+              0,
+              0,
+              0
+            ]
+          }
+        },
+        "geometry_reads": {
+          "source_blob_reads": 0,
+          "source_blob_bytes": 0,
+          "source_scene_decodes": 0,
+          "source_scene_faces_decoded": 0,
+          "source_part_mesh_loads": 0,
+          "source_mesh_faces_loaded": 0,
+          "indexed_node_lookups": 0,
+          "indexed_node_db_reads": 0,
+          "cell_measurement_cache_hits": 0,
+          "indexed_surface_face_reads": 200,
+          "indexed_surface_face_bytes": 14400,
+          "manifest_node_records_loaded": 0,
+          "source_fallbacks": [],
+          "surface_area_cache_hit": null,
+          "scope": "this_invocation",
+          "kernel_work": {},
+          "requested_source_policy": null
+        },
+        "source_triangle_reads": 0
+      }
+    }
+  ],
+  "cost_limits": {
+    "max_indexed_faces_default_per_call": 4096,
+    "max_indexed_faces_supported_maximum": 65536,
+    "maximum_roles": 3,
+    "raster_phases_per_missing_grid": 4,
+    "maximum_recursive_visits_per_phase": 100000,
+    "maximum_stored_blocks_across_phases_per_grid": 100000,
+    "coordinate_to_pitch_ratio_limit": 281474976710656,
+    "workbench_default_minimum_pitch_m": 0.001,
+    "scope_note": "Counts bound indexed geometry reads and raster block subdivision. No wall-clock timeout for silhouette union and rasterization."
+  }
+}

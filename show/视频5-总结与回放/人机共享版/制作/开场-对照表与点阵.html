@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人机共享 · 轻量中间表达</title>
+<style>
+  @font-face { font-family: FilmHan; src: url("../../../fonts/NotoSansSC.ttf"); font-weight: 100 900; }
+  html,body { background:#0b1019; width:100%; height:100%; margin:0; display:grid; place-items:center; overflow:hidden; }
+  canvas { display:block; width:min(100vw,177.7778vh); height:auto; }
+</style>
+<script type="importmap">
+{"imports":{"three":"../../../node_modules/three/build/three.module.js"}}
+</script>
+<canvas id="film" width="1920" height="1080" data-composition-id="shared-opening" data-start="0" data-duration="10" data-width="1920" data-height="1080"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import {sampleRoom} from '../../../compositions/opening-film/finale.js';
+
+// Serve the show directory over HTTP. Use ?t=4.5 for a still or
+// window.drawFrame(seconds) for deterministic frame-by-frame export.
+const W=1920,H=1080;
+const output=document.querySelector('#film');
+const ctx=output.getContext('2d',{alpha:false});
+const surface=document.createElement('canvas');
+const renderer=new THREE.WebGLRenderer({canvas:surface,alpha:true,antialias:true,preserveDrawingBuffer:true});
+renderer.setSize(W,H,false);
+renderer.setClearColor(0,0);
+const scene=new THREE.Scene();
+const camera=new THREE.OrthographicCamera(-7.05,7.05,3.965625,-3.965625,.1,100);
+const v=(x,y,z)=>new THREE.Vector3(x,y,z);
+const ease=(t,a,b)=>{
+  const u=Math.min(1,Math.max(0,(t-a)/(b-a)));
+  return u*u*(3-2*u);
+};
+async function loadImage(url){
+  const im=new Image(); im.src=url; await im.decode(); return im;
+}
+const tablePromise=loadImage('../../../视频4-剪枝优化/实测/新版旁白-实测对照.png');
+const roomImagePromise=loadImage('../../../compositions/opening-film/assets/refined-room.png');
+const fontPromise=document.fonts.load('500 46px FilmHan','人机共享轻量中间表达');
+const [table,roomImage]=await Promise.all([tablePromise,roomImagePromise,fontPromise]);
+
+// Sample the registered opening-film image with the same lens as its finale.
+const registered=new THREE.PerspectiveCamera(2*THREE.MathUtils.radToDeg(Math.atan(360/1277.39676)),16/9,.1,80);
+registered.position.set(2.113735,7.675681,14.023449);
+registered.up.set(.079783,.868508,-.489213).normalize();
+registered.lookAt(registered.position.clone().add(v(.143462,-.495673,-.856579)));
+registered.updateMatrixWorld(true);
+const imageCanvas=document.createElement('canvas');
+imageCanvas.width=roomImage.width; imageCanvas.height=roomImage.height;
+const imageCtx=imageCanvas.getContext('2d',{willReadFrequently:true});
+imageCtx.drawImage(roomImage,0,0);
+const pixels=imageCtx.getImageData(0,0,roomImage.width,roomImage.height).data;
+const sample=sampleRoom();
+const centers=new Map(), projection=v(0,0,0);
+function collect(points,pitch,isChair) {
+  for(const [x,y,z] of points) {
+    const indices=[x,y,z].map(n=>Math.floor(n/pitch+.00001));
+    const key=pitch+':'+indices.join(',');
+    let cell=centers.get(key);
+    if(!cell) {
+      cell={xyz:indices.map(n=>(n+.5)*pitch),rgb:[0,0,0],count:0,pitch,isChair};
+      centers.set(key,cell);
+    }
+    projection.set(x,y,z).project(registered);
+    const sx=Math.min(roomImage.width-1,Math.max(0,Math.round((projection.x+1)*.5*(roomImage.width-1))));
+    const sy=Math.min(roomImage.height-1,Math.max(0,Math.round((1-projection.y)*.5*(roomImage.height-1))));
+    const ix=(sy*roomImage.width+sx)*4;
+    for(let i=0;i<3;i++)cell.rgb[i]+=pixels[ix+i]/255;
+    cell.count++;
+  }
+}
+collect(sample.room,.16,0); collect(sample.chair,.064,1);
+const geometry=new THREE.InstancedBufferGeometry();
+const box=new THREE.BoxGeometry(1,1,1);
+geometry.index=box.index;
+for(const k of ['position','normal'])geometry.setAttribute(k,box.attributes[k]);
+const xyz=[],rgb=[],meta=[];
+for(const {xyz:p,rgb:c,count,pitch,isChair} of centers.values()){
+  xyz.push(p[0]-4,p[1]-.98,p[2]-2.52);
+  rgb.push(...c.map(value=>value/count));
+  meta.push(pitch,isChair);
+}
+for(const [k,data,dim] of [['center',xyz,3],['pigment',rgb,3],['info',meta,2]]){
+  geometry.setAttribute(k,new THREE.InstancedBufferAttribute(new Float32Array(data),dim));
+}
+geometry.instanceCount=centers.size;
+const uniforms={time:{value:0}};
+const roomMaterial=new THREE.ShaderMaterial({
+  uniforms, vertexShader:`
+    attribute vec3 center,pigment;
+    attribute vec2 info;
+    uniform float time;
+    varying vec3 cellColor;
+    varying vec3 local;
+    varying float dots;
+    void main(){
+      float distanceFromSeed=length(center/vec3(4.,2.1,3.));
+      float open=smoothstep(2.32+distanceFromSeed*.22,4.36+distanceFromSeed*.27,time);
+      float sweep=(center.x+4.1)/8.2;
+      dots=smoothstep(6.10+sweep*.75,7.44+sweep*.75,time);
+      float fill=mix(.960,.15,dots);
+      vec3 compressed=center/vec3(8.4,4.0,5.5)*1.03;
+      vec3 middle=mix(compressed,center,open);
+      float size=info.x*fill*mix(.13,1.,open);
+      vec3 world=middle+position*size;
+      gl_Position=projectionMatrix*modelViewMatrix*vec4(world,1.);
+      float light=.70+.26*max(normal.y,0.)+.09*max(normal.z,0.)-.08*abs(normal.x);
+      float lum=dot(pigment,vec3(.26,.58,.16));
+      vec3 bone=mix(pigment,vec3(lum*.81,lum*1.10+.035,lum*1.14+.035),.45);
+      bone=bone*.88+vec3(.055,.093,.097);
+      vec3 points=mix(vec3(.41,.76,.82),vec3(.88,.98,1.),smoothstep(.24,.72,lum));
+      points=mix(points,vec3(1.,.73,.44),info.y*.82);
+      cellColor=mix(bone*light,points*mix(.78,1.,light),dots);
+      local=position;
+    }`,fragmentShader:`
+    varying vec3 cellColor,local;
+    varying float dots;
+    void main(){
+      vec3 p=abs(local); float edge=max(min(p.x,p.y),min(max(p.x,p.y),p.z));
+      vec3 color=cellColor*(1.-.11*smoothstep(.44,.5,edge)*(1.-dots));
+      gl_FragColor=vec4(color,1.);
+    }`
+});
+const model=new THREE.Mesh(geometry,roomMaterial); model.frustumCulled=false; scene.add(model);
+
+// The surrounding volume uses a coarser stride of the room's Cartesian lattice.
+const fieldCoords=[];
+for(let x=-2;x<=13;x++)for(let y=-1;y<=6;y++)for(let z=-2;z<=9;z++){
+  fieldCoords.push((x*4+.5)*.16-4,(y*4+.5)*.16-.98,(z*4+.5)*.16-2.52);
+}
+const fieldGeo=new THREE.BufferGeometry();
+fieldGeo.setAttribute('position',new THREE.Float32BufferAttribute(fieldCoords,3));
+const fieldMat=new THREE.ShaderMaterial({
+  uniforms,transparent:true,depthWrite:false,vertexShader:`
+    uniform float time; varying float alpha;
+    void main(){
+      vec4 eye=modelViewMatrix*vec4(position,1.);
+      float progress=smoothstep(7.20+.16*length(position),8.75+.16*length(position),time);
+      gl_Position=projectionMatrix*eye;
+      gl_PointSize=(2.0+2.1*clamp((25.+eye.z)/12.,0.,1.))*progress;
+      alpha=progress*(.13+.15*clamp((25.+eye.z)/12.,0.,1.));
+    }`,fragmentShader:`
+    varying float alpha;
+    void main(){float disc=1.-smoothstep(.26,.5,length(gl_PointCoord-.5)); gl_FragColor=vec4(.39,.83,.92,alpha*disc);}`
+});
+const field=new THREE.Points(fieldGeo,fieldMat); scene.add(field);
+const cubeMaterials=[0x58dfe5,0x294e5e,0xa6f4ed,0x153549,0x6bd4d8,0x2a6370].map(color=>
+  new THREE.MeshBasicMaterial({color,transparent:true,depthWrite:false}));
+const seedCube=new THREE.Mesh(new THREE.BoxGeometry(1.02,1.02,1.02),cubeMaterials);
+const seedEdges=new THREE.LineSegments(new THREE.EdgesGeometry(seedCube.geometry),
+  new THREE.LineBasicMaterial({color:0xb7fff3,transparent:true,depthWrite:false}));
+seedCube.add(seedEdges); seedCube.renderOrder=2; scene.add(seedCube);
+
+// The table moves into the front face of the seed cube without a cut.
+const tableTexture=new THREE.Texture(table); tableTexture.needsUpdate=true;
+const sheetMat=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,
+  uniforms:{photo:{value:tableTexture},fold:{value:0},fade:{value:1}},
+  vertexShader:`
+    uniform float fold; varying vec2 photoUV;
+    void main(){
+      photoUV=uv;
+      vec4 placed=projectionMatrix*modelViewMatrix*vec4(position,1.);
+      vec2 ndc=mix(uv*2.-1.,placed.xy/placed.w,fold);
+      gl_Position=vec4(ndc,0.,1.);
+    }`,fragmentShader:`
+    uniform sampler2D photo; uniform float fade; varying vec2 photoUV;
+    void main(){gl_FragColor=vec4(texture2D(photo,photoUV).rgb,fade);}`
+});
+const sheet=new THREE.Mesh(new THREE.PlaneGeometry(1.02,1.02),sheetMat);
+sheet.position.z=.512; sheet.renderOrder=8; seedCube.add(sheet);
+
+function gradient(){
+  const bg=ctx.createRadialGradient(960,504,22,960,515,1110);
+  bg.addColorStop(0,'#14262f'); bg.addColorStop(.55,'#0e1923'); bg.addColorStop(1,'#080d16');
+  return bg;
+}
+const backdrop=gradient();
+function line(x1,y1,x2,y2,stroke,width=1){
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();
+}
+function draw(t){
+  const open=ease(t,2.29,4.57), dot=ease(t,6.12,8.55), revolve=ease(t,5.4,10);
+  const title=ease(t,1.45,2.30)*(1-ease(t,6.1,6.92));
+  ctx.globalAlpha=1;ctx.fillStyle=backdrop;ctx.fillRect(0,0,W,H);
+  const axisAlpha=ease(t,1.62,3.1)*(1-ease(t,6.20,7.08));
+  if(axisAlpha){
+    const ink=ctx.createLinearGradient(0,196,0,923);
+    ink.addColorStop(0,'rgba(157,218,221,0)');ink.addColorStop(.20,'rgba(157,218,221,.28)');
+    ink.addColorStop(.82,'rgba(157,218,221,.22)');ink.addColorStop(1,'rgba(157,218,221,0)');
+    ctx.globalAlpha=axisAlpha;line(960.5,196,960.5,923,ink);ctx.globalAlpha=1;
+  }
+  const aura=ease(t,.60,1.64)*(1-ease(t,2.57,3.81));
+  if(aura){
+    const glow=ctx.createRadialGradient(960,543,2,960,543,225);
+    glow.addColorStop(0,'rgba(110,255,237,.18)');glow.addColorStop(.43,'rgba(59,204,208,.08)');glow.addColorStop(1,'rgba(50,175,191,0)');
+    ctx.globalAlpha=aura;ctx.fillStyle=glow;ctx.fillRect(730,313,460,460);ctx.globalAlpha=1;
+  }
+  // A mild orbit around the same geometry separates superposed room/volume points.
+  const az=-.54+.28*open+.47*revolve, elev=.41+.08*open-.06*revolve;
+  const targetY=.06+.12*open+.05*dot;
+  camera.position.set(Math.sin(az)*Math.cos(elev)*20,targetY+Math.sin(elev)*20,Math.cos(az)*Math.cos(elev)*20);
+  camera.lookAt(0,targetY,0);
+  camera.zoom=1-.13*open+.035*revolve; camera.updateProjectionMatrix();
+  uniforms.time.value=t;
+  const opacity=ease(t,.65,1.54)*(1-ease(t,2.28,3.04));
+  seedCube.visible=t<3.07;
+  cubeMaterials.forEach(m=>m.opacity=opacity*.58);
+  seedEdges.material.opacity=opacity*.97;
+  sheet.visible=t<1.82;
+  sheetMat.uniforms.fold.value=ease(t,.24,1.61);
+  sheetMat.uniforms.fade.value=1-ease(t,.92,1.82);
+  model.visible=t>=2.38;field.visible=t>=7.28;
+  renderer.render(scene,camera);
+  ctx.drawImage(surface,0,0);
+  if(title){
+    const y=117+(1-ease(t,1.45,2.30))*7;
+    ctx.globalAlpha=title;ctx.font='520 48px FilmHan';ctx.textAlign='center';
+    ctx.fillStyle='#edf4f4';ctx.letterSpacing='3px';ctx.fillText('人机共享 · 轻量中间表达',960,y);
+    ctx.letterSpacing='0px';ctx.globalAlpha=1;
+  }
+}
+window.drawFrame=draw;
+window.addEventListener('hf-seek',e=>draw(e.detail.time));
+const params=new URLSearchParams(location.search);
+draw(Number(params.get('t')||0));
+window.filmReady=true;
+if(!params.has('t')&&!params.has('render')){
+  const start=performance.now();
+  function play(now){const s=(now-start)/1000; draw(Math.min(9.96,s)); if(s<9.96)requestAnimationFrame(play);}
+  requestAnimationFrame(play);
+}
+</script>
+</html>

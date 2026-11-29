@@ -1,0 +1,316 @@
+{
+  "start_utc": "2026-11-28T20:09:34.372429+00:00",
+  "end_utc": "2026-11-28T20:09:37.863367+00:00",
+  "document_sha256": "6d2524b322b63625b5eff5384951ee718645018c10776df82c89d0fb09e4160f",
+  "measured_pairs_per_case": 1,
+  "warmup_calls_excluded": 6,
+  "environment": {
+    "python": "3.12.4",
+    "platform": "Windows-11-10.0.22631-SP0",
+    "sqlite": "3.45.3",
+    "clock": "QueryPerformanceCounter()"
+  },
+  "all_predicates_and_counters_match_reference": true,
+  "summaries": {
+    "15": {
+      "status": "clear",
+      "full_traversal": {
+        "median_ms": 144.0939,
+        "min_ms": 144.0939,
+        "max_ms": 144.0939,
+        "node_lookups": [
+          10915
+        ],
+        "pair_tests": [
+          1465
+        ]
+      },
+      "envelope_enabled": {
+        "median_ms": 9.9556,
+        "min_ms": 9.9556,
+        "max_ms": 9.9556,
+        "node_lookups": [
+          2
+        ],
+        "pair_tests": [
+          0
+        ]
+      }
+    },
+    "18": {
+      "status": "clear",
+      "full_traversal": {
+        "median_ms": 109.1764,
+        "min_ms": 109.1764,
+        "max_ms": 109.1764,
+        "node_lookups": [
+          10915
+        ],
+        "pair_tests": [
+          213
+        ]
+      },
+      "envelope_enabled": {
+        "median_ms": 9.3502,
+        "min_ms": 9.3502,
+        "max_ms": 9.3502,
+        "node_lookups": [
+          2
+        ],
+        "pair_tests": [
+          0
+        ]
+      }
+    },
+    "20": {
+      "status": "unresolved",
+      "full_traversal": {
+        "median_ms": 600.3201,
+        "min_ms": 600.3201,
+        "max_ms": 600.3201,
+        "node_lookups": [
+          10915
+        ],
+        "pair_tests": [
+          17316
+        ]
+      },
+      "envelope_enabled": {
+        "median_ms": 674.1166,
+        "min_ms": 674.1166,
+        "max_ms": 674.1166,
+        "node_lookups": [
+          10915
+        ],
+        "pair_tests": [
+          17316
+        ]
+      }
+    }
+  },
+  "matching_predicates": {
+    "15": {
+      "status": "clear",
+      "clear_intervals_deg": [
+        [
+          0,
+          40.00000083287413
+        ]
+      ],
+      "overlap_intervals_deg": [],
+      "unresolved_intervals_deg": [],
+      "overlap_witnesses": [],
+      "pending_windows": 0,
+      "pending_pair_examples": [],
+      "resolution_limit_count": 0,
+      "resolution_examples": []
+    },
+    "18": {
+      "status": "clear",
+      "end_status": "clear",
+      "parameter_interval": [
+        0,
+        1
+      ],
+      "definite_overlap_intervals": [],
+      "possible_overlap_intervals": [],
+      "definite_contact_intervals": [],
+      "possible_contact_intervals": [],
+      "contact_witness": null,
+      "overlap_witness": null,
+      "end_face_contact_witness": null,
+      "remaining_pairs": 0
+    },
+    "20": {
+      "status": "unresolved",
+      "end_status": "unresolved",
+      "parameter_interval": [
+        0,
+        1
+      ],
+      "definite_overlap_intervals": [],
+      "possible_overlap_intervals": [
+        {
+          "range_t": [
+            0.4444444562182018,
+            1.0
+          ],
+          "exact_range_t": [
+            "28823037615171175/64851832916148224",
+            "1"
+          ],
+          "lower_inclusive": false,
+          "upper_inclusive": true
+        }
+      ],
+      "definite_contact_intervals": [],
+      "possible_contact_intervals": [
+        {
+          "range_t": [
+            0.4444444562182018,
+            1.0
+          ],
+          "exact_range_t": [
+            "28823037615171175/64851832916148224",
+            "1"
+          ],
+          "lower_inclusive": true,
+          "upper_inclusive": true
+        }
+      ],
+      "contact_witness": null,
+      "overlap_witness": null,
+      "end_face_contact_witness": null,
+      "remaining_pairs": 0
+    }
+  },
+  "measurements": {
+    "15": [
+      {
+        "repeat": 1,
+        "runs": [
+          {
+            "method": "full_traversal",
+            "duration_ms": 144.0939,
+            "node_lookups": 10915,
+            "pair_tests": 1465,
+            "reads": {
+              "indexed_node_lookups": 10915,
+              "indexed_node_db_reads": 7789,
+              "planar_block_node_reads": 3126,
+              "planar_block_directory_db_reads": 2,
+              "planar_block_profile_db_reads": 278,
+              "indexed_surface_face_reads": 0,
+              "source_blob_reads": 0
+            },
+            "stop_reason": "angular_coverage_complete",
+            "pre_call_app_cache_sizes": {
+              "_cached_node": 0,
+              "_block_ranges": 0,
+              "_block_profile": 0
+            }
+          },
+          {
+            "method": "envelope_enabled",
+            "duration_ms": 9.9556,
+            "node_lookups": 2,
+            "pair_tests": 0,
+            "reads": {
+              "indexed_node_lookups": 2,
+              "indexed_node_db_reads": 2,
+              "planar_block_node_reads": 0,
+              "planar_block_directory_db_reads": 2,
+              "planar_block_profile_db_reads": 0,
+              "indexed_surface_face_reads": 0,
+              "source_blob_reads": 0
+            },
+            "stop_reason": "disjoint_swept_occupied_envelopes",
+            "pre_call_app_cache_sizes": {
+              "_cached_node": 0,
+              "_block_ranges": 0,
+              "_block_profile": 0
+            }
+          }
+        ]
+      }
+    ],
+    "18": [
+      {
+        "repeat": 1,
+        "runs": [
+          {
+            "method": "envelope_enabled",
+            "duration_ms": 9.3502,
+            "node_lookups": 2,
+            "pair_tests": 0,
+            "reads": {
+              "indexed_node_lookups": 2,
+              "indexed_node_db_reads": 2,
+              "planar_block_node_reads": 0,
+              "planar_block_directory_db_reads": 2,
+              "planar_block_profile_db_reads": 0,
+              "indexed_surface_face_reads": 0,
+              "source_blob_reads": 0
+            },
+            "stop_reason": "disjoint_swept_occupied_envelopes",
+            "pre_call_app_cache_sizes": {
+              "_cached_node": 0,
+              "_block_ranges": 0,
+              "_block_profile": 0
+            }
+          },
+          {
+            "method": "full_traversal",
+            "duration_ms": 109.1764,
+            "node_lookups": 10915,
+            "pair_tests": 213,
+            "reads": {
+              "indexed_node_lookups": 10915,
+              "indexed_node_db_reads": 7789,
+              "planar_block_node_reads": 3126,
+              "planar_block_directory_db_reads": 2,
+              "planar_block_profile_db_reads": 278,
+              "indexed_surface_face_reads": 0,
+              "source_blob_reads": 0
+            },
+            "stop_reason": "bounds_met",
+            "pre_call_app_cache_sizes": {
+              "_cached_node": 0,
+              "_block_ranges": 0,
+              "_block_profile": 0
+            }
+          }
+        ]
+      }
+    ],
+    "20": [
+      {
+        "repeat": 1,
+        "runs": [
+          {
+            "method": "full_traversal",
+            "duration_ms": 600.3201,
+            "node_lookups": 10915,
+            "pair_tests": 17316,
+            "reads": {
+              "indexed_node_lookups": 10915,
+              "indexed_node_db_reads": 7789,
+              "planar_block_node_reads": 3126,
+              "planar_block_directory_db_reads": 2,
+              "planar_block_profile_db_reads": 278,
+              "indexed_surface_face_reads": 0,
+              "source_blob_reads": 0
+            },
+            "stop_reason": "occupancy_resolution_limit",
+            "pre_call_app_cache_sizes": {
+              "_cached_node": 0,
+              "_block_ranges": 0,
+              "_block_profile": 0
+            }
+          },
+          {
+            "method": "envelope_enabled",
+            "duration_ms": 674.1166,
+            "node_lookups": 10915,
+            "pair_tests": 17316,
+            "reads": {
+              "indexed_node_lookups": 10915,
+              "indexed_node_db_reads": 7789,
+              "planar_block_node_reads": 3126,
+              "planar_block_directory_db_reads": 2,
+              "planar_block_profile_db_reads": 278,
+              "indexed_surface_face_reads": 0,
+              "source_blob_reads": 0
+            },
+            "stop_reason": "occupancy_resolution_limit",
+            "pre_call_app_cache_sizes": {
+              "_cached_node": 0,
+              "_block_ranges": 0,
+              "_block_profile": 0
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

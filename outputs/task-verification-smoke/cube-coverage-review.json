@@ -1,0 +1,167 @@
+{
+  "document": "9cbd479a360647768e0ed35da7d47a1b",
+  "source_run": "77bfe85ead7d40afb1bf61a93ba80e5c",
+  "original_task": "在空白工程中放入附件 cube.glb 中的立方体，保持原形和原始尺度，量取并报告边长。交付一份仅包含该立方体的 GLB 文件。",
+  "constraints": "长度使用米，允许误差为 1 mm。",
+  "solver_answer": "**立方体边长为 2.500 m。** 按源网格的 12 个三角面识别出 6 个正方形面和 8 个角点，逐条测量了 12 条外棱。每条棱在源网格与快照中的读数均为 2.500 m，快照测量误差上界为 \\(10^{-9}\\) m，满足 1 mm 容差。\n\n**交付快照为 `main` 分支第 `1` 步**，场景中只有 `cube.glb` 网格 `0` 对应的实体 `A002`。快照保留了源模型的形状、尺度和位置。例如，在 Z 向上的世界坐标系中，一条底棱从 `(-6.5, -1.25, 0)` m 延伸至 `(-4.0, -1.25, 0)` m。\n\n导入、实例化和场景清单见回执 `21–24`。六个面的三角面编号、八个角点及十二条棱的对应读数已保存为工程记录 `cube-edge-measurement`（回执 `43`）。\n\n**待验证 AI 完成**：从该快照导出 `A002` 的索引三角网格，独立回读最终 GLB，复核对象数量、形状和尺度后发布。",
+  "requirements": [
+    {
+      "evidence_kind": "state",
+      "requirement": "放入立方体前，工程为空。",
+      "source": "在空白工程中放入附件 cube.glb 中的立方体",
+      "requirement_id": "R1"
+    },
+    {
+      "evidence_kind": "state",
+      "requirement": "放入工程的是附件 cube.glb 中的立方体。",
+      "source": "放入附件 cube.glb 中的立方体",
+      "requirement_id": "R2"
+    },
+    {
+      "evidence_kind": "unchanged_geometry",
+      "requirement": "对照附件与交付模型，核验立方体保持原有几何形状。",
+      "source": "保持原形",
+      "requirement_id": "R3"
+    },
+    {
+      "evidence_kind": "unchanged_geometry",
+      "requirement": "对照附件与交付模型中立方体的实际边长，核验其保持原始尺度；长度差允许为 0.001 米以内。",
+      "source": "保持原形和原始尺度",
+      "requirement_id": "R4"
+    },
+    {
+      "evidence_kind": "geometry",
+      "requirement": "量取并明确报告该立方体的实际边长。报告值须以米表示，与实测边长的绝对误差不超过 0.001 米；不要求边长达到某个预设值。",
+      "source": "量取并报告边长",
+      "requirement_id": "R5"
+    },
+    {
+      "evidence_kind": "state",
+      "requirement": "交付文件中有且仅有该立方体一个对象。",
+      "source": "仅包含该立方体",
+      "requirement_id": "R6"
+    },
+    {
+      "evidence_kind": "model_file",
+      "requirement": "交付一份 GLB 格式的成品模型文件。",
+      "source": "交付一份仅包含该立方体的 GLB 文件。",
+      "requirement_id": "R7"
+    }
+  ],
+  "export_stage": "request_exports",
+  "review": {
+    "checks": [
+      {
+        "evidence": [
+          "call:20",
+          "call:21",
+          "call:22"
+        ],
+        "reason": "main 第 0 步的工程实体数为 0。读取附件后，工程仍在第 0 步；随后实例化 A002 的编辑回执将世界版本从 0 更新为 1，确认先有空工程，再放入立方体。",
+        "requirement": "放入立方体前，工程为空。",
+        "requirement_id": "R1",
+        "status": "passed",
+        "evidence_kind": "state",
+        "source": "在空白工程中放入附件 cube.glb 中的立方体"
+      },
+      {
+        "evidence": [
+          "call:21",
+          "call:22",
+          "call:24",
+          "snapshot:9cbd479a360647768e0ed35da7d47a1b:main:1"
+        ],
+        "reason": "导入回执的来源为 attachment:cube.glb，读到 1 个部件、12 个三角面。部件表将源节点 A002 对应到网格 G_A002；实例化回执与当前快照中的 A002 均引用同一导入资产，不是按尺寸另建的立方体。",
+        "requirement": "放入工程的是附件 cube.glb 中的立方体。",
+        "requirement_id": "R2",
+        "status": "passed",
+        "evidence_kind": "state",
+        "source": "放入附件 cube.glb 中的立方体"
+      },
+      {
+        "evidence": [
+          "call:24",
+          "call:31",
+          "call:32",
+          "call:33",
+          "call:34",
+          "call:35",
+          "call:36",
+          "export:cube_measured.glb",
+          "call:21"
+        ],
+        "reason": "源索引网格的 12 个三角面组成 6 个方形面：每面含 2 个三角面、4 个角点，面积为 6.25 m²，法向分别为三个坐标轴的正负方向。成品导出使用 A002 的同一索引三角面，而非体素外壳。GLB 回读为 12 个三角面，网格闭合、绕序一致，边界边、非流形边、重复面及退化面均为 0。",
+        "requirement": "对照附件与交付模型，核验立方体保持原有几何形状。",
+        "requirement_id": "R3",
+        "status": "passed",
+        "evidence_kind": "unchanged_geometry",
+        "source": "保持原形"
+      },
+      {
+        "evidence": [
+          "call:22",
+          "call:25",
+          "call:27",
+          "call:29",
+          "call:37",
+          "call:38",
+          "call:39",
+          "export:cube_measured.glb",
+          "call:21"
+        ],
+        "reason": "源索引网格在三个方向的外棱均长 2.500 m。实例仅作平移，世界坐标中的对应外棱等长。GLB 回读所得 A002 的世界边界为 (−6.5, −1.25, 0) m 至 (−4, 1.25, 2.5) m。已由面法向确认各棱平行于坐标轴，故三个方向的回读跨度均对应 2.500 m 的棱长，与源读数之差小于 0.001 m。",
+        "requirement": "对照附件与交付模型中立方体的实际边长，核验其保持原始尺度；长度差允许为 0.001 米以内。",
+        "requirement_id": "R4",
+        "status": "passed",
+        "evidence_kind": "unchanged_geometry",
+        "source": "保持原形和原始尺度"
+      },
+      {
+        "evidence": [
+          "call:25",
+          "call:26",
+          "call:27",
+          "call:28",
+          "call:29",
+          "call:30"
+        ],
+        "reason": "按六个面的外棱端点量取，排除面内对角线。例如底面一条外棱从 (−6.5, −1.25, 0) m 到 (−4, −1.25, 0) m，端点距离为 2.500 m。其余外棱端点也只在一个坐标上相差 2.500 m；12 条外棱均与报告值 2.500 m 在 0.001 m 容差内一致。",
+        "requirement": "量取并明确报告该立方体的实际边长。报告值须以米表示，与实测边长的绝对误差不超过 0.001 米；不要求边长达到某个预设值。",
+        "requirement_id": "R5",
+        "status": "passed",
+        "evidence_kind": "geometry",
+        "source": "量取并报告边长"
+      },
+      {
+        "evidence": [
+          "call:23",
+          "snapshot:9cbd479a360647768e0ed35da7d47a1b:main:1",
+          "export:cube_measured.glb"
+        ],
+        "reason": "交付快照的实体数为 1，唯一实体是 A002。成品仅导出该实体，GLB 回读的唯一网格节点也是 A002，无额外模型对象。",
+        "requirement": "交付文件中有且仅有该立方体一个对象。",
+        "requirement_id": "R6",
+        "status": "passed",
+        "evidence_kind": "state",
+        "source": "仅包含该立方体"
+      },
+      {
+        "evidence": [
+          "export:cube_measured.glb"
+        ],
+        "reason": "已回读成品 cube_measured.glb，格式为 GLB，文件大小为 1684 字节，来源为 main 第 1 步，并有对应的下载地址。",
+        "requirement": "交付一份 GLB 格式的成品模型文件。",
+        "requirement_id": "R7",
+        "status": "passed",
+        "evidence_kind": "model_file",
+        "source": "交付一份仅包含该立方体的 GLB 文件。"
+      }
+    ],
+    "feedback": "无需返工。",
+    "requires_model_export": true,
+    "status": "passed",
+    "summary": "验收通过。立方体实测边长为 2.500 m，满足 1 mm 容差。交付文件仅含附件中的立方体，保留了原形和原始尺度。[下载成品 cube_measured.glb](/api/documents/9cbd479a360647768e0ed35da7d47a1b/verified-exports/92517e5c5bdf41178ea7f8be507b8b08/cube_measured.glb)",
+    "exports": []
+  },
+  "seconds": 72.33
+}

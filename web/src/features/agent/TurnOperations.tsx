@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { documentId } from '../../api/documents';
-import { callNarrative, groupJournalCalls, type JournalCall } from '../history/callNarrative';
+import { callNarrative, groupJournalCalls } from '../history/callNarrative';
+import type { RecordedCall } from '../history/RecentCallHistory';
+import { enrichSpatialCall } from '../history/spatialReview';
 import { operationTitle, useToolCatalog } from '../tools/toolCatalog';
 
 interface RawActivity { created_at: number; content: string }
@@ -10,7 +12,7 @@ export default function TurnOperations({trace, activities, active, initialOpen, 
 }) {
   const {tools} = useToolCatalog();
   const [open, setOpen] = useState(initialOpen);
-  const [calls, setCalls] = useState<JournalCall[]>([]);
+  const [calls, setCalls] = useState<RecordedCall[]>([]);
   const [error, setError] = useState('');
   useEffect(() => {
     if (!open || !visible) return;
@@ -18,7 +20,7 @@ export default function TurnOperations({trace, activities, active, initialOpen, 
     let timer: number | undefined;
     async function read() {
       try {
-        const collected: JournalCall[] = [];
+        const collected: RecordedCall[] = [];
         let after: number | null = null;
         do {
           const query = new URLSearchParams({trace_id: trace, limit: '100', order: 'asc'});
@@ -26,8 +28,8 @@ export default function TurnOperations({trace, activities, active, initialOpen, 
           const response = await fetch('/api/documents/' + encodeURIComponent(documentId) + '/calls?' + query,
             {signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]), cache: 'no-store'});
           if (!response.ok) throw Error('读取调用回执失败（HTTP ' + response.status + '）');
-          const page: {calls: JournalCall[]; next_after: number | null} = await response.json();
-          collected.push(...page.calls);
+          const page: {calls: RecordedCall[]; next_after: number | null} = await response.json();
+          collected.push(...page.calls.map(enrichSpatialCall));
           after = page.next_after;
         } while (after !== null);
         if (!controller.signal.aborted) { setCalls(collected); setError(''); }

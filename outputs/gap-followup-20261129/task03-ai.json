@@ -1,0 +1,70 @@
+{
+  "prompt": "competition/比赛制作题目和文件路径描述/题03.md",
+  "prompt_sha256": "da0a91fa313eed2416686dfe543d2803228cfeeb51d4f686eb8ca4ad6ea8e267",
+  "files_sha256": {
+    "A-sphere.glb": "21743f782dede69646e4723620667a77eae2cb4f762f6406a6a5ef2f8afa1e77",
+    "A-cube.glb": "09f60f9ecfc8de19f3b1ec477a485b144133c7c5ad4187b874439b3cfa3a6924",
+    "C-room.glb": "a6d8cee412e19841bfa06985b49ec118744f5ed7d3a816ae5ec2fb83909b7eee"
+  },
+  "current_python_package_start_sha256": "cbe8972dcb45236caf4534e5009f4015b52f869e979bb13c5cc0397286e62b77",
+  "model": "gpt-6.2-astra",
+  "tool_profile": "voxel",
+  "project_settings": {
+    "import_voxel_size_m": 0.1,
+    "minimum_cell_size_m": 0.001
+  },
+  "reasoning_effort": "high",
+  "initial_thread_id": null,
+  "document_id": "b56f30e8a6434e8aaefadd9379315bc1",
+  "isolated_db": "C:\\Users\\Administrator\\AppData\\Local\\Temp\\angrid-gap-task03-3dsx10g0\\test.sqlite3",
+  "port": 4450,
+  "started_utc": "2026-11-28T19:28:44.622518+00:00",
+  "earlier_attempts": [],
+  "trace_id": "6bd7dee0c1234f6d9b0db0386980b7f2",
+  "status": "completed",
+  "duration_ms": 889703,
+  "error": null,
+  "total_calls": 54,
+  "by_tool": {
+    "history_read": 1,
+    "import_model": 3,
+    "model-instantiate-geometry-assets": 1,
+    "geometry-locate-bounds": 7,
+    "project-save-finding": 4,
+    "geometry-locate-cell-anchor": 8,
+    "geometry-measure-volume": 2,
+    "geometry-measure-cells": 8,
+    "geometry-measure-section": 13,
+    "geometry-find-cell-sections": 2,
+    "geometry-compare-cell-footprints": 1,
+    "geometry-measure-cell-opening-distance": 1,
+    "geometry-select-cells": 2,
+    "geometry-survey-surface-levels": 1
+  },
+  "failed_calls": 0,
+  "ended_utc": "2026-11-28T19:43:36.304015+00:00",
+  "independent_validation": {
+    "reference": "outputs/task03-acceptance/report.json",
+    "all_requested_values_within_tolerance": true,
+    "checked_quantities": [
+      "room clear width, depth and height",
+      "door and window opening widths/heights",
+      "floor, chair projected union and remaining area",
+      "cube mesh volume",
+      "sphere mesh and analytical volume, relative difference",
+      "lower-hemisphere mesh plane height for area 1 m²"
+    ],
+    "selected_volume_tool": "geometry-measure-volume",
+    "mesh_policy": "indexed_only",
+    "sphere_call_id": 21,
+    "sphere_mesh_volume_m3": 4.184582186970585,
+    "sphere_face_reads": 16128,
+    "lower_section_call_id": 52,
+    "disclosed_section_height_m": 0.174681,
+    "legacy_Ai_calls": 191,
+    "legacy_duration_ms": 728938,
+    "legacy_volume_sections": 128,
+    "legacy_volume_face_reads": 146688,
+    "legacy_workload_difference": "Old run used the monolithic original GLB. Current contestant received the three fixed model files and task text, which asks for closed mesh volume but names no tool. Wall times are individual observations."
+  }
+}

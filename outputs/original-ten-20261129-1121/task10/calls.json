@@ -1,0 +1,611 @@
+[
+  {
+    "id": 3530,
+    "tool": "state_read",
+    "source": "mcp",
+    "trace_id": "7dced280df90427f822c57c156bf9f5d",
+    "client_id": "17b5824845524ca8a98750b9476e736d",
+    "call_id": null,
+    "source_message": null,
+    "args": {},
+    "before": {
+      "branch": "main",
+      "head": 0,
+      "tip": 0,
+      "revision": 0,
+      "world_version": 0
+    },
+    "after": {
+      "branch": "main",
+      "head": 0,
+      "tip": 0,
+      "revision": 0,
+      "world_version": 0
+    },
+    "result": {
+      "branch": "main",
+      "step": 0,
+      "world_version": 0,
+      "entry": null,
+      "selection": [],
+      "world": {
+        "format_version": 1,
+        "version": 0,
+        "parent_version": null,
+        "unit": "m",
+        "up_axis": "Z",
+        "cell_size_m": 0.1,
+        "entities": {
+          "count": 0
+        }
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 15.0,
+    "started_at": "2026-11-29T05:14:03.560+00:00",
+    "finished_at": "2026-11-29T05:14:03.575+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T05:14:03.560+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T05:14:03.567+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T05:14:03.571+00:00",
+        "handler": "_read_state"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T05:14:03.575+00:00"
+      }
+    ],
+    "request": {},
+    "title": "state_read [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 0,
+        "world_version": 0
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  },
+  {
+    "id": 3531,
+    "tool": "import_model",
+    "source": "mcp",
+    "trace_id": "7dced280df90427f822c57c156bf9f5d",
+    "client_id": "17b5824845524ca8a98750b9476e736d",
+    "call_id": "rocket-dock-import-original",
+    "source_message": "Import the exact attachment supplied in this task into the empty current project. Confirm source units, up axis, nodes and source geometry before any edit; preserve all mesh parts for voxel-first localization.",
+    "args": {
+      "source_path": "attachment:AI_Geometry_Input.glb",
+      "voxel_size_m": 0.1
+    },
+    "before": {
+      "branch": "main",
+      "head": 0,
+      "tip": 0,
+      "revision": 0,
+      "world_version": 0
+    },
+    "after": {
+      "branch": "main",
+      "head": 0,
+      "tip": 0,
+      "revision": 1,
+      "world_version": 0
+    },
+    "result": {
+      "asset_ref": "sha256:8687c7c577e7df503f304df4cc4f1e7f4270f45846607cc58648b8a13b504063",
+      "kind": "voxel_octree",
+      "voxel_size_m": 0.1,
+      "finest_cell_size_m": 0.1,
+      "source_triangle_reads": 18402,
+      "source": {
+        "format": "glTF 2.0 binary",
+        "path": "attachment:AI_Geometry_Input.glb",
+        "sha256": "3e68e8f299e8600c2aeba39ed44b7f6142fdc14a277001e941d1e2fcb54c76e2",
+        "coordinate_system": "glTF Y-up converted to AnGrid Z-up by +90 degrees about X",
+        "source_to_asset": [
+          1,
+          0,
+          0,
+          9.299999237060547,
+          0,
+          0,
+          {
+            "omitted_items": 10
+          }
+        ]
+      },
+      "bounds_m": {
+        "min": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "max": [
+          18.899999618530273,
+          4.21999979019165,
+          5.619999997317791
+        ]
+      },
+      "import_report": {
+        "part_count": 18,
+        "triangle_count": 18402,
+        "voxel_count": 55785,
+        "solid_part_count": 18,
+        "surface_only_part_count": 0
+      },
+      "geometry_reads": {
+        "source_blob_reads": 1,
+        "source_blob_bytes": 404304,
+        "source_scene_decodes": 1,
+        "source_scene_faces_decoded": 18402,
+        "source_part_mesh_loads": 18,
+        "source_mesh_faces_loaded": 18402,
+        "indexed_node_lookups": 0,
+        "indexed_node_db_reads": 0,
+        "stored_octree_node_rows": 21153,
+        "stored_planar_blocks": 1480,
+        "planar_block_node_reads": 0,
+        "planar_block_directory_db_reads": 0,
+        "planar_block_profile_db_reads": 0,
+        "stored_boundary_blocks": 100,
+        "boundary_block_node_reads": 0,
+        "boundary_block_page_reads": 0,
+        "import_clear_runs": 2918,
+        "import_solid_runs": 1310,
+        "import_solid_leaves": 10257,
+        "cell_measurement_cache_hits": 0,
+        "component_index_cache_hit": null,
+        "indexed_surface_face_reads": 0,
+        "indexed_surface_face_bytes": 0,
+        "manifest_node_records_loaded": 0,
+        "surface_area_cache_hit": null,
+        "volume_cache_hit": null,
+        "scope": "this_invocation",
+        "requested_source_policy": null,
+        "source_fallbacks": [],
+        "kernel_work": {}
+      },
+      "parts": [
+        {
+          "part_id": "A001",
+          "triangle_count": 16128,
+          "closed_mesh": true,
+          "occupancy_semantics": "solid_volume",
+          "voxel_count": 5281,
+          "octree_node_count": 3663,
+          "radial_bounds": {
+            "coordinate_space": "asset_local",
+            "inner_radius_m": 0.9993966133450943,
+            "outer_radius_m": 1.0000008739279511,
+            "center_m": [
+              0.9999992847442627,
+              1.9999995529651642,
+              1.119999997317791
+            ]
+          },
+          "bounds_m": {
+            "min": [
+              0.0,
+              1.000000774860382,
+              0.11999999731779099
+            ],
+            "max": [
+              1.9999985694885254,
+              2.9999983310699463,
+              2.119999997317791
+            ]
+          }
+        },
+        {
+          "part_id": "A002",
+          "triangle_count": 12,
+          "closed_mesh": true,
+          "occupancy_semantics": "solid_volume",
+          "voxel_count": 18252,
+          "octree_node_count": 9322,
+          "prismatic_profile_summary": {
+            "thickness_m": 2.5,
+            "cap_slab_error_m": 7.53175191485489e-14,
+            "max_rail_error_m": 0.0,
+            "coordinate_space": "asset_local",
+            "ring_count": 1,
+            "axis": [
+              1.0,
+              0.0,
+              0.0
+            ]
+          },
+          "bounds_m": {
+            "min": [
+              2.799999237060547,
+              0.75,
+              0.11999999731779099
+            ],
+            "max": [
+              5.299999237060547,
+              3.25,
+              2.619999997317791
+            ]
+          }
+        },
+        {
+          "part_id": "B001",
+          "triangle_count": 1278,
+          "closed_mesh": true,
+          "occupancy_semantics": "solid_volume",
+          "omitted_fields": 3
+        },
+        {
+          "omitted_items": 15
+        }
+      ]
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 9219.0,
+    "started_at": "2026-11-29T05:14:13.386+00:00",
+    "finished_at": "2026-11-29T05:14:22.610+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T05:14:13.386+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T05:14:13.392+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T05:14:13.393+00:00",
+        "handler": "_import_model_asset"
+      },
+      {
+        "name": "committed",
+        "at": "2026-11-29T05:14:22.608+00:00"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T05:14:22.610+00:00"
+      }
+    ],
+    "request": {
+      "branch": "main",
+      "expected_revision": 0
+    },
+    "title": "import_model",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 0,
+        "world_version": 0
+      },
+      "outcome": "completed",
+      "targets": [],
+      "result_summary": "资产含 18 个部件",
+      "evidence_summary": "回执留存 18 个部件包围框",
+      "asset_geometry": {
+        "asset_ref": "sha256:8687c7c577e7df503f304df4cc4f1e7f4270f45846607cc58648b8a13b504063",
+        "bounds": [
+          {
+            "min": [
+              0.0,
+              1.000000774860382,
+              0.11999999731779099
+            ],
+            "max": [
+              1.9999985694885254,
+              2.9999983310699463,
+              2.119999997317791
+            ]
+          },
+          {
+            "min": [
+              2.799999237060547,
+              0.75,
+              0.11999999731779099
+            ],
+            "max": [
+              5.299999237060547,
+              3.25,
+              2.619999997317791
+            ]
+          },
+          {
+            "min": [
+              9.121787667274475,
+              1.3411128520965576,
+              1.220000021159649
+            ],
+            "max": [
+              11.099204182624817,
+              3.37485671043396,
+              5.619999997317791
+            ]
+          },
+          {
+            "min": [
+              7.499999284744263,
+              0.5,
+              0.11999999731779099
+            ],
+            "max": [
+              11.099999189376831,
+              3.5,
+              0.7200000211596489
+            ]
+          },
+          {
+            "min": [
+              13.899999141693115,
+              0.0,
+              0.0
+            ],
+            "max": [
+              18.69999885559082,
+              4.0,
+              0.11999999731779099
+            ]
+          },
+          {
+            "min": [
+              13.699999332427979,
+              0.0,
+              0.11999999731779099
+            ],
+            "max": [
+              13.899999141693115,
+              4.0,
+              3.119999997317791
+            ]
+          },
+          {
+            "min": [
+              13.69999885559082,
+              3.9999998807907104,
+              0.11999999731779099
+            ],
+            "max": [
+              18.899999618530273,
+              4.199999809265137,
+              3.119999997317791
+            ]
+          },
+          {
+            "min": [
+              18.69999885559082,
+              0.0,
+              0.11999999731779099
+            ],
+            "max": [
+              18.899999618530273,
+              4.0,
+              3.119999997317791
+            ]
+          },
+          {
+            "min": [
+              13.669999122619629,
+              0.4500000476837158,
+              0.11999999731779099
+            ],
+            "max": [
+              13.929999351501465,
+              0.5,
+              2.2199999019503593
+            ]
+          },
+          {
+            "min": [
+              13.669999122619629,
+              1.399999976158142,
+              0.11999999731779099
+            ],
+            "max": [
+              13.929999351501465,
+              1.4499999284744263,
+              2.2199999019503593
+            ]
+          },
+          {
+            "min": [
+              13.669999122619629,
+              0.5,
+              2.169999711215496
+            ],
+            "max": [
+              13.929999351501465,
+              1.4000000357627869,
+              2.2199999019503593
+            ]
+          },
+          {
+            "min": [
+              13.926546573638916,
+              0.4918738603591919,
+              0.12999998778104782
+            ],
+            "max": [
+              14.741002559661865,
+              0.900030255317688,
+              2.1599999591708183
+            ]
+          },
+          {
+            "min": [
+              14.626070022583008,
+              0.7639915943145752,
+              1.0849999710917473
+            ],
+            "max": [
+              14.69580364227295,
+              0.8337252140045166,
+              1.15499996393919
+            ]
+          },
+          {
+            "min": [
+              15.59999942779541,
+              3.9799998998641968,
+              1.0199999138712883
+            ],
+            "max": [
+              16.999999046325684,
+              4.21999979019165,
+              2.419999949634075
+            ]
+          },
+          {
+            "min": [
+              15.659999370574951,
+              4.0899999141693115,
+              1.079999916255474
+            ],
+            "max": [
+              16.939999103546143,
+              4.109999895095825,
+              2.359999768435955
+            ]
+          },
+          {
+            "min": [
+              18.619999885559082,
+              1.5199998617172241,
+              1.3200000450015068
+            ],
+            "max": [
+              18.699999809265137,
+              2.71999990940094,
+              2.2199999019503593
+            ]
+          },
+          {
+            "min": [
+              18.659998893737793,
+              1.5999998450279236,
+              1.3999999687075615
+            ],
+            "max": [
+              18.684998512268066,
+              2.6399999260902405,
+              2.1399999782443047
+            ]
+          },
+          {
+            "min": [
+              14.369998931884766,
+              1.3700000047683716,
+              0.11999999731779099
+            ],
+            "max": [
+              14.829998970031738,
+              1.8700000047683716,
+              1.019999973475933
+            ]
+          }
+        ],
+        "triangles": []
+      }
+    }
+  },
+  {
+    "id": 3533,
+    "tool": "branch_project",
+    "source": "mcp",
+    "trace_id": "7dced280df90427f822c57c156bf9f5d",
+    "client_id": "17b5824845524ca8a98750b9476e736d",
+    "call_id": "rocket-dock-branch-original",
+    "source_message": "Create a working project copy from the original attachment-import snapshot before instantiating or editing any model geometry. Keep main as the untouched original reference.",
+    "args": {
+      "name": "Rocket docking - working copy",
+      "source_branch": "main",
+      "step": 0
+    },
+    "before": {
+      "branch": "main",
+      "head": 0,
+      "tip": 0,
+      "revision": 1,
+      "world_version": 0
+    },
+    "after": {
+      "branch": "main",
+      "head": 0,
+      "tip": 0,
+      "revision": 1,
+      "world_version": 0
+    },
+    "result": {
+      "url": "/project/c25120bdff895213a7050c0491c77692/",
+      "document": {
+        "id": "c25120bdff895213a7050c0491c77692",
+        "name": "Rocket docking - working copy"
+      },
+      "source": {
+        "id": "b7656a766e5748fb96052ba94319f8ef",
+        "name": "original-ten-20261129-1121 · 10 · 5c3fa25fadab",
+        "branch": "main",
+        "step": 0
+      }
+    },
+    "status": "ok",
+    "error": null,
+    "error_code": null,
+    "duration_ms": 140.0,
+    "started_at": "2026-11-29T05:14:31.400+00:00",
+    "finished_at": "2026-11-29T05:14:31.546+00:00",
+    "stages": [
+      {
+        "name": "received",
+        "at": "2026-11-29T05:14:31.400+00:00"
+      },
+      {
+        "name": "session",
+        "at": "2026-11-29T05:14:31.404+00:00"
+      },
+      {
+        "name": "dispatch",
+        "at": "2026-11-29T05:14:31.408+00:00",
+        "handler": "workspace_branch_project"
+      },
+      {
+        "name": "reply",
+        "at": "2026-11-29T05:14:31.546+00:00"
+      }
+    ],
+    "request": {
+      "expected_revision": 1
+    },
+    "title": "branch_project [非八叉树]",
+    "http_status": 200,
+    "visualization": {
+      "schema_version": 1,
+      "kind": "operation",
+      "snapshot": {
+        "branch": "main",
+        "step": 0,
+        "world_version": 0
+      },
+      "outcome": "completed",
+      "targets": []
+    }
+  }
+]
