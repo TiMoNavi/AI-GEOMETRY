@@ -894,7 +894,8 @@ function Workbench({ snapshot, lease, busy, act, importModel, addModel, focusReg
               history.replaceState(history.state, "", url);
             }}/>
             <ExecutionLog key={traceView} journal={journal.calls} visible={rightOpen && rightPanel === "calls"} onPosition={viewExecutionPosition}
-              onPlayTrace={traceId => void startHistory(traceId)} externalPlayback={!!historyRun} onLinkedSnapshot={setPinned}
+              onPlayTrace={journal.loaded ? traceId => void startHistory(traceId) : undefined}
+              externalPlayback={!!historyRun} onLinkedSnapshot={setPinned}
               onVisualization={receipt => {cancelRun(); return reviewCallVisualization(receipt);}}/>
             <h3><Code2 size={15}/>本页历史步骤</h3>
             <div className="tool-list">{steps.map(s =>
