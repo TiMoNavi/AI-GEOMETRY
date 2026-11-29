@@ -22,6 +22,8 @@
 
 继续观看模型表示、八叉树细分、实机解题和选区优化的演示，或打开几何 Skill 查看 Codex 如何选择工具。[前四部分视频合辑](show/前四部分-合辑.mp4) · [第五部分：人机共享与复现](show/视频5-总结与回放/第五段-人机共享与复现.mp4) · [全部视频与制作素材](show/) · [AnGrid 几何 Skill](.agents/skills/angrid-geometry/SKILL.md)
 
+要跟随第五部分的镜头操作，可下载视频配套的回放工程，按接入说明在本机打开。片尾附有作者的联系方式。[视频配套回放](replay/README.md) · [工作台与 MCP 接入说明](docs/启动工作台与接入AI.md) · [作者微信二维码](show/视频5-总结与回放/微信二维码.png)
+
 ## 快速上手
 
 准备 Git、Python 3.12、Node.js 24（含 npm），以及**必填的 Codex 模型 API Key**。请准备好签发该 Key 的服务商提供的 Responses API 基础地址和可用模型 ID。使用 Jev 辅助选择几何区域时，另需 FoxAPI Key。
