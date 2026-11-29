@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>人机共享与复现 · 第五段</title>
+<style>
+  :root { color-scheme: dark; font-family: Inter, "Microsoft YaHei", system-ui, sans-serif; color:#eaf0f3; background:#101820; }
+  * { box-sizing:border-box; }
+  main { max-width:1440px; margin:auto; padding:clamp(16px,3vw,40px); }
+  header, nav, footer { display:flex; flex-wrap:wrap; align-items:baseline; gap:.5rem 1.2rem; }
+  header { justify-content:space-between; margin-bottom:1rem; }
+  h1 { margin:0; font-size:clamp(1.2rem,2.5vw,1.8rem); }
+  video { display:block; width:100%; max-height:75vh; background:#0b1117; }
+  a { color:#a3e1d9; text-underline-offset:.25em; }
+  a:focus-visible { outline:2px solid #a3e1d9; outline-offset:3px; }
+  nav,footer { padding:1rem 0; line-height:1.6; }
+  footer { border-top:1px solid #33424c; }
+</style>
+<main>
+  <header><h1>第五段 · 人机共享与复现</h1><a href="第五段-人机共享与复现.mp4" download>下载 58 秒成片</a></header>
+  <video id="film" src="第五段-人机共享与复现.mp4" controls playsinline preload="metadata" aria-label="立方体世界模型，含中文配音与字幕"></video>
+  <nav aria-label="跳转到镜头"><a href="#t=0">00:00 人机共享</a><a href="#t=6">00:06 点阵与编辑</a><a href="#t=13">00:13 预览与回放</a><a href="#t=21">00:21 分层计算</a><a href="#t=30">00:30 短板</a><a href="#t=43">00:43 十题与复现</a><a href="#t=55">00:55 扫码</a></nav>
+  <footer><a href="../../replay/README.md">十题工程与复现</a><a href="人机共享版/制作/第五段-中文字幕.vtt" download>下载中文字幕</a></footer>
+</main>
+<script>
+  const film = document.getElementById('film');
+  function seek() {
+    const match = /^#t=(\d+)$/.exec(location.hash);
+    if (match && film.readyState >= 1 && Number(match[1]) < film.duration) film.currentTime = Number(match[1]);
+  }
+  film.addEventListener('loadedmetadata', seek);
+  window.addEventListener('hashchange', seek);
+  document.querySelector('nav').addEventListener('click', event => {
+    const link = event.target.closest('a');
+    if (!link || film.readyState < 1) return;
+    event.preventDefault();
+    history.replaceState(null, '', link.hash);
+    seek();
+    film.play().catch(() => {});
+  });
+</script>
+</html>

@@ -29,6 +29,7 @@ def verify_recursive_focus(page, url, hit):
     card = page.locator(".region-card")
     slider = page.get_by_label("选区粒度", exact=True)
     expect(card).to_have_attribute("data-kind", "entity")
+    expect(card).to_contain_text("AI 共享选区")
     initial = call("read_region_focus", view)
     assert initial["result"]["focus"]["entity_id"] == "browser-glb-cube"
     display_quality = page.locator(".lod-control input")
@@ -37,13 +38,14 @@ def verify_recursive_focus(page, url, hit):
     assert call("read_region_focus", view)["state"]["revision"] == initial["state"]["revision"]
 
     def click_region():
-        with page.expect_response(lambda reply: reply.url.endswith("/api/tools/call") and
+        with page.expect_response(lambda reply: reply.url.endswith("/api/documents/default/tools/call") and
                                   reply.request.post_data_json.get("tool") == "set_region_focus") as response:
             canvas.click(position=hit)
         payload = response.value.json()
         assert payload["status"] == "ok", payload
         focus = payload["result"]["focus"]
         expect(card).to_have_attribute("data-depth", str(focus["depth"]))
+        expect(card).to_contain_text("AI 共享选区")
         return focus
 
     coarse = click_region()
@@ -88,6 +90,7 @@ def verify_recursive_focus(page, url, hit):
     expect(card).to_have_attribute("data-depth", str(coarse["depth"]))
     expect(card).to_have_attribute("data-morton", str(coarse["morton"]))
     page.reload()
+    page.get_by_role("button", name="查看立方格", exact=True).click()
     expect(card).to_have_attribute("data-morton", str(coarse["morton"]))
     print(f"A002 recursive focus: entity -> depth {coarse['depth']} ({coarse['node']['size_m']} m) "
           f"-> depth {fine['depth']} ({fine['node']['size_m']} m), address {fine['morton']}.", flush=True)
@@ -98,11 +101,11 @@ def verify_model_import(page, url, shots):
     responses = []
     page_errors = []
     page.on("request", lambda request: requests.append(request.post_data_json)
-            if request.url.endswith("/api/tools/call") and request.post_data_json else None)
+            if request.url.endswith("/api/documents/default/tools/call") and request.post_data_json else None)
     page.on("response", lambda response: responses.append((response.status, response.request.post_data_json))
-            if response.url.endswith("/api/tools/call") else None)
+            if response.url.endswith("/api/documents/default/tools/call") else None)
     page.on("pageerror", lambda error: page_errors.append(str(error)))
-    page.goto(url)
+    page.goto(f"{url.rstrip('/')}/project/default/")
     expect(page.locator(".step-count")).to_have_text("步骤 3 / 3")
     page.get_by_label("场景物体 ID").fill("browser-glb-cube")
     page.get_by_role("button", name="导入并加入场景").click()
@@ -115,6 +118,7 @@ def verify_model_import(page, url, shots):
         print("Page errors:", page_errors, flush=True)
         raise
     expect(page.locator("canvas")).to_be_visible()
+    page.get_by_role("button", name="查看立方格", exact=True).click()
     page.wait_for_function("Number(document.querySelector('canvas').dataset.modelProxyCount) > 0")
     expect(page.locator(".step-count")).to_have_text("步骤 4 / 4")
     canvas = page.locator("canvas")
@@ -151,7 +155,7 @@ def verify_model_import(page, url, shots):
 
     # The exact GLB closed cube has occupied voxels. The browser leaves policy
     # unset so the backend chooses its model-aware voxel source policy.
-    with page.expect_response(lambda response: response.url.endswith("/api/tools/call")
+    with page.expect_response(lambda response: response.url.endswith("/api/documents/default/tools/call")
                               and response.request.post_data_json.get("tool") == "query_scene_distance") as pending:
         page.get_by_role("button", name="执行本次查询").click()
     query = pending.value.request.post_data_json
@@ -202,6 +206,7 @@ def verify_model_import(page, url, shots):
     expect(page.locator(".step-count")).to_have_text("步骤 5 / 5")
     page.reload()
     expect(page.locator(".step-count")).to_have_text("步骤 5 / 5")
+    page.get_by_role("button", name="查看立方格", exact=True).click()
     page.wait_for_function("Number(document.querySelector('canvas').dataset.modelProxyCount) > 0")
 
     for step in (3, 4, 5):

@@ -3,13 +3,15 @@ from contextlib import closing, contextmanager
 from http.client import HTTPConnection
 from io import BytesIO
 import json
+import os
 from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 from threading import Thread
 import unittest
 
-from angrid.server import create_server
+from angrid.transport.server import create_server
+from angrid.protocol.tools import tool_definitions
 
 
 @contextmanager
@@ -24,11 +26,13 @@ def serve(db_path):
             thread.join()
 
 
-def request(server, method, path, payload=None):
+def request(server, method, path, payload=None, extra_headers=None):
     binary = isinstance(payload, bytes)
     body = payload if binary or payload is None else json.dumps(payload)
+    headers = {"Content-Type": "application/octet-stream" if binary else "application/json"}
+    headers.update(extra_headers or {})
     with closing(HTTPConnection(*server.server_address, timeout=8)) as client:
-        client.request(method, path, body=body, headers={"Content-Type": "application/octet-stream" if binary else "application/json"})
+        client.request(method, path, body=body, headers=headers)
         response = client.getresponse()
         data = response.read()
         return response.status, (json.loads(data) if response.getheader("Content-Type").startswith("application/json") else data)
@@ -42,6 +46,208 @@ def call(server, doc_id, tool, args=None, **opts):
 
 
 class DocumentTests(unittest.TestCase):
+    def test_finding_evidence_is_portable_and_keeps_its_original_journal(self):
+        with TemporaryDirectory() as tmp, serve(Path(tmp) / "first.db") as source:
+            version = call(source, "default", "history_read", {"limit": 1})["state"]
+            _, journal = request(source, "GET", "/api/documents/default/calls?limit=1")
+            ref = str(journal["calls"][0]["id"])
+            saved = call(source, "default", "project-save-finding",
+                         {"id": "fit", "title": "Fit", "summary": "Measured", "evidence_call_ids": [ref, "9999"]},
+                         expected_revision=version["revision"])
+            self.assertNotIn("evidence_source", saved["result"])
+            state = saved["state"]
+            fork = call(source, "default", "branch_project", {"name": "Fork"}, call_id="fork-fit",
+                        session_id=state["session_id"], expected_revision=state["revision"])["result"]["document"]["id"]
+            finding = call(source, fork, "project-list-findings")["result"]["findings"][0]
+            origin = finding["evidence_source"]
+            self.assertEqual(origin["document_id"], "default")
+            self.assertEqual(set(origin["calls"]), {ref})
+            self.assertEqual(origin["calls"][ref]["tool"], "history_read")
+            self.assertEqual(origin["calls"][ref]["status"], "ok")
+            for doc_id in ("default", fork):
+                status, data = request(source, "GET", f"/api/documents/{doc_id}/file")
+                self.assertEqual(status, 200)
+                with serve(Path(tmp) / ("other-" + doc_id + ".db")) as other:
+                    call(other, "default", "state_read")
+                    status, imported = request(other, "POST", "/api/documents/import", data)
+                    self.assertEqual(status, 201, imported)
+                    copy_id = imported["document"]["id"]
+                    copied = call(other, copy_id, "project-list-findings")["result"]["findings"][0]
+                    self.assertEqual(copied, finding)
+
+    def test_replay_notes_route_pages_only_selected_trace_notes(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            store = server.agent._store("default")
+            store.add_event("default", "assistant", "progress", "阶段一", "trace-a")
+            store.add_event("default", "assistant", "activity", "内部活动", "trace-a")
+            store.add_event("default", "assistant", "progress", "阶段二", "trace-a")
+            store.add_event("default", "assistant", "progress", "另一轮", "trace-b")
+            endpoint = "/api/documents/default/agent/replay"
+
+            status, first = request(server, "GET", endpoint + "?trace_id=trace-a&limit=1")
+            status2, second = request(server, "GET", endpoint +
+                                      f"?trace_id=trace-a&after={first['next_after']}&limit=2")
+
+            self.assertEqual(status, 200)
+            self.assertEqual(status2, 200)
+            self.assertEqual([event["content"] for event in first["events"]], ["阶段一"])
+            self.assertEqual([event["content"] for event in second["events"]], ["阶段二"])
+            self.assertIsNone(second["next_after"])
+            self.assertEqual(request(server, "GET", endpoint + "?trace_id=x&trace_id=x")[0], 400)
+
+    def test_project_agent_settings_enforce_model_import_precision(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            status, payload = request(server, "POST", "/api/documents", {"name": "Precision"})
+            self.assertEqual(status, 201)
+            document_id = payload["document"]["id"]
+            settings = {"import_voxel_size_m": 0.1, "minimum_cell_size_m": 0.05}
+            status, payload = request(server, "POST", f"/api/documents/{document_id}/agent/settings",
+                                     {"project_settings": settings})
+            self.assertEqual(status, 200)
+            self.assertEqual(payload["project_settings"], settings)
+
+            status, rejected = request(server, "POST", f"/api/documents/{document_id}/tools/call",
+                                       {"tool": "import_model", "args": {
+                                           "source_path": "missing.glb", "voxel_size_m": 0.01}})
+            self.assertEqual(status, 400)
+            self.assertIn("最小", rejected["error"])
+
+            status, defaulted = request(server, "POST", f"/api/documents/{document_id}/tools/call",
+                                        {"tool": "import_model", "args": {"source_path": "missing.glb"}})
+            self.assertEqual(status, 200)
+            self.assertEqual(defaulted["status"], "failed")
+            self.assertNotIn("最小计算格宽", defaulted.get("error", ""))
+
+    def test_import_retries_keep_original_precision_after_settings_change(self):
+        args = {"source_path": "GLTF/AI_Geometry_Input.glb", "part_ids": ["A002"]}
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            doc = request(server, "POST", "/api/documents", {"name": "Retry"})[1]["document"]["id"]
+            path = f"/api/documents/{doc}"
+            imports = []
+            revision = 0
+            for call_id, supplied in (("implicit", args), ("explicit", {**args, "voxel_size_m": 0.1})):
+                command = {"tool": "import_model", "args": supplied, "call_id": call_id,
+                           "expected_revision": revision}
+                status, receipt = request(server, "POST", path + "/tools/call", command)
+                self.assertEqual((status, receipt["status"]), (200, "ok"), receipt)
+                revision = receipt["state"]["revision"]
+                imports.append((command, receipt))
+            settings = {"import_voxel_size_m": 0.4, "minimum_cell_size_m": 0.2}
+            self.assertEqual(request(server, "POST", path + "/agent/settings", {"project_settings": settings})[0], 200)
+            for command, receipt in imports:
+                self.assertEqual(request(server, "POST", path + "/tools/call", command), (200, receipt))
+            changed = {**imports[1][0], "args": args}
+            self.assertEqual(request(server, "POST", path + "/tools/call", changed)[1]["error_code"], "call_id_conflict")
+            self.assertEqual(call(server, doc, "import_model", args, call_id="new", expected_revision=revision)
+                             ["result"]["voxel_size_m"], 0.4)
+
+            # A pre-upgrade HTTP receipt persisted only the effective voxel pitch.
+            with server.documents.use(doc) as session, session.locked_store() as store:
+                old_key = json.loads(store.get_receipt("implicit")[0])[:7]
+                old_key[4]["voxel_size_m"] = 0.1
+                store.db.execute("UPDATE receipts SET request=? WHERE id='implicit'",
+                                 (json.dumps(old_key, separators=(",", ":"), sort_keys=True),))
+            self.assertEqual(request(server, "POST", path + "/tools/call", imports[0][0]), (200, imports[0][1]))
+
+            state = call(server, doc, "history_read")["state"]
+            refine = {"tool": "geometry-refine-region", "args": {"target_cell_size_m": 0.25},
+                      "call_id": "refine-attempt", "expected_revision": state["revision"]}
+            first_attempt = request(server, "POST", path + "/tools/call", refine)
+            self.assertEqual((first_attempt[0], first_attempt[1]["status"]), (200, "failed"))
+            stricter = {"import_voxel_size_m": 0.5, "minimum_cell_size_m": 0.3}
+            self.assertEqual(request(server, "POST", path + "/agent/settings", {"project_settings": stricter})[0], 200)
+            self.assertEqual(request(server, "POST", path + "/tools/call", refine), first_attempt)
+            fresh = {**refine, "call_id": "fresh-attempt"}
+            self.assertEqual(request(server, "POST", path + "/tools/call", fresh)[0], 400)
+
+    def test_catalog_reports_persistent_file_locations(self):
+        with TemporaryDirectory(dir=".") as directory:
+            db = Path(directory).resolve() / "workspace.db"
+            with serve(os.path.relpath(db)) as server:
+                status, catalog = request(server, "GET", "/api/documents")
+                self.assertEqual(status, 200)
+                self.assertEqual(catalog["default_document_path"], str(db))
+                self.assertEqual(catalog["project_directory"], str(db) + ".documents")
+                doc = request(server, "POST", "/api/documents", {"name": "Test"})[1]["document"]
+                self.assertEqual(call(server, doc["id"], "state_read")["result"]["world"]["cell_size_m"], .1)
+                self.assertTrue((Path(catalog["project_directory"]) / (doc["id"] + ".angrid")).is_file())
+        with serve(":memory:") as server:
+            _, catalog = request(server, "GET", "/api/documents")
+            self.assertIsNone(catalog["project_directory"])
+            self.assertIsNone(catalog["default_document_path"])
+
+    def test_workspace_project_tools_create_and_branch_documents(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            state = call(server, "default", "history_read")["state"]
+            created = call(server, "default", "create_project", {"name": "工具创建工程"},
+                           session_id=state["session_id"], expected_revision=state["revision"],
+                           call_id="create-project-once")
+            created_id = created["result"]["document"]["id"]
+            self.assertEqual(created["result"]["document"]["name"], "工具创建工程")
+            self.assertEqual(created["state"]["revision"], state["revision"])
+            self.assertEqual(call(server, "default", "create_project", {"name": "工具创建工程"},
+                                  session_id=state["session_id"], expected_revision=state["revision"],
+                                  call_id="create-project-once")["result"], created["result"])
+            changed = call(server, "default", "create_project", {"name": "重复 ID 不同参数"},
+                           session_id=state["session_id"], expected_revision=state["revision"],
+                           call_id="create-project-once")
+            self.assertEqual(changed["error_code"], "call_id_conflict")
+
+            branched = call(server, "default", "branch_project",
+                            {"name": "从第二步分出", "source_branch": "main", "step": 2},
+                            session_id=state["session_id"], expected_revision=state["revision"],
+                            call_id="branch-project-once")
+            self.assertEqual(call(server, "default", "branch_project",
+                                  {"name": "从第二步分出", "source_branch": "main", "step": 2},
+                                  session_id=state["session_id"], expected_revision=state["revision"],
+                                  call_id="branch-project-once")["result"], branched["result"])
+            branch_id = branched["result"]["document"]["id"]
+            self.assertNotEqual(branch_id, created_id)
+            self.assertEqual(branched["result"]["source"],
+                             {"id": "default", "name": "默认工作台", "branch": "main", "step": 2})
+            branched_state = call(server, branch_id, "history_read", {"limit": 0})["state"]
+            self.assertEqual((branched_state["branch"], branched_state["head"], branched_state["tip"]),
+                             ("main", 2, 3))
+            self.assertNotEqual(branched_state["session_id"], state["session_id"])
+            self.assertEqual(call(server, "default", "history_read", {"limit": 0})["state"], state)
+            names = {tool["name"] for tool in request(server, "GET", "/api/tools")[1]["tools"]}
+            self.assertTrue({"create_project", "branch_project"} <= names)
+
+    def test_browser_editor_lease_excludes_other_pages(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            doc = request(server, "POST", "/api/documents", {"name": "独占工程"})[1]["document"]
+            path = f"/api/documents/{doc['id']}"
+            origin = {"Origin": f"http://127.0.0.1:{server.server_port}"}
+            first = {"owner_id": "page-one", "action": "acquire"}
+            second = {"owner_id": "page-two", "action": "acquire"}
+
+            self.assertEqual(request(server, "POST", path + "/lease", first, origin)[0], 200)
+            status, busy = request(server, "POST", path + "/lease", second, origin)
+            self.assertEqual((status, busy["error_code"]), (423, "document_in_use"))
+
+            tool_path = path + "/tools/call"
+            read = {"tool": "history_read", "args": {}, "owner_id": "page-one"}
+            self.assertEqual(request(server, "POST", tool_path, read, origin)[1]["status"], "ok")
+            for tool_name in ("state_read", "history_read"):
+                status, result = request(server, "POST", tool_path, {
+                    "tool": tool_name, "args": {}, "owner_id": "page-two"}, origin)
+                self.assertEqual((status, result["status"], result["state"]["head"]), (200, "ok", 0))
+            for tool_name in ("history_undo", "set_region_focus"):
+                status, denied = request(server, "POST", tool_path, {
+                    "tool": tool_name, "args": {}, "owner_id": "page-two"}, origin)
+                self.assertEqual((status, denied["error_code"]), (409, "editor_lease_lost"))
+            write = {"tool": "generate_stack", "args": {"size": 2, "base_version": 0},
+                     "expected_revision": 0, "owner_id": "page-two"}
+            status, blocked = request(server, "POST", tool_path, write, origin)
+            self.assertEqual((status, blocked["error_code"]), (409, "editor_lease_lost"))
+            write.pop("owner_id")
+            status, blocked = request(server, "POST", tool_path, write, origin)
+            self.assertEqual((status, blocked["error_code"]), (423, "document_in_use"))
+
+            self.assertEqual(request(server, "POST", path + "/lease",
+                                     {"owner_id": "page-one", "action": "release"}, origin)[0], 200)
+            self.assertEqual(request(server, "POST", path + "/lease", second, origin)[0], 200)
+
     def test_isolated_sessions_writes_and_reopen(self):
         with TemporaryDirectory() as directory:
             db = Path(directory) / "legacy.sqlite3"
@@ -106,6 +312,27 @@ class DocumentTests(unittest.TestCase):
             self.assertEqual(request(server, "POST", "/api/documents/import", corrupt.read_bytes())[0], 400)
             self.assertEqual(len(server.documents.catalog()["documents"]), 2)
 
+    def test_roundtrip_cursor_in_the_inherited_prefix_of_a_fork(self):
+        with TemporaryDirectory() as directory, serve(Path(directory) / "workspace.db") as server:
+            state = call(server, "default", "history_undo", expected_revision=0)["state"]
+            state = call(server, "default", "translate", {
+                "base_version": state["world_version"], "ids": state["selection"],
+                "unit": "m", "delta": [.5, 0, 0],
+            }, expected_revision=state["revision"])["state"]
+            for _ in range(2):
+                state = call(server, "default", "history_undo", expected_revision=state["revision"])["state"]
+            self.assertNotEqual(state["branch"], "main")
+            self.assertEqual(state["head"], 1)
+            status, data = request(server, "GET", "/api/documents/default/file")
+            self.assertEqual(status, 200)
+            status, imported = request(server, "POST", "/api/documents/import", data)
+            self.assertEqual(status, 201, imported)
+            doc_id = imported["document"]["id"]
+            copied = call(server, doc_id, "history_read")["state"]
+            self.assertEqual((copied["branch"], copied["head"]), (state["branch"], 1))
+            redo = call(server, doc_id, "history_redo", expected_revision=copied["revision"])
+            self.assertEqual(redo["state"]["head"], 2)
+
     def test_legacy_workspace_import_migrates_known_optional_indexes(self):
         with TemporaryDirectory() as directory:
             source = Path(directory) / "pre-documents.db"
@@ -142,7 +369,8 @@ class DocumentTests(unittest.TestCase):
                 self.assertEqual(server.documents.catalog()["documents"], [
                     {"id": "default", "name": "默认工作台"}])
                 status, catalog = request(server, "GET", "/api/tools")
-                self.assertEqual((status, len(catalog["tools"])), (200, 19))
+                self.assertEqual(status, 200)
+                self.assertEqual(catalog["tools"], tool_definitions())
                 self.assertEqual(call(server, "default", "history_read")["status"], "ok")
 
     def test_native_import_rejects_missing_geometry_references(self):
@@ -159,6 +387,12 @@ class DocumentTests(unittest.TestCase):
             with server.documents.use("default") as session:
                 with session._lock, session._store.atomic():
                     session._store.db.execute("DELETE FROM octree_nodes WHERE part IN "
+                                              "(SELECT id FROM octree_parts WHERE asset_ref=?)", (asset_ref,))
+                    session._store.db.execute("DELETE FROM octree_surface_refs WHERE part IN "
+                                              "(SELECT id FROM octree_parts WHERE asset_ref=?)", (asset_ref,))
+                    session._store.db.execute("DELETE FROM octree_query_assets WHERE asset_ref=?",
+                                              (asset_ref,))
+                    session._store.db.execute("DELETE FROM octree_query_parts WHERE part IN "
                                               "(SELECT id FROM octree_parts WHERE asset_ref=?)", (asset_ref,))
                     session._store.db.execute("DELETE FROM octree_parts WHERE asset_ref=?", (asset_ref,))
                     session._store.db.execute("DELETE FROM assets WHERE id=?", (asset_ref,))

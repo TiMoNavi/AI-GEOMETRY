@@ -1,0 +1,92 @@
+{
+  "case": "Q05 position_2",
+  "mesh_sha256": "caaac075b2b4ddfaefff6b17313b0a12d2f74e1efaa65b69c3d1c55418a88ccf",
+  "voxel_pitch_m": 0.1,
+  "target_faces": 176,
+  "job": {
+    "goal": "Look for parts of the same chair: a seat, backrest and legs. Prioritize regions that together cover as much of the chair as possible.",
+    "candidate_depth": 2,
+    "observation_levels": 3,
+    "region_budget": 2,
+    "max_nodes": 16384
+  },
+  "profile": "voxel",
+  "endpoint": "stdio MCP -> loopback HTTP -> AnGrid Session",
+  "timing": "single sample per route, cold application node cache before ranking, excludes fixture setup",
+  "methods": {
+    "local": {
+      "strategy_used": "local",
+      "fallback_reason": null,
+      "candidate_count": 36,
+      "observations_sha256": "599ddec7ffb8bd38b0a71ee14d3b9465f5b28fe76fa19b83149a8ad3f37112a3",
+      "selected_regions": [
+        {
+          "depth": 2,
+          "morton": 0
+        },
+        {
+          "depth": 2,
+          "morton": 16
+        }
+      ],
+      "selected_ids": [
+        "C010",
+        "C000"
+      ],
+      "chair_faces": 0,
+      "other_faces": 599,
+      "rank_node_reads": 3251,
+      "fine_node_reads": 2431,
+      "execution_ids": [
+        "3",
+        "4"
+      ],
+      "preparation_ms": 43.29,
+      "rank_mcp_ms": 66.54,
+      "fine_mcp_ms": 128.52,
+      "total_mcp_ms": 195.06,
+      "jev": null
+    },
+    "jev": {
+      "strategy_used": "jev",
+      "fallback_reason": null,
+      "candidate_count": 36,
+      "observations_sha256": "599ddec7ffb8bd38b0a71ee14d3b9465f5b28fe76fa19b83149a8ad3f37112a3",
+      "selected_regions": [
+        {
+          "depth": 2,
+          "morton": 2
+        },
+        {
+          "depth": 2,
+          "morton": 0
+        }
+      ],
+      "selected_ids": [
+        "C003",
+        "C010"
+      ],
+      "chair_faces": 0,
+      "other_faces": 584,
+      "rank_node_reads": 3251,
+      "fine_node_reads": 2327,
+      "execution_ids": [
+        "5",
+        "6"
+      ],
+      "preparation_ms": 124.76,
+      "rank_mcp_ms": 1397.74,
+      "fine_mcp_ms": 114.12,
+      "total_mcp_ms": 1511.86,
+      "jev": {
+        "model": "jev-1.14.0",
+        "elapsed_ms": 1210.44,
+        "usage": {
+          "prompt_tokens": 12510,
+          "completion_tokens": 380,
+          "total_tokens": 12890
+        }
+      }
+    }
+  }
+}

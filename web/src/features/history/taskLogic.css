@@ -1,0 +1,48 @@
+.task-logic-dialog {
+  width: min(890px, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  box-sizing: border-box;
+  overflow-y: auto;
+  margin: auto;
+  padding: clamp(14px, 2.6vw, 26px);
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 16px 68px #060d1d55;
+}
+.task-logic-dialog::backdrop { background: #080f1c9e; }
+.task-logic-dialog header, .task-logic-dialog header > div, .task-logic-selector,
+.task-logic-side nav, .task-logic-selector label { display: flex; gap: 8px; align-items: center; }
+.task-logic-dialog header { justify-content: space-between; }
+.task-logic-dialog header h2 { margin: 0; font-size: 18px; }
+.task-logic-dialog > p { margin: 8px 0 18px; color: var(--muted); font-size: 13px; }
+.task-logic-dialog button, .task-logic-dialog select {
+  color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 5px 8px;
+}
+.task-logic-dialog button:hover:enabled { border-color: var(--green); }
+.task-logic-dialog button:disabled { opacity: .45; }
+.task-logic-selector { flex-wrap: wrap; font-size: 13px; }
+.task-logic-selector select { max-width: min(50vw, 330px); }
+.task-logic-flow { display: grid; grid-template-columns: minmax(0,1fr) 24px minmax(0,1.1fr) 24px minmax(0,1fr); align-items: center; margin-top: 20px; }
+.task-logic-flow h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.task-logic-flow h3 small, .task-logic-side p { color: var(--muted); font-size: 12px; }
+.task-logic-side { display: grid; gap: 6px; }
+.task-logic-side h3 { margin-bottom: 2px; }
+.task-logic-dialog .task-logic-node {
+  display: grid; gap: 4px; width: 100%; text-align: left; background: var(--paper);
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; box-sizing: border-box; overflow-wrap: anywhere;
+}
+.task-logic-dialog .task-logic-node small, .task-logic-connector { color: var(--green); }
+.task-logic-node small, .task-logic-node span { font-size: 11px; }
+.task-logic-node span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--muted); }
+.task-logic-node strong { font-size: 13px; }
+.task-logic-side strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.task-logic-center .task-logic-node { border-color: var(--green); background: color-mix(in srgb, var(--green) 9%, var(--paper)); }
+.task-logic-center .task-logic-node strong { font-size: 16px; }
+.task-logic-center .task-logic-node button { justify-self: start; margin-top: 5px; font-size: 12px; }
+.task-logic-connector { text-align: center; }
+@media (max-width: 620px) {
+  .task-logic-flow { grid-template-columns: 1fr; gap: 6px; }
+  .task-logic-connector svg { transform: rotate(90deg); }
+}

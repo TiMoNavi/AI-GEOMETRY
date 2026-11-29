@@ -1,10 +1,28 @@
 import json
+import os
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from http.client import HTTPConnection
+from pathlib import Path
 from threading import Thread
+from unittest.mock import patch
 
-from angrid.server import create_server
+from angrid.transport.server import create_server, serve
+
+
+class ServiceStartupTests(unittest.TestCase):
+    def test_database_selection(self):
+        default = Path(__file__).resolve().parents[1] / ".angrid" / "geometry-workbench.sqlite3"
+        for explicit, env, record, expected in (
+            (None, "", None, default),
+            (None, "", "seed.json", "seed.json.angrid.sqlite3"),
+            (None, "env.db", "seed.json", "env.db"),
+            ("cli.db", "env.db", "seed.json", "cli.db"),
+        ):
+            with self.subTest(expected=expected), patch.dict(os.environ, ANGRID_DB=env), \
+                    patch("angrid.transport.server.create_server") as factory, patch("builtins.print"):
+                serve(record, 0, db_path=explicit)
+                self.assertEqual(Path(factory.call_args.kwargs["db_path"]), Path(expected))
 
 
 class LocalToolServiceTests(unittest.TestCase):

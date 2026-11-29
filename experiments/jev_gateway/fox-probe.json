@@ -1,0 +1,47 @@
+[
+  {
+    "endpoint": "https://foxapi.chat/v1/models",
+    "http": 200,
+    "media_type": "application/json",
+    "seconds": 0.271,
+    "model_count": 64,
+    "jev_related_ids": [
+      "jev-1.13.0",
+      "jev-1.14.0"
+    ]
+  },
+  {
+    "endpoint": "https://foxapi.chat/v1/systemone",
+    "requested_model": "jev-1.14.0",
+    "request_sha256": "2975e41bb5632e2fcf901d3337dad8af5cee8ffb77f66a460c1ad04d0a189108",
+    "http": 404,
+    "media_type": "application/json",
+    "error_message": "Invalid URL (POST /v1/systemone)",
+    "seconds": 0.244
+  },
+  {
+    "endpoint": "https://foxapi.chat/v1/chat/completions",
+    "requested_model": "jev-1.14.0",
+    "request_sha256": "06e7f5cdc9dfe6591b7c565568722a8bd0409212f6bec7440a5f7bc3f3223bb5",
+    "http": 200,
+    "media_type": "application/json",
+    "seconds": 0.828,
+    "returned_model": "jev-1.14.0",
+    "usage": {
+      "prompt_tokens": 339,
+      "completion_tokens": 32,
+      "total_tokens": 371
+    },
+    "answers": {
+      "route": {
+        "choice": "ready",
+        "confidence": 0.64,
+        "probabilities": {
+          "ready": 0.82,
+          "refine": 0.18
+        },
+        "type": "choice"
+      }
+    }
+  }
+]

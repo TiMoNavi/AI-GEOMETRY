@@ -5,8 +5,9 @@ import struct
 import unittest
 import zlib
 
-from angrid.render import VIEW_NAMES, render_views
-from angrid.world import cell_corner_m
+from angrid.visualization.render import VIEW_NAMES, render_views
+from angrid.core.world import cell_corner_m
+from angrid.application.session import Session
 
 
 def scene(*positions):
@@ -37,6 +38,70 @@ def decode(image):
 
 
 class RenderTests(unittest.TestCase):
+    def test_sheet_uses_one_scale_and_labels_each_panel(self):
+        world = scene((0, 0, 0), (0, 0, 1), (30, 0, 0))
+        views = ["front", "top", "right", "back"]
+        args = dict(entity_ids={"cube-0", "cube-1"}, layout="sheet")
+        sheet, = render_views(world, [], views, 128, 100, **args)
+        rows = decode(sheet)
+        self.assertEqual(sheet["width"], 3 * 128)
+        self.assertEqual([p["view"] for p in sheet["panels"]], views)
+        for panel in sheet["panels"]:
+            x, y = panel["x"], panel["y"]
+            self.assertEqual(panel["camera"]["center_m"], [.5, .5, 1.])
+            self.assertEqual(panel["camera"]["meters_per_pixel"], sheet["meters_per_pixel"])
+            self.assertIn(1, b"".join(row[x:x + 128] for row in rows[y + 100:y + 119]))
+        def silhouette(panel):
+            x, y = panel["x"], panel["y"]
+            return sum(any(row[x:x + 128]) for row in rows[y:y + 100])
+        self.assertEqual(silhouette(sheet["panels"][0]), 2 * silhouette(sheet["panels"][1]))
+
+    def test_isolated_part_historical_camera_and_invalid_targets(self):
+        session = Session(scene())
+        self.addCleanup(session.close)
+        def call(name, **args):
+            result = session.invoke(name, args, expected_revision=session.revision)
+            self.assertEqual(result["status"], "ok", result.get("error"))
+            return result["result"]
+        chair = call("generate_chair_asset")["asset_ref"]
+        call("instantiate_geometry_asset", base_version=0, entity_id="chair", asset_ref=chair, translation_m=[1, 2, 3])
+        call("instantiate_geometry_asset", base_version=1, entity_id="other", asset_ref=chair, translation_m=[30, 0, 0])
+        call("geometry-create-assembly", base_version=2, entity_id="group", translation_m=[10, 0, 0])
+        call("geometry-reparent-entity", base_version=3, entity_id="chair", parent_id="group", keep_world=True)
+        args = dict(layout="sheet", width=64, height=64, views=["front", "top"], entity_id="chair")
+        part = call("capture_view", **args, part_id="seat")
+        whole = call("capture_view", **args)
+        group = call("capture_view", **{**args, "entity_id": "group"})
+        self.assertEqual(group["images"], whole["images"])
+        self.assertLess(part["images"][0]["meters_per_pixel"], whole["images"][0]["meters_per_pixel"])
+        self.assertEqual(part["target"]["part_id"], "seat")
+        call("translate", base_version=4, ids=["group"], delta=[3, 0, 0], unit="m")
+        moved = call("capture_view", **args, part_id="seat")
+        self.assertEqual(moved["images"][0]["data"], part["images"][0]["data"])
+        before, after = (r["images"][0]["panels"][0]["camera"]["center_m"] for r in (part, moved))
+        self.assertAlmostEqual(after[0] - before[0], 3)
+        self.assertEqual(call("capture_view", **args, part_id="seat", step=4), part)
+        for target in ({"part_id": "seat"}, {"entity_id": "chair", "part_id": "missing"},
+                       {"entity_id": "other", "step": 1}, {"entity_id": "group", "part_id": "seat"}):
+            reply = session.invoke("capture_view", {**target, "layout": "sheet", "width": 64, "height": 64})
+            self.assertEqual(reply.get("error_code"), "invalid_arguments", target)
+
+    def test_rotated_cube_top_view_has_rigid_square_silhouette(self):
+        world = scene((3, 2, 1))
+        world["format_version"] = 5
+        angle = math.radians(35)
+        co, si = math.cos(angle), math.sin(angle)
+        world["entities"][0]["rotation_axes"] = [[co, -si, 0], [si, co, 0], [0, 0, 1]]
+        world["entities"][0]["local_cell"] = [2, 3, 4]
+        top, = render_views(world, [], ["top"], 96, 96)
+        rows = decode(top)
+        self.assertEqual(rows[12][12], 0)
+        self.assertEqual(rows[48][48], 4)
+        self.assertAlmostEqual(top["camera"]["center_m"][0], 3 + 2.5 * co - 3.5 * si)
+        self.assertAlmostEqual(top["camera"]["center_m"][1], 2 + 2.5 * si + 3.5 * co)
+        area = sum(value > 0 for row in rows for value in row) * top["camera"]["meters_per_pixel"] ** 2
+        self.assertAlmostEqual(area, 1., delta=.02)
+
     def test_empty(self):
         images = render_views(scene(), [], ["isometric", "front"], 64, 89)
         self.assertEqual([i["view"] for i in images], ["isometric", "front"])

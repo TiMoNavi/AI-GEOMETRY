@@ -9,7 +9,8 @@ from pathlib import Path
 from sys import float_info
 from tempfile import NamedTemporaryFile
 
-from ..world import WorldError, finite_number
+from ..core.errors import WorldError
+from ..core.validation import finite_number
 
 
 CHAIR_GENERATOR_VERSION = 1

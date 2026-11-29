@@ -4,9 +4,9 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from angrid.history import Session
-from angrid.importers import read_octree_node
-from angrid.world import read_json
+from angrid.application.session import Session
+from angrid.geometry.assets.voxel_assets import read_octree_node
+from angrid.core.world import read_json
 
 
 EXAMPLES = Path(__file__).resolve().parents[1] / "examples" / "m1"
@@ -21,6 +21,10 @@ class RegionTests(unittest.TestCase):
         target = seen["result"]
         self.assertEqual(target["local_bounds_m"], {"min": [.5, -.25, .75], "max": [.75, 0, 1]})
         self.assertEqual(target["world_bounds_m"], {"min": [.625, -.75, 1.75], "max": [.875, -.5, 2]})
+        bounds = session.invoke("query_entity_bounds", addr)["result"]
+        for frame in ("local", "world"):
+            for representation in ("source_geometry", "occupied_representation"):
+                self.assertEqual(bounds[f"{representation}_bounds_{frame}_m"], target[f"{frame}_bounds_m"])
         self.assertIsNone(seen["state"]["region_focus"])
         write = {"call_id": "pick", "expected_revision": 0}
         published = session.invoke("set_region_focus", addr, **write)
@@ -92,6 +96,7 @@ class RegionTests(unittest.TestCase):
             # history are kept verbatim. Cached indices should rebuild exactly once.
             db = sqlite3.connect(path)
             try:
+                db.execute("DROP TABLE octree_surface_refs")
                 db.execute("DROP TABLE octree_nodes")
                 db.execute("DROP TABLE octree_parts")
                 db.commit()

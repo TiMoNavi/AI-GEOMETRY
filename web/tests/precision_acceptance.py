@@ -8,8 +8,8 @@ from playwright.sync_api import expect, sync_playwright
 def verify_precision(page, url):
     seen = []
     page.on("request", lambda request: seen.append(request.post_data_json)
-            if request.url.endswith("/api/tools/call") else None)
-    page.goto(url)
+            if request.url.endswith("/api/documents/default/tools/call") else None)
+    page.goto(f"{url.rstrip('/')}/project/default/")
     expect(page.locator(".step-count")).to_have_text("步骤 3 / 3")
 
     def call(tool, args):
@@ -42,7 +42,7 @@ def verify_precision(page, url):
     def measure(epsilon_mm, budget):
         panel.get_by_label("本次计算容差（毫米）").fill(str(epsilon_mm))
         panel.get_by_label("本次计算节点预算").fill(str(budget))
-        with page.expect_response(lambda r: r.url.endswith("/api/tools/call")
+        with page.expect_response(lambda r: r.url.endswith("/api/documents/default/tools/call")
                                   and r.request.post_data_json["tool"] == "query_cube_clearance") as pending:
             panel.get_by_role("button", name="执行本次查询").click()
         response = pending.value
@@ -89,7 +89,7 @@ def verify_precision(page, url):
     def measure_scene(budget):
         panel.get_by_label("本次计算容差（毫米）").fill("0.01")
         panel.get_by_label("本次计算节点预算").fill(str(budget))
-        with page.expect_response(lambda r: r.url.endswith("/api/tools/call")
+        with page.expect_response(lambda r: r.url.endswith("/api/documents/default/tools/call")
                                   and r.request.post_data_json["tool"] == "query_scene_distance") as pending:
             panel.get_by_role("button", name="执行本次查询").click()
         response = pending.value

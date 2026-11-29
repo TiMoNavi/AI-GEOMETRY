@@ -14,7 +14,8 @@ from angrid.generators import (
     read_chair_asset,
     write_chair_asset,
 )
-from angrid.world import WorldError, load_world
+from angrid.core.errors import WorldError
+from angrid.core.world import load_world
 
 
 EMPTY_WORLD = Path(__file__).resolve().parents[1] / "examples" / "m1" / "empty.json"
