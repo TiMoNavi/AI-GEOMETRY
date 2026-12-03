@@ -9,6 +9,9 @@ import sqlite3
 from threading import RLock
 
 from ..geometry.assets.adaptive import IndexedAsset
+from ..geometry.assets.brick_pages import brick_node, decode_brick_page, iter_brick_pages
+from ..geometry.assets.boundary_blocks import expand_boundary_blocks
+from ..geometry.assets.planar_blocks import expand_tree
 from .records import apply_step, step_changed, step_summary
 from .surface_faces import read_faces, write_faces
 from ..geometry.assets.voxel_assets import is_cell_derived_asset, resolve_octree_address, validate_voxel_asset
@@ -19,6 +22,7 @@ from ..core.world import validate_world
 
 CHECKPOINT_INTERVAL = 32
 APPLICATION_ID = 0x41475244  # AGRD
+BRICK_DB_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE branches (
@@ -64,6 +68,7 @@ class BranchStore:
 
     def __init__(self, path=None):
         self._cached_node = lru_cache(maxsize=32768)(self._indexed_node)
+        self._brick_page = lru_cache(maxsize=256)(self._read_brick_page)
         self._index_lock = RLock()
         try:
             self.db = sqlite3.connect(":memory:" if path is None else path, isolation_level=None,
@@ -85,7 +90,7 @@ class BranchStore:
                             self.db.execute(statement)
                     self.db.execute(f"PRAGMA application_id={APPLICATION_ID}")
                     self.db.execute("PRAGMA user_version=1")
-                elif (application, version) != (APPLICATION_ID, 1):
+                elif application != APPLICATION_ID or version not in (1, BRICK_DB_VERSION):
                     raise WorldError("unsupported AnGrid database format")
                 else:
                     self.db.execute("CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
@@ -108,6 +113,12 @@ class BranchStore:
                     PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS octree_query_assets (
                     asset_ref TEXT PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE, metadata TEXT NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_brick_layouts (
+                    part INTEGER PRIMARY KEY REFERENCES octree_parts(id) ON DELETE CASCADE,
+                    version INTEGER NOT NULL CHECK(version=1), root_depth INTEGER NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_brick_pages (
+                    part INTEGER NOT NULL REFERENCES octree_parts(id) ON DELETE CASCADE,
+                    morton INTEGER NOT NULL, payload BLOB NOT NULL, PRIMARY KEY(part,morton)) WITHOUT ROWID""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS octree_query_parts (
                     part INTEGER PRIMARY KEY REFERENCES octree_parts(id) ON DELETE CASCADE, metadata TEXT NOT NULL)""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS surface_face_sets (
@@ -135,6 +146,7 @@ class BranchStore:
                 self.db.commit()
             except BaseException:
                 self.db.rollback()
+                self._clear_node_cache()
                 raise
 
     @contextmanager
@@ -146,12 +158,17 @@ class BranchStore:
                 yield
             except BaseException:
                 self.db.execute("ROLLBACK TO publish_geometry")
+                self._clear_node_cache()
                 raise
             finally:
                 self.db.execute("RELEASE publish_geometry")
 
-    def close(self):
+    def _clear_node_cache(self):
         self._cached_node.cache_clear()
+        self._brick_page.cache_clear()
+
+    def close(self):
+        self._clear_node_cache()
         self.db.close()
 
     def backup_to(self, path):
@@ -351,15 +368,69 @@ class BranchStore:
             header = {key: tree[key] for key in ("origin_m", "max_depth", "root_size_m", "default_leaf_state")}
             cursor = self.db.execute("INSERT INTO octree_parts(asset_ref,part_id,tree) VALUES (?,?,?)",
                                      (manifest["asset_ref"], part["part_id"], _dump(header)))
-            self.db.executemany("INSERT INTO octree_nodes VALUES (?,?,?,?,?)", (
-                (cursor.lastrowid, node["depth"], node["morton"], node.get("state"), node.get("child_mask"))
-                for node in tree["nodes"]
-            ))
-            self.db.executemany("INSERT INTO octree_surface_refs VALUES (?,?,?,?)", (
-                (cursor.lastrowid, node["depth"], node["morton"], _dump(node["surface_refs"]))
-                for node in tree["nodes"] if "surface_refs" in node
-            ))
+            self._write_part_nodes(cursor.lastrowid, tree)
         self._index_query_metadata(manifest)
+
+    def _write_part_nodes(self, part_key, tree):
+        cut = max(-1, tree["max_depth"] - 2)
+        # Index repair may reuse a row ID after a pre-index editor removed the part table.
+        for table in ("octree_brick_pages", "octree_brick_layouts", "octree_nodes", "octree_surface_refs"):
+            self.db.execute(f"DELETE FROM {table} WHERE part=?", (part_key,))
+        self.db.executemany("INSERT INTO octree_brick_pages VALUES (?,?,?)", (
+            (part_key, root, payload) for _, root, payload in iter_brick_pages(tree)))
+        upper = [n for n in tree["nodes"] if cut < 0 or n["depth"] <= cut]
+        self.db.executemany("INSERT INTO octree_nodes VALUES (?,?,?,?,?)", (
+            (part_key, n["depth"], n["morton"], n.get("state"), n.get("child_mask")) for n in upper))
+        self.db.executemany("INSERT INTO octree_surface_refs VALUES (?,?,?,?)", (
+            (part_key, n["depth"], n["morton"], _dump(n["surface_refs"])) for n in upper if "surface_refs" in n))
+        self.db.execute("INSERT INTO octree_brick_layouts VALUES (?,1,?)", (part_key, cut))
+        self.db.execute(f"PRAGMA user_version={BRICK_DB_VERSION}")
+
+    def _ensure_brick_layouts(self, asset_ref):
+        sql = """SELECT p.id,p.part_id FROM octree_parts p LEFT JOIN octree_brick_layouts b ON b.part=p.id
+                 WHERE p.asset_ref=? AND b.part IS NULL"""
+        with self._index_lock:
+            pending = dict((name, key) for key, name in self.db.execute(sql, (asset_ref,)))
+            if not pending:
+                return
+            with self._index_savepoint():
+                manifest = self.get_asset(asset_ref)
+                parts = {p["part_id"]: p for p in manifest["parts"]}
+                old_block_tables = [name for (name,) in self.db.execute(
+                    """SELECT name FROM sqlite_master WHERE type='table'
+                       AND name IN ('octree_planar_blocks','octree_boundary_blocks')""")]
+                for name, key in pending.items():
+                    self._write_part_nodes(key, parts[name]["octree"])
+                    for table in old_block_tables:
+                        self.db.execute(f"DELETE FROM {table} WHERE part=?", (key,))
+                # Preserve existing richer query headers. Backfill old summaries
+                # from the logical tree before relying on any upper-only SQL rows.
+                if self.db.execute("""SELECT 1 FROM octree_parts p LEFT JOIN octree_query_parts q ON p.id=q.part
+                    WHERE p.asset_ref=? AND json_type(q.metadata,'$.indexed_unknown_leaf_count') IS NULL LIMIT 1""",
+                                   (asset_ref,)).fetchone():
+                    self._index_query_metadata(manifest)
+                self._clear_node_cache()
+
+    def _read_brick_page(self, part, morton):
+        row = self.db.execute("SELECT payload FROM octree_brick_pages WHERE part=? AND morton=?",
+                              (part, morton)).fetchone()
+        reads = current_geometry_reads.get()
+        if reads is not None:
+            reads.brick_page_reads += 1
+            reads.indexed_node_db_reads += 1
+        return decode_brick_page(row[0]) if row is not None else None
+
+    def _read_index_node(self, part, depth, morton, include_surface, root_depth):
+        reads = current_geometry_reads.get()
+        if reads is not None:
+            reads.indexed_node_lookups += 1
+        if root_depth is not None and 0 <= root_depth < depth:
+            levels = depth - root_depth
+            page = self._brick_page(part, morton >> (3 * levels))
+            if reads is not None:
+                reads.brick_node_lookups += 1
+            return brick_node(page, levels, morton, include_surface) if page is not None else None
+        return self._cached_node(part, depth, morton, include_surface)
 
     def _index_query_metadata(self, manifest):
         # Compute evidence coverage once, when the complete manifest is already in memory.
@@ -411,6 +482,7 @@ class BranchStore:
     def indexed_asset(self, asset_ref, lock, *, part_ids=None, include_surface=False):
         """Capture immutable headers. Deferred workers lock only for indexed I/O."""
         self._ensure_octree_index(asset_ref)
+        self._ensure_brick_layouts(asset_ref)
         row = self.db.execute("SELECT metadata FROM octree_query_assets WHERE asset_ref=?",
                               (asset_ref,)).fetchone()
         if row is None:
@@ -418,8 +490,8 @@ class BranchStore:
             self._index_query_metadata(self.get_asset(asset_ref))
             row = self.db.execute("SELECT metadata FROM octree_query_assets WHERE asset_ref=?",
                                   (asset_ref,)).fetchone()
-        sql = ("SELECT p.part_id,p.id,q.metadata FROM octree_parts p JOIN octree_query_parts q "
-               "ON p.id=q.part WHERE p.asset_ref=?")
+        sql = ("SELECT p.part_id,p.id,q.metadata,b.root_depth FROM octree_parts p JOIN octree_query_parts q "
+               "ON p.id=q.part LEFT JOIN octree_brick_layouts b ON p.id=b.part WHERE p.asset_ref=?")
         params = [asset_ref]
         if part_ids is not None:
             names = sorted(set(part_ids))
@@ -428,8 +500,10 @@ class BranchStore:
         metadata = json.loads(row[0])
         metadata["parts"] = []
         ids = {}
-        for name, part_key, header in self.db.execute(sql + " ORDER BY p.id", params):
+        root_depths = {}
+        for name, part_key, header, root_depth in self.db.execute(sql + " ORDER BY p.id", params):
             ids[name] = part_key
+            root_depths[name] = root_depth
             part = json.loads(header)
             if "indexed_unknown_leaf_count" not in part:
                 part["indexed_unknown_leaf_count"] = self.db.execute(
@@ -439,10 +513,7 @@ class BranchStore:
 
         def read_node(part_id, depth, morton):
             with lock:
-                reads = current_geometry_reads.get()
-                if reads is not None:
-                    reads.indexed_node_lookups += 1
-                return self._cached_node(ids[part_id], depth, morton, include_surface)
+                return self._read_index_node(ids[part_id], depth, morton, include_surface, root_depths[part_id])
 
         counts = {part["part_id"]: part.get("triangle_count", 0) for part in metadata["parts"]}
 
@@ -461,15 +532,9 @@ class BranchStore:
             return
         # Databases saved before the node index keep the original manifests. Build the
         # index on the first local read. The savepoint also works inside an editing call.
-        manifest = validate_voxel_asset(self.get_asset(asset_ref))
-        self.db.execute("SAVEPOINT build_octree_index")
-        try:
+        with self._index_savepoint():
+            manifest = validate_voxel_asset(self.get_asset(asset_ref))
             self._index_octree(manifest)
-        except BaseException:
-            self.db.execute("ROLLBACK TO build_octree_index")
-            raise
-        finally:
-            self.db.execute("RELEASE build_octree_index")
 
     def region_parts(self, asset_ref, part_id=None):
         self._ensure_octree_index(asset_ref)
@@ -497,30 +562,16 @@ class BranchStore:
         if type(surface_limit) is not int or not 1 <= surface_limit <= MAX_SURFACE_PAGE_SIZE:
             raise WorldError(f"surface_limit must be between 1 and {MAX_SURFACE_PAGE_SIZE}")
         self._ensure_octree_index(asset_ref)
-        row = self.db.execute("SELECT id,tree FROM octree_parts WHERE asset_ref=? AND part_id=?",
+        self._ensure_brick_layouts(asset_ref)
+        row = self.db.execute("""SELECT p.id,p.tree,b.root_depth FROM octree_parts p
+            LEFT JOIN octree_brick_layouts b ON b.part=p.id WHERE p.asset_ref=? AND p.part_id=?""",
                               (asset_ref, part_id)).fetchone()
         if row is None:
             raise WorldError(f"unknown geometry part_id: {part_id}")
-        part, raw = row
+        part, raw, cut = row
 
         def lookup(address):
-            reads = current_geometry_reads.get()
-            if reads is not None:
-                reads.indexed_node_lookups += 1
-                reads.indexed_node_db_reads += 1
-            node = self.db.execute("SELECT state,child_mask FROM octree_nodes WHERE part=? AND depth=? AND morton=?",
-                                   (part, *address)).fetchone()
-            if node is None:
-                return None
-            record = {"state": node[0]} if node[0] is not None else {"child_mask": node[1]}
-            if include_surface:
-                refs = self.db.execute(
-                    "SELECT face_ids FROM octree_surface_refs WHERE part=? AND depth=? AND morton=?",
-                    (part, *address),
-                ).fetchone()
-                if refs is not None:
-                    record["surface_refs"] = json.loads(refs[0])
-            return record
+            return self._read_index_node(part, *address, include_surface, cut)
 
         result = resolve_octree_address(asset_ref, part_id, json.loads(raw), lookup, depth, morton)
         refs = result["node"].get("surface_refs")
@@ -540,6 +591,9 @@ class BranchStore:
         if row is None:
             raise WorldError(f"unknown asset_ref: {asset_ref}")
         asset = json.loads(row[0])
+        for part in asset.get("parts", ()):
+            if "octree" in part:
+                part["octree"] = expand_tree(expand_boundary_blocks(part["octree"]))
         reads = current_geometry_reads.get()
         if reads is not None:
             reads.manifest_node_records_loaded += sum(len(part.get("octree", {}).get("nodes", ()))

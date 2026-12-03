@@ -6,14 +6,32 @@ import json
 import re
 import sqlite3
 
+from ..geometry.assets.boundary_blocks import expand_boundary_blocks
+from ..geometry.assets.brick_pages import iter_brick_pages
+from ..geometry.assets.planar_blocks import expand_tree
 from ..geometry.assets.voxel_assets import validate_voxel_asset
 from .records import apply_step
-from .store import APPLICATION_ID, CHECKPOINT_INTERVAL
+from .store import APPLICATION_ID, BRICK_DB_VERSION, CHECKPOINT_INTERVAL
 from ..core.errors import WorldError
 
 
 DOCUMENT_VERSION = 1
 DOCUMENT_ID = re.compile(r"[0-9a-f]{32}")
+
+# Older production archives can also carry these data tables. Preserve their
+# contents and admit only their exact DDL at the document boundary.
+_ARCHIVE_SCHEMA = {
+    name: f"""CREATE TABLE {name} (
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)"""
+    for name in ("project_geometry_settings", "project_task")
+}
+_ARCHIVE_SCHEMA["project_attachments"] = """CREATE TABLE project_attachments (
+        file TEXT PRIMARY KEY, data BLOB NOT NULL)"""
+for _name in ("octree_planar_blocks", "octree_boundary_blocks"):
+    _ARCHIVE_SCHEMA[_name] = f"""CREATE TABLE {_name} (
+                    part INTEGER NOT NULL REFERENCES octree_parts(id) ON DELETE CASCADE,
+                    depth INTEGER NOT NULL, morton INTEGER NOT NULL, body TEXT NOT NULL,
+                    PRIMARY KEY(part, depth, morton)) WITHOUT ROWID"""
 
 
 def valid_name(value):
@@ -46,16 +64,75 @@ def file_schema(db):
         "SELECT name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")}
 
 
+def _check_rows(actual, expected):
+    for row in expected:
+        if actual.fetchone() != row:
+            raise WorldError("stored brick layout or node index differs from its manifest")
+    if actual.fetchone() is not None:
+        raise WorldError("extra rows in stored brick layout or node index")
+
+
+def _validate_brick_indexes(db, version, present):
+    tables = ("octree_brick_layouts", "octree_brick_pages")
+    if version == 1:
+        for table in tables:
+            if table in present and db.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+                raise WorldError("brick index requires AnGrid database version 2")
+        return
+    if not set((*tables, "octree_parts", "octree_nodes", "octree_surface_refs")) <= present.keys():
+        raise WorldError("missing brick index tables")
+    if db.execute("""SELECT 1 FROM octree_brick_pages b LEFT JOIN octree_brick_layouts l USING(part)
+                     WHERE l.part IS NULL LIMIT 1""").fetchone():
+        raise WorldError("brick pages have no layout")
+    rows = db.execute("""SELECT p.asset_ref,p.part_id,p.id,p.tree,l.version,l.root_depth
+        FROM octree_parts p LEFT JOIN octree_brick_layouts l ON l.part=p.id ORDER BY p.asset_ref,p.id""")
+    previous = None
+    for ref, name, key, header, layout, cut in rows:
+        if previous != ref:
+            manifest = json.loads(db.execute("SELECT manifest FROM assets WHERE id=?", (ref,)).fetchone()[0])
+            physical = {p["part_id"]: p["octree"] for p in manifest["parts"]}
+            for part in manifest["parts"]:
+                part["octree"] = expand_tree(expand_boundary_blocks(part["octree"]))
+            validate_voxel_asset(manifest)
+            if manifest["asset_ref"] != ref:
+                raise WorldError("brick index references the wrong asset")
+            trees = {p["part_id"]: p["octree"] for p in manifest["parts"]}
+            previous = ref
+        if name not in trees:
+            raise WorldError("brick index refers to an unknown part")
+        tree = trees[name]
+        if json.loads(header) != {k: tree[k] for k in ("max_depth", "root_size_m", "origin_m", "default_leaf_state")}:
+            raise WorldError("brick index root differs from its manifest")
+        if layout is not None:
+            if layout != 1 or cut != max(-1, tree["max_depth"] - 2):
+                raise WorldError("invalid brick index layout depth or version")
+            pages = db.execute("SELECT morton,payload FROM octree_brick_pages WHERE part=? ORDER BY morton", (key,))
+            _check_rows(pages, ((root, payload) for _, root, payload in iter_brick_pages(tree)))
+            nodes = (n for n in tree["nodes"] if cut < 0 or n["depth"] <= cut)
+        else:
+            # A version-2 file may still contain unmigrated flat or block parts.
+            nodes = physical[name]["nodes"]
+        nodes = sorted(nodes, key=lambda n: (n["depth"], n["morton"]))
+        actual = db.execute("SELECT depth,morton,state,child_mask FROM octree_nodes WHERE part=? ORDER BY depth,morton",
+                            (key,))
+        _check_rows(actual, ((n["depth"], n["morton"], n.get("state"), n.get("child_mask")) for n in nodes))
+        refs = db.execute("SELECT depth,morton,face_ids FROM octree_surface_refs WHERE part=? ORDER BY depth,morton",
+                          (key,))
+        _check_rows(refs, ((n["depth"], n["morton"], json.dumps(n["surface_refs"], separators=(",", ":")))
+                           for n in nodes if "surface_refs" in n))
+
+
 def validate_file(path, expected_schema):
     """Inspect a closed uploaded snapshot before allowing it to become an editable database."""
     with closing(open_readonly(path)) as db:
-        if (db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID or
-                db.execute("PRAGMA user_version").fetchone()[0] != 1):
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID or version not in (1, BRICK_DB_VERSION):
             raise WorldError("expected a native AnGrid document")
         present = file_schema(db)
         required = {"branches", "session", "steps", "checkpoints", "attempts", "receipts", "assets",
                     "geometry_blobs"}
-        if not required <= present.keys() or any(expected_schema.get(name) != sql for name, sql in present.items()):
+        supported = {**expected_schema, **_ARCHIVE_SCHEMA}
+        if not required <= present.keys() or any(supported.get(name) != sql for name, sql in present.items()):
             raise WorldError("unsupported AnGrid document schema")
         if "document" not in present:
             document_metadata = {"name": "Imported document"}
@@ -69,6 +146,7 @@ def validate_file(path, expected_schema):
                 raise WorldError("unsupported AnGrid document version")
         if db.execute("PRAGMA quick_check").fetchone() != ("ok",) or db.execute("PRAGMA foreign_key_check").fetchone():
             raise WorldError("damaged AnGrid document")
+        _validate_brick_indexes(db, version, present)
         active = db.execute("SELECT branch,revision FROM session WHERE singleton=1").fetchone()
         branch_rows = db.execute("SELECT name,parent,fork,head,tip,metadata FROM branches").fetchall()
         branches = {name: (parent, fork, head, tip) for name, parent, fork, head, tip, _ in branch_rows}

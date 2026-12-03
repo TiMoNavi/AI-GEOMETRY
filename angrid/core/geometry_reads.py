@@ -15,6 +15,8 @@ class GeometryReads:
     source_mesh_faces_loaded: int = 0
     indexed_node_lookups: int = 0
     indexed_node_db_reads: int = 0
+    brick_node_lookups: int = 0
+    brick_page_reads: int = 0
     cell_measurement_cache_hits: int = 0
     indexed_surface_face_reads: int = 0
     indexed_surface_face_bytes: int = 0
