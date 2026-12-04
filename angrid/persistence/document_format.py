@@ -22,6 +22,21 @@ from ..core.errors import WorldError
 DOCUMENT_VERSION = 1
 DOCUMENT_ID = re.compile(r"[0-9a-f]{32}")
 
+# Keep exact legacy table definitions importable when the destination database
+# was created by an older workbench version.
+_ARCHIVE_SCHEMA = {
+    name: f"""CREATE TABLE {name} (
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1), body TEXT NOT NULL)"""
+    for name in ("project_geometry_settings", "project_task")
+}
+_ARCHIVE_SCHEMA["project_attachments"] = """CREATE TABLE project_attachments (
+        file TEXT PRIMARY KEY, data BLOB NOT NULL)"""
+for _name in ("octree_planar_blocks", "octree_boundary_blocks"):
+    _ARCHIVE_SCHEMA[_name] = f"""CREATE TABLE {_name} (
+                    part INTEGER NOT NULL REFERENCES octree_parts(id) ON DELETE CASCADE,
+                    depth INTEGER NOT NULL, morton INTEGER NOT NULL, body TEXT NOT NULL,
+                    PRIMARY KEY(part, depth, morton)) WITHOUT ROWID"""
+
 
 def valid_name(value):
     if not isinstance(value, str) or not 0 < len(value.strip()) <= 120 or not value.strip().isprintable():
@@ -163,7 +178,8 @@ def validate_file(path, expected_schema):
         present = file_schema(db)
         required = {"branches", "session", "steps", "checkpoints", "attempts", "receipts", "assets",
                     "geometry_blobs"}
-        if not required <= present.keys() or any(expected_schema.get(name) != sql for name, sql in present.items()):
+        supported_schema = {**_ARCHIVE_SCHEMA, **expected_schema}
+        if not required <= present.keys() or any(supported_schema.get(name) != sql for name, sql in present.items()):
             raise WorldError("unsupported AnGrid document schema")
         if "document" not in present:
             document_metadata = {"name": "Imported document"}

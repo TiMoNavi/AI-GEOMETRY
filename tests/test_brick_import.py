@@ -71,6 +71,20 @@ def test_public_import_accepts_hybrid_and_unmigrated_legacy_parts(archive, tmp_p
     import_and_check_assets(path, tmp_path / "workspace.db", [first, second])
 
 
+def test_known_archive_tables_are_allowed_only_with_their_exact_schema(archive):
+    path, schema, _ = archive
+    known_tables = {"project_geometry_settings", "project_task", "project_attachments",
+                    "octree_planar_blocks", "octree_boundary_blocks"}
+    older_destination_schema = {name: sql for name, sql in schema.items() if name not in known_tables}
+    validate_file(path, older_destination_schema)
+
+    with closing(sqlite3.connect(path)) as db, db:
+        db.execute("DROP TABLE project_task")
+        db.execute("CREATE TABLE project_task (singleton INTEGER PRIMARY KEY, body BLOB NOT NULL)")
+    with pytest.raises(WorldError, match="unsupported AnGrid document schema"):
+        validate_file(path, older_destination_schema)
+
+
 def test_public_import_accepts_v2_full_bricks_over_a_compressed_manifest(archive, tmp_path):
     path, _, asset = archive
     with closing(sqlite3.connect(path)) as db, db:
