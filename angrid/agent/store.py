@@ -175,7 +175,7 @@ class AgentStore:
                 if usage and usage["by_model"]:
                     turn["token_usage"] = {
                         **usage["totals"],
-                        "source": "sum_last_token_usage",
+                        "source": usage.get("source", "sum_last_token_usage"),
                         "by_model": usage["by_model"],
                     }
                 turn["total_token_usage"] = (
@@ -302,7 +302,7 @@ class AgentStore:
             db.commit()
 
     def add_turn_usage_sample(self, document_id: str, trace_id: str, sample_index: int, model: str,
-                              request_usage: dict | None, cumulative_usage: dict | None):
+                              request_usage: dict | None, cumulative_usage: dict | None, *, source="sum_last_token_usage"):
         created_at = time()
         request_json = json.dumps(request_usage, allow_nan=False) if request_usage is not None else None
         cumulative_json = json.dumps(cumulative_usage, allow_nan=False) if cumulative_usage is not None else None
@@ -327,7 +327,7 @@ class AgentStore:
                 totals = by_model.setdefault(row["model"], {})
                 for key, value in usage.items():
                     totals[key] = totals.get(key, 0) + value
-            summary = {"by_model": by_model, "totals": {}}
+            summary = {"by_model": by_model, "totals": {}, "source": source}
             for totals in by_model.values():
                 for key, value in totals.items():
                     summary["totals"][key] = summary["totals"].get(key, 0) + value
@@ -339,6 +339,14 @@ class AgentStore:
             )
             db.commit()
         return summary
+
+    def set_turn_reported_usage(self, document_id, trace_id, model, usage):
+        """Some CLI versions only report a turn aggregate, without a per-response breakdown."""
+        report = {"source": "turn.completed.usage", "totals": usage, "by_model": {model: usage}}
+        with self._lock, closing(self._connect()) as db:
+            db.execute("UPDATE agent_turns SET token_usage_json=? WHERE document_id=? AND trace_id=?",
+                       (json.dumps(report, allow_nan=False), document_id, trace_id))
+            db.commit()
 
     def finish_turn(self, document_id: str, trace_id: str, *, status: str, duration_ms: int,
                     error: str | None = None, exit_code: int | None = None):

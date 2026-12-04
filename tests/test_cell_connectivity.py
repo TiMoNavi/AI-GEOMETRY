@@ -1,7 +1,8 @@
 from unittest import TestCase
+import random
 
 from angrid.core.errors import WorldError
-from angrid.geometry.queries.cell_connectivity import connected_cell_regions
+from angrid.geometry.queries.cell_connectivity import _visit_face_neighbors, connected_cell_regions
 from angrid.geometry.queries.cell_selection import walk_selection
 
 
@@ -22,6 +23,36 @@ def walk(cells, frontier=()):
 
 
 class CellConnectivityTests(TestCase):
+    def test_contact_order_and_budget_against_integer_box_intersections(self):
+        rng = random.Random(310)
+        # Build disjoint octants while keeping their integer boxes independently of Morton decoding.
+        def boxes(depth, code, low, width):
+            if depth and (depth == 4 or rng.random() < 0.65):
+                return [(depth, code, low, [x + width for x in low])]
+            out = []
+            for child in range(8):
+                corner = [x + (width // 2) * ((child >> axis) & 1) for axis, x in enumerate(low)]
+                out.extend(boxes(depth + 1, code * 8 + child, corner, width // 2))
+            return out
+
+        for _ in range(6):
+            cells = sorted(boxes(0, 0, [0, 0, 0], 16))
+            expected = []
+            for i, (_, _, low, high) in enumerate(cells):
+                touching = []
+                for j, (_, _, other_low, other_high) in enumerate(cells[:i]):
+                    lengths = [min(b, d) - max(a, c) for a, b, c, d in zip(low, high, other_low, other_high)]
+                    if min(lengths) == 0 and lengths.count(0) == 1:
+                        axis = lengths.index(0)
+                        touching.append((axis, high[axis] == other_low[axis], j))
+                expected.extend((i, j) for _, _, j in sorted(touching))
+            addresses = [(d, m) for d, m, _, _ in cells]
+            for limit in (0, 1, len(expected) // 2, len(expected), len(expected) + 1):
+                actual = []
+                done, count, _ = _visit_face_neighbors(addresses, 4, limit, lambda i, j: actual.append((i, j)))
+                self.assertEqual(actual, expected[:limit])
+                self.assertEqual((done, count), (len(expected) <= limit, len(actual)))
+
     def test_mixed_depth_face_contacts_include_all_finer_neighbors(self):
         # Four separate finer islands on the x=4 plane contact the big cube.
         big = cell(1, 0, 0, 0, "solid")

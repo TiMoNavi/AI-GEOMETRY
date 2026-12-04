@@ -80,7 +80,7 @@ def _group(parts, entity_id):
     return _Region(bounds, {"entity_id": entity_id, "part_id": None}, children)
 
 
-def source_surface(world, entity, part_id, assets, load_mesh, *, indexed_only=False):
+def source_surface(world, entity, part_id, assets, load_mesh, *, indexed_only=False, prefer_bvh=False):
     """Return a lazy surface-region tree and its count of indexed source faces."""
     ref = entity.get("geometry_ref")
     if not ref:
@@ -106,7 +106,11 @@ def source_surface(world, entity, part_id, assets, load_mesh, *, indexed_only=Fa
         if _coverage(part, count) != "conservative_complete":
             return None, 0
         face_count += count
-        roots.append(_part_root(entity, part, tree, read, lambda name=name: load_mesh(ref, name), read_faces))
+        bvh = asset.read_surface_bvh(name) if prefer_bvh and indexed_only and isinstance(asset, IndexedAsset) else None
+        if bvh is None:
+            roots.append(_part_root(entity, part, tree, read, lambda name=name: load_mesh(ref, name), read_faces))
+        else:
+            roots.append(bvh.root(entity, name, read_faces))
     if not roots:
         raise WorldError(f"unknown geometry part_id: {part_id}")
     return _group(roots, entity["id"]), face_count

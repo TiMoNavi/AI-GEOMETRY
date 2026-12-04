@@ -1,11 +1,12 @@
 """Disjoint part-local octree selections and budgeted traversal of their occupancy."""
 
 from fractions import Fraction
+from itertools import product
 from math import ceil, floor, prod
 
 from ...core.errors import WorldError
 from ...core.validation import finite_number
-from ..assets.voxel_assets import MAX_OCTREE_DEPTH, _decode_morton
+from ..assets.voxel_assets import MAX_OCTREE_DEPTH, _decode_morton, _morton_path
 from .cell_slice import _slice_layer
 
 
@@ -104,8 +105,31 @@ def normalize_regions(regions, max_depth):
     return result
 
 
-def regions_covering_local_box(tree, local_box_m, depth, *, max_regions=65536):
-    """Return a conservative coarse-cell cover of an asset-local box."""
+def _dyadic_spans(indices):
+    """Partition a grid interval into maximal aligned power-of-two spans."""
+    start, stop = indices.start, indices.stop
+    while start < stop:
+        size = 1 << ((stop - start).bit_length() - 1)
+        if start:
+            size = min(size, start & -start)
+        yield start, size
+        start += size
+
+
+def _canonical_box_cover(ranges, depth):
+    levels = [[] for _ in range(depth + 1)]
+    for block in product(*map(_dyadic_spans, ranges)):
+        # The shortest maximal span limits the cube. Its parent would cross
+        # the box on that axis, so no eight emitted cubes can merge further.
+        size = min(width for _, width in block)
+        level = depth - (size.bit_length() - 1)
+        axes = [range(lo // size, (lo + width) // size) for lo, width in block]
+        levels[level].extend(_morton_path(point, level) for point in product(*axes))
+    return [_address(level, code) for level, codes in enumerate(levels) for code in sorted(codes)]
+
+
+def regions_covering_local_box(tree, local_box_m, depth, *, max_regions=65536, canonical=False):
+    """Cover a local box at the requested resolution, optionally merging complete siblings."""
     if type(depth) is not int or not 0 <= depth <= tree["max_depth"]:
         raise WorldError("region depth must be within the octree address range")
     if type(max_regions) is not int or max_regions < 0:
@@ -125,6 +149,9 @@ def regions_covering_local_box(tree, local_box_m, depth, *, max_regions=65536):
                                  f"Narrow local_box_m, or first locate candidates at depth {depth - shift} "
                                  f"({candidate_count} cells) and refine only their regions.")
         raise WorldError(f"local_box_m covers {count} cells, exceeding the {max_regions}-cell limit")
+
+    if canonical:
+        return _canonical_box_cover(ranges, depth)
 
     regions = []
     for x in ranges[0]:

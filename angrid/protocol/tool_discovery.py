@@ -6,6 +6,7 @@ from .tools import AGENT_DIAGNOSTIC_TOOLS, TOOL_REGISTRY
 
 
 _WORDS = re.compile(r"[a-z0-9]+|[\u3400-\u9fff]+")
+_IDENTIFIERS = re.compile(r"[a-z0-9_-]+")
 _EXCLUDED_SOURCE = re.compile(
     r"(?:禁止|无需|不要|避免|不)(?:使用|用|读取|读)?(?:原始网格|源网格|源曲面|源面|三角面)"
     r"|\b(?:without|no|avoid|do not use)\s+(?:the\s+)?(?:source\s+)?(?:mesh|triangles)\b"
@@ -14,6 +15,144 @@ _STOP_WORDS = set(
     "a an and are as at be by can do does for from how i in into is it me of on or "
     "please that the these this to tool tools using with".split()
 )
+
+# Technical names for explicit spatial diagnostics, in local asset coordinates.
+_SPATIAL_ALIASES = {
+    "openvdb": "material-vdb", "vdb": "material-vdb", "批量查询最细格材料": "material-vdb",
+    "hdda": "trace-segment", "分层射线": "trace-segment", "线段材料区间": "trace-segment",
+    "射线穿越材料区间": "trace-segment", "追踪线段穿过的材料区间": "trace-segment",
+    "子树共享统计": "dag-stats", "dag选格": "select-dag", "砖页选格": "select-brick",
+    "有符号距离场": "signed-distance", "sdf": "signed-distance",
+    "dual contouring": "dual-contour", "对偶轮廓重建": "dual-contour",
+    "距离场候选点排序": "rank-points",
+}
+
+
+def _spatial_ops(properties):
+    return {option["properties"]["op"]["const"] for option in properties.get("operations", {})
+            .get("items", {}).get("oneOf", ()) if "const" in option.get("properties", {}).get("op", {})}
+
+
+_SPATIAL_TOOL = "geometry-query-spatial"
+_KNOWN_SPATIAL_OPS = _spatial_ops(TOOL_REGISTRY[_SPATIAL_TOOL].properties)
+
+
+_PLAN_ID = re.compile(r"(?<![\w-])[a-z][a-z0-9]*(?:[-_][a-z0-9]+)+(?![\w-])", re.ASCII)
+_PLAN_UNDECIDED = re.compile(
+    r"若|如果|必要时|可选|备选|视情况|考虑|是否|如需|否则|也可|择一|二选一|"
+    r"(?:不|未|无)(?:要|需|用|必|能|采用|使用|选择|执行|进行|做|允许|支持|适用)|禁止|避免|跳过|"
+    r"不得|不应|不宜|勿|\b(?:if|unless|optional|not|avoid|without|skip|consider)\b", re.ASCII)
+_PLAN_ALTERNATIVES = re.compile(r"或者|或改|或用|或选|或做|也可|二选一|择一|\b(?:or|alternatively)\b", re.ASCII)
+_PLAN_REFERENCE = re.compile(
+    r"复用|引用|已有|上一步|曾经|已经|备忘|示例|原理|可行性|名为|命名|标签|文件名|"
+    r"\b(?:reuse|previous|example|named|existing result)\b", re.ASCII)
+_PLAN_ACTION = re.compile(r"使用|采用|执行|进行|查询|做|调用|计算|用|遍历|穿越|\b(?:use|run|query|perform|trace|traverse)\b",
+                          re.ASCII)
+# A technology or a requested output in isolation does not select an executable operation.
+_PLAN_ALIASES = {alias: op for alias, op in _SPATIAL_ALIASES.items()
+                 if alias not in {"vdb", "openvdb", "sdf", "有符号距离场", "线段材料区间"}}
+
+
+def planned_operation_ids(steps):
+    """Read chosen catalog methods from plan text without treating fallbacks as decisions."""
+    known = TOOL_REGISTRY.keys() | _KNOWN_SPATIAL_OPS
+    chosen = {}
+    for step in steps:
+        if not isinstance(step, str):
+            continue
+        for sentence in re.split(r"[。；;！？!?\n]", step.casefold()):
+            if _PLAN_ALTERNATIVES.search(sentence):
+                continue
+            for clause in re.split(r"[,，]", sentence):
+                if _PLAN_UNDECIDED.search(clause) or "或" in clause:
+                    break  # A conditional can govern the clauses after its comma.
+                if _PLAN_REFERENCE.search(clause):
+                    continue
+                named = set(_PLAN_ID.findall(clause)) & known
+                named.discard(_SPATIAL_TOOL)  # The batch group alone does not choose a measurement.
+                if _PLAN_ACTION.search(clause):
+                    for alias, op in _PLAN_ALIASES.items():
+                        if alias.isascii():
+                            matched = re.search(r"(?<![a-z0-9_-])" + re.escape(alias) + r"(?![a-z0-9_-])", clause)
+                        else:
+                            matched = alias in clause
+                        if matched:
+                            named.add(op)
+                    # In a cell traversal the ray is bounded and the evidence is the stored cell sequence.
+                    if ("线段" in clause and re.search(r"穿越|遍历|穿格", clause)
+                            and re.search(r"体素|voxel|立方格|叶格|格树|四态", sentence)
+                            and not re.search(r"三角|源面|网格", clause)):
+                        named.add("trace-segment")
+                if len(named) == 1:
+                    chosen[next(iter(named))] = None
+    return list(chosen)
+
+
+def _call_signature(definition, spatial_op):
+    schema = definition.get("inputSchema", {})
+    props = schema.get("properties")
+    if props is None or schema.keys() - {"type", "required", "properties", "additionalProperties"}:
+        # Conditional and alternative inputs need the complete schema from describe_tool.
+        return None
+    required = {}
+    for name in schema.get("required", ()):
+        field = props.get(name)
+        if not isinstance(field, dict):
+            return None
+        if name == "operations" and definition["name"] == _SPATIAL_TOOL:
+            field = {k: v for k, v in field.items() if k != "items"}
+        elif "properties" in field or "oneOf" in field or "anyOf" in field:
+            return None
+        required[name] = field
+    result = {"required": required}
+    envelope = definition.get("required_envelope")
+    if envelope is None and not definition.get("annotations", {}).get("readOnlyHint"):
+        return None  # Old servers omit write-envelope metadata.
+    if envelope:
+        result["required_envelope"] = envelope
+    optional = [name for name in props if name not in required]
+    if optional:
+        result["optional"] = optional
+    if definition["name"] == _SPATIAL_TOOL:
+        if "operations" not in required:
+            return None
+        options = {}
+        for option in props.get("operations", {}).get("items", {}).get("oneOf", ()):
+            fields = option.get("properties", {})
+            op = fields.get("op", {}).get("const")
+            names = option.get("required", ())
+            if (not isinstance(op, str) or op in options or "op" not in names
+                    or not set(names) <= fields.keys()
+                    or option.keys() - {"type", "properties", "required", "additionalProperties"}):
+                return None
+            if spatial_op is None or op == spatial_op:
+                args = [name for name in names if name != "op"]
+                if spatial_op is None:
+                    options[op] = args
+                else:
+                    options[op] = {"required": {name: fields[name] for name in args},
+                                   "optional": [name for name in fields if name != "op" and name not in args]}
+        if not options:
+            return None
+        result["operations_by_op"] = options
+    return result
+
+
+def _call_template(definition, signature, spatial_op):
+    """Build the MCP call_tool arguments using placeholders for task-specific values."""
+    arguments = {name: f"<{name}>" for name in signature["required"]}
+    arguments.update({name: f"<{name}>" for name in signature.get("required_envelope", ())})
+    if "operations_by_op" in signature:
+        operation = {"op": spatial_op or "<op>"}
+        if spatial_op:
+            for name in signature["operations_by_op"][spatial_op]["required"]:
+                operation[name] = f"<{name}>"
+        arguments["operations"] = [operation]
+    template = {"name": definition["name"], "arguments": arguments}
+    if definition["name"] in AGENT_DIAGNOSTIC_TOOLS or definition.get("agent_visibility") == "diagnostic":
+        template["include_diagnostics"] = True
+    return template
+
 
 # Direct translations of operation and parameter words in the tool catalog.
 # These can be used in a task brief without recommending a method for a contest object.
@@ -39,6 +178,7 @@ _CATALOG_TERMS = {
     "候选格": "candidate cells",
     "排序 优先级 挑选 挑出": "prioritize",
     "体素 立方格": "voxel cells",
+    "放置 摆放 实例化": "instantiate",
     "叶格 叶节点": "leaf cell",
     "表面 曲面": "surface",
     "读取 读回": "read",
@@ -332,10 +472,23 @@ def search_tools(definitions, query, limit=6, include_diagnostics=False, *, lite
     definitions = list(definitions)
     # An exact operation ID asks about availability in the connected catalog.
     # Include this client's known IDs so an older server cannot silently replace a missing operation.
-    exact_id = query in TOOL_REGISTRY or any(d["name"].casefold() == query for d in definitions)
+    known_ids = TOOL_REGISTRY.keys() | {d["name"].casefold() for d in definitions}
+    exact_id = query in known_ids
+    identifiers = set(_IDENTIFIERS.findall(query)) if literal_only and not exact_id else set()
+    named_ids = known_ids & identifiers
+    named_id = next(iter(named_ids)) if len(named_ids) == 1 else None
     definitions = visible_tools(definitions, include_diagnostics=include_diagnostics)
+    spatial_op = None
     if exact_id:
         definitions = [d for d in definitions if d["name"].casefold() == query]
+    else:
+        # Suboperation availability comes from the connected profile's schema, including older servers.
+        op = _SPATIAL_ALIASES.get(query, query.replace(" ", "-"))
+        if op in _KNOWN_SPATIAL_OPS:
+            spatial_op = op
+            definitions = [d for d in definitions if d["name"] == _SPATIAL_TOOL
+                           and op in _spatial_ops(d.get("inputSchema", {}).get("properties", {}))]
+            query = _SPATIAL_TOOL
     words = _words(query)
     for phrases, translations in _CATALOG_TERMS.items():
         if any(phrase in query for phrase in phrases.split()):
@@ -345,12 +498,22 @@ def search_tools(definitions, query, limit=6, include_diagnostics=False, *, lite
     })
     preview_only = "preview" in words and words.isdisjoint({"apply", "commit", "write"})
     terms, preferred, voxel_query = (words, (), False) if literal_only else _guided_terms(query, words)
+    # A single placement is exactly one row of the batch operation. Keep the old
+    # ID callable and searchable by name, and recommend it on older servers.
+    single_placement = "instantiate_geometry_asset"
+    batch_placement = "model-instantiate-geometry-assets"
+    catalog_names = {definition["name"] for definition in definitions}
+    merge_placements = not exact_id and {single_placement, batch_placement} <= catalog_names
     matches = []
     for definition in definitions:
         name = definition["name"]
+        if merge_placements and name == single_placement:
+            continue
         title = definition.get("title") or name
         description = definition.get("description", "")
         name_words = _words(name) | _words(title)
+        if merge_placements and name == batch_placement:
+            name_words.update(_words(single_placement))
         schema_fields = definition.get("inputSchema", {}).get("properties", {})
         score = (6 * len(terms & name_words)
                  + 2 * len(terms & _words(description))
@@ -377,7 +540,7 @@ def search_tools(definitions, query, limit=6, include_diagnostics=False, *, lite
     matches.sort(key=lambda match: (not match[0], match[1], -match[2], match[3]))
 
     summaries = []
-    for _, _, _, name, definition in matches[:limit]:
+    for exact, _, _, name, definition in matches[:limit]:
         summary = {key: definition[key] for key in
                    ("description", "effect", "scope", "tool_group", "octree_usage", "agent_visibility")
                    if key in definition}
@@ -385,5 +548,17 @@ def search_tools(definitions, query, limit=6, include_diagnostics=False, *, lite
             summary["agent_visibility"] = "diagnostic"
         summary.update(name=name, title=definition.get("title") or name,
                        readOnlyHint=definition.get("annotations", {}).get("readOnlyHint"))
+        named_read = name.casefold() == named_id and summary["readOnlyHint"] is True
+        if literal_only and ((exact and (exact_id or spatial_op)) or named_read):
+            signature_op = spatial_op
+            if named_read and name == _SPATIAL_TOOL:
+                available = _spatial_ops(definition.get("inputSchema", {}).get("properties", {}))
+                named_ops = identifiers & (available | _KNOWN_SPATIAL_OPS)
+                if len(named_ops) == 1 and named_ops <= available:
+                    signature_op = next(iter(named_ops))
+            signature = _call_signature(definition, signature_op)
+            if signature is not None:
+                summary["call_signature"] = signature
+                summary["call_template"] = _call_template(definition, signature, signature_op)
         summaries.append(summary)
     return summaries

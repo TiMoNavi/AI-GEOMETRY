@@ -1,0 +1,293 @@
+{
+  "requests": [
+    {
+      "actions": [
+        [
+          "ALL_TOOLS",
+          "search_tools"
+        ]
+      ],
+      "usage": {
+        "input_tokens": 20634,
+        "cached_input_tokens": 10624,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 75,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 20709
+      }
+    },
+    {
+      "actions": [
+        [
+          "search_tools"
+        ]
+      ],
+      "usage": {
+        "input_tokens": 21006,
+        "cached_input_tokens": 16128,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 45,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 21051
+      }
+    },
+    {
+      "actions": [
+        [
+          "search_tools"
+        ]
+      ],
+      "usage": {
+        "input_tokens": 21803,
+        "cached_input_tokens": 10624,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 42,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 21845
+      }
+    },
+    {
+      "actions": [
+        [
+          "call_tool"
+        ]
+      ],
+      "usage": {
+        "input_tokens": 22004,
+        "cached_input_tokens": 16128,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 82,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 22086
+      }
+    },
+    {
+      "actions": [
+        [
+          "message"
+        ]
+      ],
+      "usage": {
+        "input_tokens": 22624,
+        "cached_input_tokens": 16128,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 162,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 22786
+      }
+    }
+  ],
+  "request_count": 5,
+  "usage": {
+    "input_tokens": 108071,
+    "cached_input_tokens": 69632,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 406,
+    "reasoning_output_tokens": 0,
+    "total_tokens": 108477
+  },
+  "answer": "`specimen/plate` 在局部 X 轴上的占据包围范围为 **[0, 1] m**，跨度为 **1 − 0 = 1 m**。两个端点取自该部件全部 512 个占据格的最外侧格面，格宽为 0.125 m。\n\n只读测量回执为 `list_geometry_parts` 的 `execution_id=1`，状态为 `ok`，包围盒依据为 `occupied_octree_cells`。对应工程 `293134ea18bb4e6eb7e5880d31352735` 的 `main` 分支、`step=1`、`world_version=1`、`revision=2`。",
+  "trace_in_rollout": null,
+  "mcp_unavailable_seconds_from_rollout_start": [],
+  "first_observed_mcp_available_seconds_from_rollout_start": 6.876,
+  "wall_seconds": 39.609,
+  "turn_ms": 38953,
+  "asset_ref": "sha256:b23b3aa7085babba4c869120c343998626837e0b281e4801fcd50543e3320a83",
+  "thread_id": "01a24195-8bfb-7e11-a360-007d65ae599e",
+  "model": "gpt-6.2-astra",
+  "effort": "high",
+  "calls": [
+    {
+      "tool": "list_geometry_parts",
+      "status": "ok",
+      "id": 1
+    }
+  ],
+  "workbench_token_usage": {
+    "input_tokens": 108071,
+    "cached_input_tokens": 69632,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 406,
+    "reasoning_output_tokens": 0,
+    "total_tokens": 108477,
+    "source": "rollout_response_usage",
+    "by_model": {
+      "gpt-6.2-astra": {
+        "input_tokens": 108071,
+        "cached_input_tokens": 69632,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 406,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 108477
+      }
+    }
+  },
+  "workbench_usage_samples": 5,
+  "implementation_sha256": {
+    "angrid\\agent\\config.py": "67fd20f4b609e7bc9c2895907b082dd46d0d3cc079642e05475a7f837896be0e",
+    "angrid\\agent\\runtime.py": "0720eb20214660766c59faef470ef5cf186ac408a7a45272ec33537a35c4d8c5",
+    "angrid\\agent\\planner.py": "9a570ad77b66bb127d2d2c396e80acfe860bb48e2c91b944788c57325a31573e",
+    "angrid\\transport\\mcp.py": "34049e2216cf06100c8573db56e60c1907fe332723814fd1bdce1bcca6b2b843",
+    "angrid\\protocol\\tool_discovery.py": "3ec5d0ccaea81687a480ebc4f5b4b09876144a3794543b2c57333bf516df2434",
+    "angrid\\protocol\\tool_profiles.py": "855dad4ae5d4e8525bde0b14737bfe3f2073dc1feab879f66e630541ba9d05a8"
+  },
+  "planner": {
+    "wall_seconds": 16.859,
+    "requests": [
+      {
+        "segment": "compact",
+        "attempt": 1,
+        "event": "completed",
+        "elapsed_ms": 16813,
+        "usage": {
+          "input_tokens": 1586,
+          "output_tokens": 395,
+          "total_tokens": 1981,
+          "cached_input_tokens": 0
+        }
+      }
+    ],
+    "request_count": 1,
+    "usage": {
+      "input_tokens": 1586,
+      "output_tokens": 395,
+      "total_tokens": 1981,
+      "cached_input_tokens": 0
+    },
+    "brief": {
+      "tasks": [
+        "测定 plate 在局部 X 轴上的占据包围范围，并由同一对端点求跨度。"
+      ],
+      "constraints": [
+        "仅读取已就位的 plate，不改变模型或位姿；沿部件局部 X 轴测量，单位为米。"
+      ],
+      "inputs": [
+        "工程定位为 main 分支、step 1、world_version 1，目标为实体 specimen 的部件 plate。",
+        "plate 的占据语义为 solid_volume，最细格边长为 0.125 m；快照所列世界包围盒基于源几何，不是占据格实测结果。"
+      ],
+      "unknowns": [
+        "plate 占据格沿局部 X 轴的最小、最大外界坐标。"
+      ],
+      "deliverables": [
+        "提交一份关联当前工程快照和 specimen/plate 的测量回执，注明占据格证据、局部 X 区间 [x_min, x_max]（m）及跨度 x_max − x_min（m）。"
+      ],
+      "steps": [
+        "绑定上述快照与部件，核对局部 X 轴后，只读查询覆盖整件的占据格包围盒；若返回的是局部占据范围，取其 X 两端并相减，记录回执即结束。",
+        "若查询未给出局部占据范围，则在同版部件的局部坐标中找出最左、最右占据格，确认两侧无更外围的占据格后，分别取左端格的左面和右端格的右面计算区间与跨度。"
+      ]
+    },
+    "scene": {
+      "branch": "main",
+      "step": 1,
+      "world_version": 1,
+      "entity_count": 1,
+      "entities": [
+        {
+          "id": "specimen",
+          "parent_id": null,
+          "world_translation_m": [
+            0,
+            0,
+            0
+          ],
+          "world_rotation_axes": [
+            1,
+            2,
+            3
+          ],
+          "kind": "model",
+          "world_bounds_m": {
+            "min": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "max": [
+              1.0,
+              1.0,
+              1.0
+            ]
+          },
+          "asset_ref": "sha256:b23b3aa7085babba4c869120c343998626837e0b281e4801fcd50543e3320a83",
+          "part_count": 1,
+          "parts_omitted": 0,
+          "parts": [
+            {
+              "part_id": "plate",
+              "voxel_size_m": 0.125,
+              "finest_cell_size_m": 0.125,
+              "occupancy_semantics": "solid_volume",
+              "closed_mesh": true,
+              "source_volume_classification": "solid_for_closed_meshes",
+              "world_bounds_m": {
+                "min": [
+                  0.0,
+                  0.0,
+                  0.0
+                ],
+                "max": [
+                  1.0,
+                  1.0,
+                  1.0
+                ]
+              },
+              "bounds_basis": "source_geometry_bounds_m"
+            }
+          ]
+        }
+      ],
+      "entities_omitted": 0,
+      "models": [],
+      "coordinate_space": "AnGrid world, Z-up, metres",
+      "bounds_basis": "World-axis-aligned envelopes of the transformed local boxes. Part bounds identify the source geometry or occupied-cell envelope used."
+    },
+    "templates": []
+  },
+  "end_to_end": {
+    "wall_seconds": 56.5,
+    "request_count": 6,
+    "usage": {
+      "input_tokens": 109657,
+      "output_tokens": 801,
+      "total_tokens": 110458,
+      "cached_input_tokens": 69632,
+      "cache_write_input_tokens": 0,
+      "reasoning_output_tokens": 0,
+      "uncached_input_tokens": 40025
+    }
+  },
+  "fixture": {
+    "task": "在当前已就位的 plate 部件上，测量它在局部 X 轴的占据包围范围和跨度，单位米，并给本工程的测量回执。",
+    "constraints": "仅观察给定部件，不改变模型。",
+    "asset": "1 m native plate, 0.125 m cell pitch, identity pose",
+    "reviewer": "skipped"
+  },
+  "verification": {
+    "expected_local_x_m": [0, 1],
+    "expected_span_m": 1,
+    "rollout_receipt": {
+      "operation": "list_geometry_parts",
+      "execution_id": "1",
+      "status": "ok",
+      "part_id": "plate",
+      "bounds_basis": "occupied_octree_cells",
+      "occupied_representation_bounds_m": {"min": [0, 0, 0], "max": [1, 1, 1]},
+      "occupied_voxel_count": 512,
+      "voxel_size_m": 0.125,
+      "source_triangle_reads": 0,
+      "stored_octree_node_rows": 0,
+      "branch": "main",
+      "head": 1,
+      "world_version": 1,
+      "revision": 2
+    },
+    "answer_and_measurement_match": true,
+    "model_actions": [
+      "Inspect host ALL_TOOLS for AnGrid search_tools",
+      "Search occupied bounds (includes diagnostics); list_geometry_parts ranked second without a call template",
+      "Search list_geometry_parts by exact name; obtain the template",
+      "Invoke list_geometry_parts on the immutable asset; use the existing part index",
+      "Answer citing execution_id=1"
+    ]
+  }
+}

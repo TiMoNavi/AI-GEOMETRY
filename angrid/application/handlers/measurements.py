@@ -345,7 +345,8 @@ class MeasurementHandlers:
             if ranges is None:
                 face_ids, stats = plane_face_candidates(
                     asset, part, plane_point_m, plane_normal, tolerance_m=tolerance_m, translation_m=shift,
-                    rotation_axes=axes, use_prismatic_profile=surface_policy == "indexed_only")
+                    rotation_axes=axes, use_prismatic_profile=surface_policy == "indexed_only",
+                    use_section_bvh=surface_policy == "indexed_only" and triangle_budget >= source_triangle_count)
             else:
                 face_ids = ranges(plane_point_m, tolerance_m)
                 stats = {"search_method": "axis_face_ranges", "section_coverage_basis": "source_triangle_axis_ranges",

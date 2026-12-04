@@ -77,7 +77,7 @@ def voxel_receipt(name, payload):
         view["parts"] = [_fields(part, (
             "part_id", "occupied_representation_bounds_m", "occupied_voxel_count", "boundary_voxel_count",
             "source_volume_classification", "occupancy_semantics", "voxel_size_m", "finest_cell_size_m",
-            "prismatic_profile_summary", "radial_bounds",
+            "prismatic_profile_summary", "radial_bounds", "projection_grids",
         )) for part in result["parts"]]
         payload["result"] = view
     elif name == "state_read" and "geometry_assets" in result:

@@ -18,6 +18,7 @@ from ..transport.call_log import visualization_receipt
 from .config import DEFAULT_CONFIG_PATH, PROJECT_ROOT, load_config, project_codex_home, subprocess_environment, write_codex_config
 from .store import AgentStore
 from .task_status import task_outcome
+from .token_usage import rollout_offset, rollout_usage, token_usage
 
 
 MAX_MESSAGE_LENGTH = 20_000
@@ -304,6 +305,10 @@ class AgentRuntime:
         turn_error = None
         exit_code = None
         usage_sample_index = 0
+        completed_usage = None
+        codex_home = None
+        active_thread = None
+        usage_offset = None
         started_monotonic = started_monotonic if started_monotonic is not None else monotonic()
         with tempfile.TemporaryFile(mode="w+t", encoding="utf-8", errors="replace") as stderr_capture:
             try:
@@ -332,8 +337,18 @@ class AgentRuntime:
                         arguments.extend(["--image", str(image_path)])
                 arguments.append("-")
                 command, use_shell = self._process_command(executable, arguments)
+                start_snapshot = None
+                if task_brief and self.documents is not None:
+                    from .planning_scene import solver_start_snapshot
+
+                    with self.documents.use(document_id) as session, session.locked_store() as database:
+                        start_snapshot = solver_start_snapshot(session, database, task_brief.get("planning_scene"))
+                environment = subprocess_environment(document_id, config, trace_id)
+                codex_home = environment.get("CODEX_HOME")
+                active_thread = thread_id
+                usage_offset = rollout_offset(codex_home, thread_id) if thread_id else 0
                 process = subprocess.Popen(command, cwd=work_directory,
-                                           env=subprocess_environment(document_id, config, trace_id),
+                                           env=environment,
                                            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=stderr_capture,
                                            text=True, encoding="utf-8", errors="replace", bufsize=1,
                                            shell=use_shell)
@@ -344,13 +359,16 @@ class AgentRuntime:
                     process.terminate()
                 if process.stdin is not None:
                     process.stdin.write(self._prompt(message, document_id, project_settings, config.tool_profile,
-                                                     task_brief=task_brief))
+                                                     task_brief=task_brief, start_snapshot=start_snapshot))
                     process.stdin.close()
                 for line in process.stdout or ():
                     event = self._parse_event(line)
                     if event is None:
                         continue
                     if event[0] == "thread":
+                        if thread_id and thread_id != event[1]:
+                            usage_offset = None
+                        active_thread = event[1]
                         store.set_thread_id(document_id, event[1])
                         store.set_turn_thread_id(document_id, trace_id, event[1])
                     elif event[0] == "assistant":
@@ -382,6 +400,7 @@ class AgentRuntime:
                         failure = event[1]
                     elif event[0] == "completed":
                         stream_error = None
+                        completed_usage = event[2] or completed_usage
                         if event[1]:
                             last_answer = self._redact(event[1], config.api_key)
                 return_code = process.wait()
@@ -423,7 +442,15 @@ class AgentRuntime:
                         process.wait(timeout=3)
                     except subprocess.TimeoutExpired:
                         process.kill()
+                        process.wait()
                 try:
+                    if process is not None and not usage_sample_index:
+                        samples = rollout_usage(codex_home, active_thread, usage_offset)
+                        for index, (model, request, cumulative) in enumerate(samples):
+                            store.add_turn_usage_sample(document_id, trace_id, index, model or config.model,
+                                                        request, cumulative, source="rollout_response_usage")
+                        if not samples and completed_usage:
+                            store.set_turn_reported_usage(document_id, trace_id, config.model, completed_usage)
                     store.finish_turn(document_id, trace_id, status=turn_status,
                                       duration_ms=round((monotonic() - started_monotonic) * 1000),
                                       error=turn_error, exit_code=exit_code)
@@ -437,7 +464,7 @@ class AgentRuntime:
 
     @staticmethod
     def _prompt(message: str, document_id: str, settings: dict, tool_profile: str = DEFAULT_TOOL_PROFILE,
-                *, task_brief: dict | None = None) -> str:
+                *, task_brief: dict | None = None, start_snapshot: dict | None = None) -> str:
         copy_guidance = (
             "需要独立工作副本时，在原工程调用 branch_project。接下来在同一 MCP 的 call_tool 外层传 "
             "working_copy_id=result.document.id，先用 history_read 取副本的 session_id、revision 和 world_version，"
@@ -480,22 +507,48 @@ class AgentRuntime:
             "完成格定位后仍有未决范围，或题目要求精确保留原曲面并裁切、封口时，才用必要的索引面或截面补证或编辑；若已有体素树却没有格定位回执，记录为流程缺口。不能把索引面步骤说成格内探索。每项结论引用实际执行的测格回执，并列出尚未排除的范围或误差。"
         ) if tool_profile == "voxel" else ""
         if task_brief is not None:
+            from .planner import planned_read_templates
+
             scene = task_brief.get("planning_scene")
             guidance = task_brief.get("solution_guidance")
+            spatial = ("按部件查有序穿格或批量格状态时，可按子操作名检索 geometry-query-spatial，"
+                       "搜索和执行诊断在外层传 include_diagnostics=true。同版部件合批，按实际覆盖范围解释。")
+            if tool_profile == "full":
+                spatial += "闭合源实体的有符号点距可批查；点排序只证明已复核候选，近似重建只验证重建件。"
             method = f"可选参考流程（按原题选用）\n{guidance}\n\n" if guidance else ""
-            snapshot = ("拆题时的工程快照\n" + json.dumps(scene, ensure_ascii=False) + "\n"
+            snapshot = ("拆题时的工程快照\n" + json.dumps(scene, ensure_ascii=False, separators=(",", ":")) + "\n"
                         if scene is not None else "")
+            if start_snapshot:
+                snapshot += ("本轮启动快照\n" + json.dumps(start_snapshot, ensure_ascii=False, separators=(",", ":"))
+                             + "\n资产引用可直接用于只读调用。绑定姿态时使用该分支和步骤；字段缺失或版本变化时才补读状态。\n")
+            templates = planned_read_templates(task_brief["brief"].get("steps", []), tool_profile)
+            if templates:
+                snapshot += ("计划提到的只读调用模板（使用当前快照和题面中的实际参数）\n"
+                             + json.dumps(templates, ensure_ascii=False, separators=(",", ":")) + "\n")
+            # The managed workspace cannot load the project skill. Keep its decision rules here.
+            managed_voxel = (
+                "voxel 以格取证。识别有歧义时从这次回执的 selection.regions 选择能区分解释的区域继续。"
+                "在 source_message 写明上次观察到了什么、为何选这支。候选超出预算才用 "
+                "geometry-prioritize-cell-regions（strategy=auto）。已有独立对象就复用；需独立变换时先用 "
+                "geometry-preview-split-components 预览再用 geometry-split-components。"
+                "完成格定位后仍有未决范围或题面明确要求保留原曲面时，按允许的来源补证，并标明实际依据。"
+            ) if tool_profile == "voxel" else ""
             return (
                 f"你是 AnGrid 解题 AI，当前工程 {document_id}，工具模式 {tool_profile}。"
                 "根据原题、限制和当前用户要求独立解题。拆题单中的步骤是建议，采用前核对公式和适用条件，几何结论以本工程实际回执为依据。"
-                "模型导入和几何操作使用绑定本工程的 MCP。用中英文操作词或完整工具名搜索目录，按需查看参数和读写性质。"
-                "先读当前工程状态，按拆题快照核对实体、部件和位姿。已就位的输入直接使用，只补充尚缺的模型。"
-                "先核实各子问共用的基准，把所选对象、坐标系、量纲和证据回执存为工程事实。"
-                f"{geometry_checks}"
+                "本工程 MCP 在工具运行器中的入口是 tools.mcp__angrid__call_tool({name,arguments})。"
+                "已知名称和参数可直接调用。陌生操作用 tools.mcp__angrid__search_tools({query})；"
+                "搜索成功时读取 structuredContent.tools，缺失时读取 content。查到 call_template 后将 <字段> 换为实际参数直接调用；查整组操作时按 operations_by_op "
+                "填所选 op 的必填项。有未说明的条件或可选字段才用 tools.mcp__angrid__describe_tool({name})。"
+                f"{spatial}"
+                "复用当前快照中已就位的输入。最终答复可直接引用只读测量的 execution_id。"
+                "跨步骤需要留存基准或用户要求保存时再写工程事实。"
+                "多处支撑要求在每个状态逐个核对，报告每个部位的测量值、状态所在的工程快照及对应的实际工具回执，"
+                "其余部位缺证时逐项标为未核实。运动须覆盖所求路径。"
                 "按已确认的口径取证；用户允许自选时记录实际选择。口径改变时复测受影响的量。"
                 "对投影中心与投影并集面积、边界接触与内部重叠、网格实测与理想几何分别说明依据。"
                 f"{copy_guidance}"
-                f"{voxel_guidance}"
+                f"{managed_voxel}"
                 "需要交付模型时，把每种成品保存在工程快照中，报告交付对象、分支、步骤及实际几何证据。"
                 "最终 GLB 的导出、文件回读和发布统一交给验证 AI。"
                 "任务资料仅使用用户提供的题面、附件和本工程记录。题目另行要求的脚本、表格等文件保存在当前目录。"
@@ -640,8 +693,10 @@ class AgentRuntime:
             info = data.get("info")
             if not isinstance(info, dict):
                 return None
-            request_usage = AgentRuntime._token_usage(info.get("last_token_usage"))
-            cumulative_usage = AgentRuntime._token_usage(info.get("total_token_usage"))
+            request_usage = token_usage(info.get("last_token_usage"))
+            cumulative_usage = token_usage(info.get("total_token_usage"))
+            if request_usage is None and cumulative_usage is None:
+                return None
             usage_model = data.get("model") or info.get("model")
             return "usage", {
                 "request": request_usage,
@@ -652,7 +707,7 @@ class AgentRuntime:
             return "thread", data["thread_id"]
         if kind in {"turn.completed", "task_complete"}:
             final = data.get("last_agent_message")
-            return "completed", final.strip() if isinstance(final, str) else None
+            return "completed", final.strip() if isinstance(final, str) else None, token_usage(data.get("usage"))
         if kind in {"turn.failed", "error"}:
             detail = data.get("message")
             if not isinstance(detail, str):
@@ -683,17 +738,6 @@ class AgentRuntime:
             item_id = item.get("id")
             return ("activity", activity, item_id) if isinstance(item_id, str) else ("activity", activity)
         return None
-
-    @staticmethod
-    def _token_usage(value):
-        if not isinstance(value, dict):
-            return None
-        fields = (
-            "input_tokens", "cached_input_tokens", "cache_write_input_tokens",
-            "output_tokens", "reasoning_output_tokens", "total_tokens",
-        )
-        return {key: value[key] for key in fields
-                if type(value.get(key)) is int and value[key] >= 0}
 
     @staticmethod
     def _mcp_activity(item: dict, phase: str) -> str:

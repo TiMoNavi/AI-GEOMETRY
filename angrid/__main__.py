@@ -1,6 +1,9 @@
 """Command-line entry points for the AnGrid world, replay and local tool service."""
 
 import argparse
+from contextlib import closing
+import json
+from pathlib import Path
 import sys
 
 from .application.session import Session, run_demo
@@ -22,6 +25,10 @@ def main():
     play.add_argument("record")
     play.add_argument("--step", type=int, help="0 = initial, default = last step")
     play.add_argument("--output", help="write restored world and selection as JSON")
+    spatial = commands.add_parser("spatial", help="query an archived part using one JSON operation or batch on stdin")
+    spatial.add_argument("project", type=Path, help="exported .angrid document")
+    spatial.add_argument("--asset-ref", required=True, help="immutable asset reference")
+    spatial.add_argument("--part", required=True, help="part ID in that asset")
     service = commands.add_parser("serve", help="serve one local workbench tool session")
     service.add_argument("--record", help="initial record (default: bundled three-step demo)")
     service.add_argument("--db", help="SQLite workspace to create or reopen (overrides ANGRID_DB)")
@@ -30,6 +37,23 @@ def main():
     args = parser.parse_args()
 
     try:
+        if args.command == "spatial":
+            from .application.documents import Documents
+            from .core.world import new_world
+
+            operations = json.load(sys.stdin)
+            if isinstance(operations, dict):
+                operations = [operations]
+            with closing(Documents(Session(new_world()), None)) as docs:
+                with args.project.open("rb") as source:
+                    copied = docs.import_file(source, args.project.stat().st_size)
+                with docs.use(copied["id"]) as session:
+                    response = session.invoke("geometry-query-spatial", {
+                        "asset_ref": args.asset_ref, "part_id": args.part, "operations": operations})
+                    if response["status"] != "ok":
+                        raise WorldError(response["error"])
+                    print(json.dumps(response["result"], allow_nan=False, separators=(",", ":")))
+            return 0
         if args.command == "serve":
             from .transport.server import serve
             serve(args.record, args.port, args.watch_stdin, args.db)

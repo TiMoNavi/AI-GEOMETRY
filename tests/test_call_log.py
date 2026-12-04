@@ -10,6 +10,43 @@ from tests.test_documents import call, request, serve
 
 
 class ExecutionJournalTests(unittest.TestCase):
+    def test_spatial_batch_scopes_survive_journal_and_model_compaction(self):
+        from angrid.agent.project_evidence import collect_project_evidence, model_evidence
+        from angrid.application.documents import Documents
+        from angrid.application.session import Session
+        from angrid.core.world import new_world
+        from angrid.geometry.assets.native_geometry import generate_plate_asset
+
+        with closing(Session(new_world())) as session, closing(Documents(session, None)) as documents, \
+                closing(CallLog(":memory:")) as journal:
+            asset = generate_plate_asset(width_m=.5, depth_m=.5, thickness_m=.5, voxel_size_m=.25)
+            ref = asset["asset_ref"]
+            with session.locked_store() as store:
+                store.put_asset(ref, asset)
+            ops = ([{"op": "select-dag", "max_nodes": 2}] * 6
+                   + [{"op": "rank-points", "points": [[0, 0, 0], [1, 1, 1], [2, 2, 2]],
+                       "threshold_m": 0, "limit": 1, "resolution": 3},
+                      {"op": "dual-contour", "resolution": 3}]
+                   + [{"op": "dag-stats"}] * 10)
+            args = {"asset_ref": ref, "part_id": "plate", "operations": ops}
+            tool = "geometry-query-spatial"
+            run = journal.start("default", {"tool": tool, "args": args}, "mcp", "trace", None)
+            response = session.invoke(tool, args)
+            self.assertEqual(response["status"], "ok", response.get("error"))
+            run.finish(response, 200)
+            self.assertNotIn("operation_scopes", response["result"])
+            evidence = collect_project_evidence(documents, journal, "default", ["trace"])
+            saved = model_evidence(evidence)["records"][f"call:{run.row_id}"]["result"]
+            self.assertEqual(saved["operation_count"], len(ops))
+            self.assertEqual(saved["omitted_operation_scopes"], 2)
+            scopes = saved["operation_scopes"]
+            self.assertFalse(scopes["0"]["complete"])
+            self.assertGreater(scopes["0"]["pending_regions"], 0)
+            rank = scopes["6"]
+            self.assertEqual((rank["verified_candidates"], rank["candidate_count"], rank["complete"]), (1, 3, False))
+            self.assertEqual(scopes["7"]["geometry_basis"], "approximate_dual_contour")
+            self.assertFalse(scopes["7"]["topology_certified"])
+
     def test_query_selections_preserve_input_and_returned_addresses_beyond_the_preview(self):
         ref = {"entity_id": "item", "part_id": "part", "asset_ref": "asset"}
         requested = [{"depth": 3, "morton": m} for m in (30, 11, 15, 3, 2, 7, 44, 44)]
@@ -595,6 +632,16 @@ class ExecutionJournalTests(unittest.TestCase):
         self.assertEqual(preview["section"]["stop_reason"], "closed_contours")
         self.assertEqual(preview["offset_m"], .125)
         self.assertEqual(record["trace_id"], "inspect-1")
+
+    def test_split_readback_survives_journal_preview_budget(self):
+        checks = {"positive": {"fully_retained_source_faces": 120, "max_retained_vertex_error_m": 0.0}}
+        edit = {"positive": {"source_face_ids": list(range(140))}, "seam_contours_world_m": [],
+                "stored_mesh_checks": checks}
+        with closing(CallLog(":memory:")) as journal:
+            call = journal.start("default", {"tool": "geometry-split-part"}, "mcp", "edit", None)
+            call.finish({"status": "ok", "result": {"step": {"geometry_edit": edit}}}, 200)
+            record, = journal.page("default", limit=1, order="asc")["calls"]
+        self.assertEqual(record["result"]["stored_mesh_checks"], checks)
 
     def test_finding_keeps_all_receipt_links_after_detailed_measurements(self):
         links = [str(i) for i in range(1, 32)]

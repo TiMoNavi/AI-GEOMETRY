@@ -315,15 +315,29 @@ def validate_voxel_asset(asset):
     return asset
 
 
+# Nine interleaved Morton bits contain three consecutive bits of each axis.
+_MORTON_XYZ = tuple(
+    tuple(sum(((code >> (3 * level + axis)) & 1) << level for level in range(3))
+          for axis in range(3))
+    for code in range(512)
+)
+
+
 def _decode_morton(morton, depth):
-    coordinate = [0, 0, 0]
-    for level in range(depth):
-        shift = (depth - level - 1) * 3
-        octant = (morton >> shift) & 7
-        coordinate[0] = coordinate[0] * 2 + (octant & 1)
-        coordinate[1] = coordinate[1] * 2 + ((octant >> 1) & 1)
-        coordinate[2] = coordinate[2] * 2 + ((octant >> 2) & 1)
-    return coordinate
+    if depth <= 0:
+        return [0, 0, 0]
+    code = morton & ((1 << (3 * depth)) - 1)
+    x, y, z = _MORTON_XYZ[code & 511]
+    code >>= 9
+    shift = 3
+    while code:
+        dx, dy, dz = _MORTON_XYZ[code & 511]
+        x |= dx << shift
+        y |= dy << shift
+        z |= dz << shift
+        shift += 3
+        code >>= 9
+    return [x, y, z]
 
 
 def _cell_bounds(tree, depth, morton):

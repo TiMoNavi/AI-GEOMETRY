@@ -99,7 +99,7 @@ def write_codex_config(document_id: str, config: AgentConfig, port: int, trace_i
         f'command = {json.dumps(python_path)}',
         'args = ' + json.dumps(adapter_args),
         'cwd = ' + json.dumps(str(PROJECT_ROOT)),
-        *(['tools.call_tool.approval_mode = "approve"'] if task_brief else []),
+        *(['required = true', 'tools.call_tool.approval_mode = "approve"'] if task_brief else []),
         *([f'env = {{ "ANGRID_TRACE_ID" = {json.dumps(trace_id)} }}'] if trace_id else []),
         'startup_timeout_sec = 30',
         'tool_timeout_sec = 360',

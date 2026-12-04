@@ -2,6 +2,7 @@
 
 DEFAULT_TOOL_PROFILE = "voxel"
 TOOL_PROFILES = ("voxel", "full")
+VOXEL_SPATIAL_OPERATIONS = frozenset({"dag-stats", "select-dag", "select-brick", "trace-segment", "material-vdb"})
 INDEXED_SURFACE_TOOLS = frozenset({
     "geometry-measure-projection", "geometry-query-projection-containment", "geometry-edit-linked-profiles",
     "geometry-split-part", "geometry-inspect-planar-patch", "geometry-offset-planar-patch",
@@ -24,6 +25,7 @@ VOXEL_TOOLS = frozenset({
     "geometry-transform-datum", "geometry-solve-translation", "geometry-measure-constraint",
     # Occupancy observations, cell combinations, measurements, edits and motion.
     "geometry-observe-cells", "geometry-select-cells", "geometry-combine-cells", "geometry-prioritize-cell-regions",
+    "geometry-query-spatial",
     "geometry-group-cells", "geometry-check-cell-passage", "geometry-track-cell-layers",
     "geometry-compare-cell-material", "geometry-measure-cell-support-contact", "geometry-fit-cell-datum", "geometry-measure-cell-datum-angle",
     "geometry-locate-cell-anchor", "geometry-bound-cell-volume",

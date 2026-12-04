@@ -5,7 +5,7 @@ from ...geometry.queries.geometry_point import query_point_to_part
 from ...geometry.queries.geometry_relations import query_entity_relation
 from ...geometry.queries.queries import query_cube_clearance
 from ...geometry.queries.scene_distance import query_scene_distance
-from ...core.rotation import IDENTITY
+from ...core.rotation import IDENTITY, is_lattice_rotation, rotation_matrix
 from ...core.errors import WorldError
 from ...core.validation import finite_number
 from ...core.world import cube_local_bounds_m, geometry_world, placed_bounds, world_poses
@@ -13,7 +13,7 @@ from ..sentinels import _OMITTED
 
 
 class EntityQueryHandlers:
-    def _geometry_locate_bounds(self, *, entity_id, part_id=None, branch=_OMITTED, step=_OMITTED):
+    def _geometry_locate_bounds(self, *, entity_id, part_id=None, branch=_OMITTED, step=_OMITTED, compare_to=_OMITTED):
         branch, step, world, _ = self._snapshot(branch, step)
         entity = next((item for item in world["entities"] if item["id"] == entity_id), None)
         if entity is None:
@@ -44,6 +44,25 @@ class EntityQueryHandlers:
                 "unit": "m", "geometry_basis": basis, "measurement_target": "conservative_location_envelope",
                 "local_bounds_m": bounds, "world_bounds_m": world_box,
                 "translation_m": list(shift), "rotation_axes": list(axes)}
+        if compare_to is not _OMITTED:
+            if not isinstance(compare_to, dict) or set(compare_to) != {"branch", "step"}:
+                raise WorldError("compare_to requires branch and step")
+            previous_branch, previous_step, previous, _ = self._snapshot(compare_to["branch"], compare_to["step"])
+            prior = next((item for item in previous["entities"] if item["id"] == entity_id), None)
+            comparison = {"branch": previous_branch, "step": previous_step, "world_version": previous["version"],
+                          "entity_id": entity_id, "exists": prior is not None}
+            if prior is not None:
+                old_axes, old_shift = world_poses(previous)[entity_id]
+                old_ref = prior.get("geometry_ref")
+                same_shape = old_ref == ref and prior.get("kind") != "assembly"
+                if same_shape and ref is None:
+                    same_shape = cube_local_bounds_m(previous, prior) == bounds
+                comparison.update(asset_ref=old_ref, geometry_version=prior["geometry_version"],
+                                  rotation_axes=list(old_axes), translation_m=list(old_shift),
+                                  same_local_geometry=same_shape,
+                                  same_world_pose=(rotation_matrix(old_axes) == rotation_matrix(axes)
+                                                   and old_shift == shift))
+            result["comparison_snapshot"] = comparison
         if selected:
             result["placement_measurement"] = {
                 "tool": "geometry-locate-cell-anchor", "basis": "indexed_surface",
@@ -153,17 +172,30 @@ class EntityQueryHandlers:
             raise WorldError("part_id must be a non-empty string")
         asset = self._store.indexed_asset(asset_ref, self._lock, part_ids=[part_id], include_surface=True)
         source_ref = asset.get("source_blob_ref")
+        translation = entity["translation_m"]
+        axes = entity.get("rotation_axes", IDENTITY)
+        key = (asset_ref, part_id, tuple(translation), tuple(axes)) if is_lattice_rotation(axes) else None
+
+        def save_bound(point, squared_lower):
+            with self._lock:
+                self._point_distance_bounds[key] = (point, squared_lower)
+                self._point_distance_bounds.move_to_end(key)
+                if len(self._point_distance_bounds) > 64:
+                    self._point_distance_bounds.popitem(last=False)
 
         def source_bytes():
             with self._lock:
                 return self._store.get_geometry_blob(source_ref) if source_ref else b""
 
         def query(suspend):
+            with self._lock:
+                prior = self._point_distance_bounds.get(key) if key is not None and threshold_m is not None else None
             return query_point_to_part(
                 asset, source_bytes, part_id, point_m,
-                translation_m=entity["translation_m"], rotation_axes=entity.get("rotation_axes", IDENTITY),
+                translation_m=translation, rotation_axes=axes,
                 triangle_budget=triangle_budget,
                 max_cells=max_cells, threshold_m=threshold_m, _suspend=suspend,
+                _prior_point_bound=prior, _save_point_bound=save_bound if key is not None else None,
             )
 
         return self._adaptive_query({"branch": branch, "step": step, "entity_id": entity_id,

@@ -1,0 +1,350 @@
+{
+  "part_local_coordinates": true,
+  "comparison_scope": "Every finest Morton cell; material label and complete ordered source-face IDs.",
+  "byte_scope": "Packed topology and face-posting arrays only; excludes source triangles, metadata, builder, query frontier, Python object overhead and SQLite.",
+  "query_scope": "Part roots are kept in part-local axes and explicitly translated into one frame. The transforms are synthetic fixtures, not the archived instance poses.",
+  "archives": {
+    "task07": {
+      "path": "result/task07/project.angrid",
+      "sha256": "813fd27ff38a0d2a446805ba1d2a5d031e3223124ba1d0172eeaf455085635b7"
+    },
+    "task09": {
+      "path": "result/task09/project.angrid",
+      "sha256": "911a42a4cf2d42bb932b26340644c13250fdd31c22eb976576bf599c473c923c"
+    }
+  },
+  "parts": {
+    "A002": {
+      "asset": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+      "part": "A002",
+      "header": {
+        "origin_m": [
+          -0.04999999999999982,
+          -0.10000000000000031,
+          -0.05
+        ],
+        "max_depth": 5,
+        "root_size_m": 3.2,
+        "default_leaf_state": "empty"
+      },
+      "packed": {
+        "explicit_nodes": 9322,
+        "branches": 1318,
+        "leaf_postings": 5004,
+        "face_id_count": 6024,
+        "packed_topology_bytes": 55932,
+        "packed_face_bytes": 64132
+      },
+      "finest_addresses_checked": 32768,
+      "state_counts": {
+        "boundary": 5004,
+        "solid": 13248,
+        "empty": 14516
+      },
+      "with_source_faces": 5004,
+      "source_face_mentions": 6024,
+      "changed_resolved_depth": 0,
+      "state_or_face_ref_mismatches": 0,
+      "production_probe_at_1_1_1_m": {
+        "depth": 2,
+        "morton": 7,
+        "state": "solid"
+      }
+    },
+    "A001": {
+      "asset": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+      "part": "A001",
+      "header": {
+        "origin_m": [
+          -0.050000762939454546,
+          -0.050000774860382124,
+          -0.05
+        ],
+        "max_depth": 5,
+        "root_size_m": 3.2,
+        "default_leaf_state": "empty"
+      },
+      "packed": {
+        "explicit_nodes": 3663,
+        "branches": 657,
+        "leaf_postings": 2082,
+        "face_id_count": 37066,
+        "packed_topology_bytes": 21978,
+        "packed_face_bytes": 164924
+      },
+      "finest_addresses_checked": 32768,
+      "state_counts": {
+        "empty": 27487,
+        "boundary": 2082,
+        "solid": 3199
+      },
+      "with_source_faces": 2082,
+      "source_face_mentions": 37066,
+      "changed_resolved_depth": 0,
+      "state_or_face_ref_mismatches": 0,
+      "production_probe_at_1_1_1_m": {
+        "depth": 2,
+        "morton": 7,
+        "state": "solid"
+      }
+    },
+    "surface": {
+      "asset": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854",
+      "part": "surface",
+      "header": {
+        "origin_m": [
+          -0.0999996185302745,
+          -0.03000020980834983,
+          -0.004999995231628418
+        ],
+        "max_depth": 6,
+        "root_size_m": 6.4,
+        "default_leaf_state": "unknown"
+      },
+      "packed": {
+        "explicit_nodes": 16040,
+        "branches": 3235,
+        "leaf_postings": 12805,
+        "face_id_count": 21170,
+        "packed_topology_bytes": 96240,
+        "packed_face_bytes": 187124
+      },
+      "finest_addresses_checked": 262144,
+      "state_counts": {
+        "unknown": 249339,
+        "boundary": 12805
+      },
+      "with_source_faces": 12805,
+      "source_face_mentions": 21170,
+      "changed_resolved_depth": 0,
+      "state_or_face_ref_mismatches": 0,
+      "production_probe_at_1_1_1_m": null
+    }
+  },
+  "queries": {
+    "separated_cube_sphere": {
+      "threshold_m": "1",
+      "translation_b_m": [
+        5,
+        0,
+        0
+      ],
+      "budget": 4096,
+      "production_check": {
+        "axis": "X",
+        "root_box_gap_lower_m_exact": "1013309486661631/562949953421312"
+      },
+      "result": {
+        "predicate": "all_material_pairs_at_least",
+        "threshold_m": "1",
+        "status": "certified",
+        "reason": "outer_cover_separated",
+        "lower_sq_m2": "1026796115758458133501087580161/316912650057057350374175801344",
+        "upper_sq_m2": null,
+        "witness": null,
+        "lower_candidate": [
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ],
+        "subjects": [
+          {
+            "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+            "part_id": "A002",
+            "translation_m": [
+              "0",
+              "0",
+              "0"
+            ]
+          },
+          {
+            "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+            "part_id": "A001",
+            "translation_m": [
+              "5",
+              "0",
+              "0"
+            ]
+          }
+        ],
+        "frontier_count": 1,
+        "counts": {
+          "popped": 0,
+          "expanded": 0,
+          "queued": 1,
+          "pruned_empty": 0,
+          "pruned_bound": 1,
+          "resolution_pairs": 0,
+          "frontier_peak": 1
+        }
+      }
+    },
+    "overlapping_cube_sphere": {
+      "threshold_m": "1",
+      "translation_b_m": [
+        0,
+        0,
+        0
+      ],
+      "budget": 4096,
+      "production_check": {
+        "world_point_m": [
+          1,
+          1,
+          1
+        ],
+        "production_solid_cells": [
+          {
+            "depth": 2,
+            "morton": 7,
+            "state": "solid"
+          },
+          {
+            "depth": 2,
+            "morton": 7,
+            "state": "solid"
+          }
+        ]
+      },
+      "result": {
+        "predicate": "all_material_pairs_at_least",
+        "threshold_m": "1",
+        "status": "excluded",
+        "reason": "solid_pair_below_threshold",
+        "lower_sq_m2": "0",
+        "upper_sq_m2": "0",
+        "witness": {
+          "pair": [
+            [
+              2,
+              7
+            ],
+            [
+              2,
+              7
+            ]
+          ],
+          "points_m": [
+            [
+              "3377699720527873/4503599627370496",
+              "12582899/16777216",
+              "54043195528445955/72057594037927936"
+            ],
+            [
+              "3377699720527873/4503599627370496",
+              "12582899/16777216",
+              "54043195528445955/72057594037927936"
+            ]
+          ]
+        },
+        "lower_candidate": [
+          [
+            2,
+            1
+          ],
+          [
+            2,
+            8
+          ]
+        ],
+        "subjects": [
+          {
+            "asset_ref": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+            "part_id": "A002",
+            "translation_m": [
+              "0",
+              "0",
+              "0"
+            ]
+          },
+          {
+            "asset_ref": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+            "part_id": "A001",
+            "translation_m": [
+              "0",
+              "0",
+              "0"
+            ]
+          }
+        ],
+        "frontier_count": 914,
+        "counts": {
+          "popped": 231,
+          "expanded": 230,
+          "queued": 1145,
+          "pruned_empty": 696,
+          "pruned_bound": 0,
+          "resolution_pairs": 0,
+          "frontier_peak": 915
+        }
+      }
+    },
+    "open_surface_against_itself_budgeted": {
+      "threshold_m": "0.001",
+      "translation_b_m": [
+        0,
+        0,
+        0
+      ],
+      "budget": 32,
+      "production_check": {
+        "has_solid_leaf": false,
+        "unresolved_is_not_a_truth_label": true
+      },
+      "result": {
+        "predicate": "all_material_pairs_at_least",
+        "threshold_m": "1/1000",
+        "status": "unresolved",
+        "reason": "visit_budget",
+        "lower_sq_m2": "0",
+        "upper_sq_m2": null,
+        "witness": null,
+        "lower_candidate": [
+          [
+            1,
+            2
+          ],
+          [
+            1,
+            7
+          ]
+        ],
+        "subjects": [
+          {
+            "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854",
+            "part_id": "surface",
+            "translation_m": [
+              "0",
+              "0",
+              "0"
+            ]
+          },
+          {
+            "asset_ref": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854",
+            "part_id": "surface",
+            "translation_m": [
+              "0",
+              "0",
+              "0"
+            ]
+          }
+        ],
+        "frontier_count": 225,
+        "counts": {
+          "popped": 32,
+          "expanded": 32,
+          "queued": 257,
+          "pruned_empty": 0,
+          "pruned_bound": 0,
+          "resolution_pairs": 0,
+          "frontier_peak": 225
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "fixture": "Axis-aligned native plate 1 x 1 x 1 m; pitch 1/8 m. Single disposable project and one managed solver turn. Hand-written brief for executor smoke; no new planner or reviewer invocation.",
+  "task": "检查工程中试件 specimen 的 plate 部件。沿部件局部米制坐标线段，从 (-0.5, 0.4375, 0.4375) 到 (1.5, 0.4375, 0.4375)，按起点到终点方向列出根域内连续的材料状态区间和距离。说明首次可能材料和首次确定实心各从哪里开始，取得本工程可追溯的测量依据。",
+  "model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "profile": "voxel",
+  "wall_seconds": 62.563,
+  "time_budget_s": 450,
+  "verification": "skipped",
+  "run_id": "a5ab6f9c6ec143cbaceebdbdb515cacf",
+  "status": "idle",
+  "turns": [
+    {
+      "status": "completed",
+      "duration_ms": 61234,
+      "model": "gpt-6.2-astra",
+      "reasoning_effort": "high",
+      "error": null,
+      "token_usage": null,
+      "total_token_usage": null
+    }
+  ],
+  "expected_intervals_m": [
+    [
+      "boundary",
+      0.5,
+      0.625
+    ],
+    [
+      "solid",
+      0.625,
+      1.375
+    ],
+    [
+      "boundary",
+      1.375,
+      1.5
+    ]
+  ],
+  "expected_first_possible_solid_m": [
+    0.5,
+    0.625
+  ],
+  "calls": [
+    {
+      "id": 1,
+      "tool": "history_read",
+      "status": "ok",
+      "spatial_ops": []
+    },
+    {
+      "id": 2,
+      "tool": "state_read",
+      "status": "ok",
+      "spatial_ops": []
+    },
+    {
+      "id": 3,
+      "tool": "geometry-query-spatial",
+      "status": "ok",
+      "spatial_ops": [
+        "trace-segment"
+      ]
+    },
+    {
+      "id": 4,
+      "tool": "project-save-finding",
+      "status": "ok",
+      "spatial_ops": []
+    }
+  ],
+  "answer": [
+    "沿 `specimen/plate` 的局部 +X 方向，从给定起点计距，**首次可能有材料在 0.500 m 处**，对应局部点 `(0, 0.4375, 0.4375) m`；**首次确定实心在 0.625 m 处**，对应局部点 `(0.125, 0.4375, 0.4375) m`。\n\n| 根域内状态（按行进顺序） | 局部 x 区间（m） | 距给定起点的沿程（m） | 段长（m） |\n|---|---:|---:|---:|\n| 边界格，可能有材料 | 0.000 至 0.125 | 0.500 至 0.625 | 0.125 |\n| 实心格，确定有材料 | 0.125 至 0.875 | 0.625 至 1.375 | 0.750 |\n| 边界格，可能有材料 | 0.875 至 1.000 | 1.375 至 1.500 | 0.125 |\n\n工程快照为 `main` 分支、步骤 `1`、世界版本 `1`。`state_read` 回执 `2` 确认该部件根域为局部 `[0,1]³ m`，最细格宽为 `0.125 m`。`geometry-query-spatial` 的 `trace-segment` 回执 `3` 依次读到一个边界格、四个连续实心格和一个边界格，覆盖根域内全部 `1.000 m`。两端边界格内的精确表面交点仍未确定。\n\n测量基准、逐格记录和合并区间已保存为工程事实 `specimen-plate-ordered-x-trace`，保存回执为 `4`。"
+  ],
+  "provider_reported_usage": {
+    "source": "CLI rollout token_usage_record for 9 unique response IDs; request sums matched the terminal turn_token_usage. Project agent turn had 0 persisted usage samples.",
+    "request_count": 9,
+    "input_tokens": 225247,
+    "cached_input_tokens": 169600,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 1386,
+    "reasoning_output_tokens": 0,
+    "total_tokens": 226633
+  },
+  "discovery_behavior": {
+    "source": "Actual CLI tool call trace",
+    "listed_mcp_wrappers": true,
+    "searched_spatial_entry_with_include_diagnostics": true,
+    "described_spatial_entry_with_include_diagnostics": true,
+    "spatial_actions": [
+      "trace-segment"
+    ]
+  },
+  "verification_from_unabridged_receipt": {
+    "raw_leaf_intervals": 6,
+    "merged_intervals_m": [
+      [
+        "boundary",
+        0.5,
+        0.625
+      ],
+      [
+        "solid",
+        0.625,
+        1.375
+      ],
+      [
+        "boundary",
+        1.375,
+        1.5
+      ]
+    ],
+    "first_possible_solid_m": [
+      0.5,
+      0.625
+    ],
+    "all_match_fixture": true
+  }
+}

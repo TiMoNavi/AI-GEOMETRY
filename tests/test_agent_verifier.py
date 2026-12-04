@@ -213,6 +213,17 @@ def test_citation_selection_distinguishes_receipts_from_measurements_and_follows
     assert "call:3" in packet["record_catalog"] and "call:999" not in packet["record_catalog"]
 
 
+def test_nested_note_citations_handle_cycles_and_ignore_links_from_failed_notes():
+    from angrid.agent.project_evidence import _cited_calls
+
+    records = {f"call:{i}": {"kind": "solver_note", "status": "ok", "result": {"evidence_call_ids": refs}}
+               for i, refs in [(1, ["2"]), (2, ["1", "3", "4"]), (4, ["5"])]}
+    records["call:3"] = {"kind": "tool_receipt", "status": "ok"}
+    records["call:4"]["status"] = "failed"
+    records["call:5"] = {"kind": "tool_receipt", "status": "ok"}
+    assert _cited_calls("call:1", records) == ({"call:1"}, {"call:2", "call:3", "call:4"})
+
+
 def test_slash_separated_receipts_in_measurement_table():
     from angrid.agent.project_evidence import _cited_calls
 

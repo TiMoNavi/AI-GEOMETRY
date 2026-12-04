@@ -5,8 +5,8 @@ import trimesh
 
 from ..queries.geometry_inspection import _part_occupied_bounds, _union_bounds
 from ..io.glb_voxelization import voxelize_glb
-from ..io.mesh_export import encode_source_mesh, translated_scene_glb
-from .mesh_partition import partition_mesh
+from ..io.mesh_export import _verify_glb_meshes, encode_source_mesh, translated_scene_glb
+from .mesh_partition import _signed_distances, partition_mesh
 from ..queries.plane_candidates import plane_face_candidates
 from ..assets.source_mesh import load_source_part_mesh
 from ..assets.volume import volume_counts
@@ -96,6 +96,8 @@ def edit_part(asset, source, part_id, plane=None, keep_side="both", *, indexed_a
     if "fallback_reason" in report:
         localization["fallback_reason"] = report["fallback_reason"]
     origin = .5 * mesh.bounds[0] + .5 * mesh.bounds[1]
+    distances, unit_normal = _signed_distances(mesh.vertices, np.asarray(plane[0]), np.asarray(plane[1]))
+    face_distances = distances[mesh.faces]
     outputs = {}
     for side, piece in (("negative", negative), ("positive", positive)):
         if keep_side not in ("both", side):
@@ -104,6 +106,25 @@ def edit_part(asset, source, part_id, plane=None, keep_side="both", *, indexed_a
         result, volume = _rebuilt_asset(part_id, piece, asset["voxel_size_m"], origin, surface_faces=face_index)
         after = result[0]
         face_ids = report[side]["source_face_ids"]
+        # Only triangles strictly outside the snapping band should survive unchanged.
+        sign = 1 if side == "positive" else -1
+        whole = np.all(sign * face_distances > report["tolerance_m"], axis=1)
+        labels = np.array([-1 if parent is None else parent for parent in face_ids])
+        restored = face_index[part_id]
+        retained = (labels >= 0) & whole[labels]
+        parents = labels[retained]
+        if not np.array_equal(np.sort(parents), np.flatnonzero(whole)):
+            raise WorldError("cut readback lost or duplicated a fully retained source triangle")
+        max_error = None
+        if len(parents):
+            # Partition may reverse a shell's winding while retaining vertex correspondence.
+            original = mesh.triangles[parents]
+            actual = restored[retained]
+            forward = np.linalg.norm(actual - original, axis=2).max(axis=1)
+            reverse = np.linalg.norm(actual - original[:, ::-1], axis=2).max(axis=1)
+            max_error = float(np.minimum(forward, reverse).max())
+        cap = restored[labels == -1]
+        cap_area = np.linalg.norm(np.cross(cap[:, 1] - cap[:, 0], cap[:, 2] - cap[:, 0]), axis=1).sum() / 2
         parent = {"asset_ref": asset["asset_ref"], "part_id": part_id,
                   "face_index_space": (selected.get("surface_evidence") or {}).get(
                       "face_index_space", "normalized_part_triangle_order"), "source_face_ids": face_ids}
@@ -117,6 +138,14 @@ def edit_part(asset, source, part_id, plane=None, keep_side="both", *, indexed_a
                 prior_ids[f] if f is not None else None for f in face_ids]}
         after["parts"][0]["cut_provenance"] = lineage
         after["asset_ref"] = _asset_digest(after)
+        topology, = _verify_glb_meshes(result[1])["meshes"]
+        report.setdefault("stored_mesh_checks", {})[side] = {
+            **topology, "asset_ref": after["asset_ref"], "parent_asset_ref": asset["asset_ref"],
+            "part_id": part_id, "coordinate_space": "asset_local",
+            "fully_retained_source_faces": len(parents), "max_retained_vertex_error_m": max_error,
+            "cap_face_count": len(cap), "stored_cap_area_m2": float(cap_area),
+            "max_cap_plane_distance_m": float(np.abs((cap - plane[0]) @ unit_normal).max()),
+        }
         if output_indexes is not None:
             output_indexes[after["asset_ref"]] = face_index
         outputs[side] = result

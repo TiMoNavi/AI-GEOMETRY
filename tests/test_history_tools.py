@@ -81,7 +81,7 @@ class HistoryTools(unittest.TestCase):
                          {"history_read", "capture_view", "state_read", "project-list-findings", "query_cube_clearance",
                           "query_scene_distance", "query_entity_relation", "geometry-transform-datum", "geometry-measure-constraint",
                           "geometry-solve-translation",
-                          "geometry-preview-split-components", "geometry-prioritize-cell-regions",
+                          "geometry-preview-split-components", "geometry-prioritize-cell-regions", "geometry-query-spatial",
                           "list_geometry_parts", "geometry-locate-bounds", "query_entity_bounds", "analyze_geometry_components",
                           "query_point_to_part", "geometry-measure-projection-distance",
                           "geometry-measure-projection", "geometry-measure-volume", "geometry-find-section",

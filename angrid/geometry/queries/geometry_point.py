@@ -35,6 +35,15 @@ def _cell_lower_squared(point, tree, depth, morton, frame):
                for p, lo, hi in zip(point, lower, upper))
 
 
+def _prior_bound_proves_threshold(prior, point, threshold_sq):
+    previous, bound_sq = prior
+    displacement_sq = sum((x - y) ** 2 for x, y in zip(previous, point))
+    # Distance to a fixed surface is 1-Lipschitz. Test
+    # sqrt(bound_sq) >= sqrt(displacement_sq) + threshold without rounding.
+    remainder = bound_sq - displacement_sq - threshold_sq
+    return remainder >= 0 and remainder ** 2 >= 4 * displacement_sq * threshold_sq
+
+
 def _classify_volume(result, part, mesh, local_point, remaining):
     geometry = part.get("native_geometry")
     if geometry is not None:
@@ -89,7 +98,8 @@ def _classify_volume(result, part, mesh, local_point, remaining):
 
 def query_point_to_part(asset, source_bytes, part_id, point_m, *,
                         translation_m=(0, 0, 0), rotation_axes=IDENTITY, triangle_budget=DEFAULT_TRIANGLE_BUDGET,
-                        max_cells=MAX_CELLS, threshold_m=None, _suspend=None):
+                        max_cells=MAX_CELLS, threshold_m=None, _suspend=None,
+                        _prior_point_bound=None, _save_point_bound=None):
     """Search source surfaces in increasing cell-distance order. Thresholds are inclusive."""
     indexed = isinstance(asset, IndexedAsset)
     if not indexed:
@@ -142,9 +152,17 @@ def query_point_to_part(asset, source_bytes, part_id, point_m, *,
     if not complete:
         return initial
     _, tree, read_node = next(octree_parts(asset, part_id))
-    frontier = Frontier()
-    frontier.push(_cell_lower_squared(search_point, tree, 0, 0, frame), (0, 0))
+    root_lower = _cell_lower_squared(search_point, tree, 0, 0, frame)
     threshold_sq = Fraction(threshold_m) ** 2 if threshold_m is not None else None
+    if (frame is None and _prior_point_bound is not None and threshold_sq is not None
+            and root_lower < threshold_sq and _prior_bound_proves_threshold(_prior_point_bound, point, threshold_sq)):
+        previous, bound_sq = _prior_point_bound
+        return dict(initial, distance_interval_m=[threshold_m, None], meets_threshold=True,
+                    stop_reason="threshold_decided", threshold_basis="prior_point_lipschitz",
+                    prior_point_m=[int(x) if x.denominator == 1 else float(x) for x in previous],
+                    prior_distance_lower_interval_m=list(distance_interval(bound_sq)))
+    frontier = Frontier()
+    frontier.push(root_lower, (0, 0))
     tested = set()
     best = mesh = None
     node_allowance = face_allowance = visited = 0
@@ -263,6 +281,8 @@ def query_point_to_part(asset, source_bytes, part_id, point_m, *,
         if _suspend is not None and result["stop_reason"] in (
                 "node_budget_reached", "triangle_budget_reached", "volume_triangle_budget_reached"):
             _suspend(search)
+        if frame is None and _save_point_bound is not None and visited and lower > root_lower:
+            _save_point_bound(point, lower)
         return result
 
     return search(max_cells, triangle_budget)

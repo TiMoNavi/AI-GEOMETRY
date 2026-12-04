@@ -13,7 +13,9 @@ from uuid import uuid4
 
 from ..geometry.queries.cell_selection import WHOLE_CELL_SCAN_SCOPES
 from ..protocol.tools import AGENT_DIAGNOSTIC_TOOLS
-from ..protocol.tool_profiles import DEFAULT_TOOL_PROFILE, INDEXED_SURFACE_TOOLS, TOOL_PROFILES, VOXEL_TOOLS
+from ..protocol.tool_profiles import (
+    DEFAULT_TOOL_PROFILE, INDEXED_SURFACE_TOOLS, TOOL_PROFILES, VOXEL_SPATIAL_OPERATIONS, VOXEL_TOOLS,
+)
 from .voxel_receipts import voxel_receipt
 
 
@@ -82,10 +84,14 @@ VOXEL_INSTRUCTIONS = (
 )
 
 _VOXEL_DESCRIPTIONS = {
+    "geometry-query-spatial": "Batch stored-cell diagnostics on one immutable part. Reuse DAG and brick layouts for "
+                              "selection, trace a segment in asset-local metres, or query material at finest-grid "
+                              "integer indices with OpenVDB.",
     "history_read": "Read the current cursor, a page of step summaries or one recorded step.",
     "state_read": "Read world poses, selection and voxel asset summaries at a recorded step. "
                   "Measure part supports and projections using geometry-measure-cells.",
-    "list_geometry_parts": "List part IDs, per-part occupied-cell envelopes, grid sizes and occupancy semantics. "
+    "list_geometry_parts": "List part IDs, per-part occupied-cell envelopes, grid sizes, occupancy semantics and "
+                           "stored projection/support grids (asset-local axis, kind and pitch). "
                            "Each occupied_representation_bounds_m encloses solid and boundary cells in asset coordinates.",
     "model-export-geometry": "Export occupied cells (voxel) or persisted part triangles (indexed) from a saved pose "
                              "to GLB. Use mode=parts for multiple indexed parts.",
@@ -109,6 +115,47 @@ _VOXEL_DESCRIPTIONS = {
 }
 
 
+def profile_catalog(definitions, profile):
+    """Filter freshly loaded definitions for both MCP discovery and solver handoff."""
+    if profile == "full":
+        return definitions
+    if profile != "voxel":
+        raise ValueError(f"Unknown tool profile: {profile}")
+    allowed = []
+    for definition in definitions:
+        name = definition["name"]
+        diagnostic = definition.get("agent_visibility") == "diagnostic" or name in AGENT_DIAGNOSTIC_TOOLS
+        if name not in VOXEL_TOOLS or (diagnostic and definition.get("annotations", {}).get("readOnlyHint") is not True):
+            continue
+        props = definition["inputSchema"]["properties"]
+        if name == "geometry-query-spatial":
+            items = props.get("operations", {}).get("items", {})
+            options = [option for option in items.get("oneOf", ())
+                       if option.get("properties", {}).get("op", {}).get("const") in VOXEL_SPATIAL_OPERATIONS]
+            if not options:
+                continue
+            items["oneOf"] = options
+        if name == "import_model":
+            scope = props.get("local_refinement", {}).get("properties", {}).get("scan_scope")
+            if scope:
+                scope["default"] = "local"
+        if name in INDEXED_SURFACE_TOOLS:
+            if "indexed_only" not in props.get("surface_policy", {}).get("enum", ()):
+                continue
+            props["surface_policy"] = {"type": "string", "enum": ["indexed_only"], "default": "indexed_only"}
+        if name == "model-export-geometry":
+            if "voxel" not in props.get("surface", {}).get("enum", ()):
+                continue
+            permitted = [s for s in ("voxel", "indexed") if s in props["surface"]["enum"]]
+            props["surface"] = {"type": "string", "enum": permitted, "default": "voxel"}
+        if name == "history_read":
+            definition["inputSchema"]["properties"].pop("include_record", None)
+        if name in _VOXEL_DESCRIPTIONS:
+            definition["description"] = _VOXEL_DESCRIPTIONS[name]
+        allowed.append(definition)
+    return allowed
+
+
 def tool_endpoint(url, document=None):
     """Bind this adapter to the file from a workbench link or an explicit document ID."""
     address = urlsplit(url)
@@ -129,7 +176,7 @@ def tool_endpoint(url, document=None):
     return urlunsplit((address.scheme, address.netloc, path, "", ""))
 
 
-def discovery_tools(tool_profile=DEFAULT_TOOL_PROFILE):
+def discovery_tools(tool_profile=DEFAULT_TOOL_PROFILE, *, task_brief=False):
     from mcp.types import Tool
 
     operation_name = {"type": "string", "minLength": 1, "description": "Exact editor operation ID"}
@@ -138,7 +185,9 @@ def discovery_tools(tool_profile=DEFAULT_TOOL_PROFILE):
                    " Set include_diagnostics=true for cell- or source-face-level diagnostics when evidence is unresolved.")
     return [
         Tool(name="search_tools", description="Find AnGrid operations by ID, English or Chinese keywords. "
-             "Returns candidate descriptions, effects and cube-query metadata from the selected profile." + diagnostics,
+             "Returns candidate descriptions, effects and cube-query metadata from the selected profile."
+             + (" Exact IDs and spatial suboperations return a compact call_signature and a call_template when available." if task_brief else "")
+             + diagnostics,
              inputSchema={"type": "object", "properties": {
                  "query": {"type": "string", "minLength": 1},
                  "limit": {"type": "integer", "minimum": 1, "maximum": 20, "default": 6},
@@ -274,7 +323,9 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE, *, task_b
         instructions = (
             "Find operations by literal catalog terms with search_tools, using Chinese or English operation words "
             "or an exact operation ID. Check readOnlyHint and effect to distinguish a preview "
-            "from an edit. Use describe_tool for parameter schemas "
+            "from an edit. Fill a call_template with real values and pass it to call_tool. For a group, "
+            "use the chosen op's required fields from call_signature.operations_by_op. "
+            "Use describe_tool for missing parameters or conditions "
             "and call_tool for observations and edits in the bound project. Report results with evidence from "
             "the current branch and step, including unresolved requirements."
         )
@@ -308,34 +359,7 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE, *, task_b
             response = await client.get(endpoint)
             response.raise_for_status()
             definitions = response.json()["tools"]
-            if voxel:
-                allowed = []
-                for definition in definitions:
-                    name = definition["name"]
-                    diagnostic = definition.get("agent_visibility") == "diagnostic" or name in AGENT_DIAGNOSTIC_TOOLS
-                    if name not in VOXEL_TOOLS or (diagnostic and definition.get("annotations", {}).get("readOnlyHint") is not True):
-                        continue
-                    props = definition["inputSchema"]["properties"]
-                    if name == "import_model":
-                        scope = props.get("local_refinement", {}).get("properties", {}).get("scan_scope")
-                        if scope:
-                            scope["default"] = "local"
-                    if name in INDEXED_SURFACE_TOOLS:
-                        if "indexed_only" not in props.get("surface_policy", {}).get("enum", ()):
-                            continue
-                        props["surface_policy"] = {"type": "string", "enum": ["indexed_only"], "default": "indexed_only"}
-                    if name == "model-export-geometry":
-                        if "voxel" not in props.get("surface", {}).get("enum", ()):
-                            continue
-                        permitted = [s for s in ("voxel", "indexed") if s in props["surface"]["enum"]]
-                        props["surface"] = {"type": "string", "enum": permitted, "default": "voxel"}
-                    if name == "history_read":
-                        definition["inputSchema"]["properties"].pop("include_record", None)
-                    if name in _VOXEL_DESCRIPTIONS:
-                        definition["description"] = _VOXEL_DESCRIPTIONS[name]
-                    allowed.append(definition)
-                return allowed
-            return definitions
+            return profile_catalog(definitions, tool_profile)
 
         catalog = None
         catalog_until = 0
@@ -365,7 +389,7 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE, *, task_b
 
         @server.list_tools()
         async def list_tools():
-            return discovery_tools(tool_profile)
+            return discovery_tools(tool_profile, task_brief=task_brief)
 
         @server.call_tool()
         async def call_tool(name, arguments):
@@ -392,6 +416,14 @@ async def serve(url, document=None, tool_profile=DEFAULT_TOOL_PROFILE, *, task_b
             elif name in AGENT_DIAGNOSTIC_TOOLS and not include_diagnostics:
                 raise ValueError("This diagnostic operation requires include_diagnostics=true.")
             args = dict(arguments)
+            if voxel and name == "geometry-query-spatial":
+                operations = args.get("operations")
+                if not isinstance(operations, list) or not operations:
+                    raise ValueError("operations must be a non-empty list")
+                for operation in operations:
+                    op = operation.get("op") if isinstance(operation, dict) else None
+                    if not isinstance(op, str) or op not in VOXEL_SPATIAL_OPERATIONS:
+                        raise ValueError(f"Spatial operation {op!r} is unavailable in the voxel tool profile.")
             if (voxel and name == "import_model" and isinstance(args.get("local_refinement"), dict)
                     and "scan_scope" in definition["inputSchema"]["properties"].get("local_refinement", {}).get("properties", {})):
                 refinement = args["local_refinement"] = dict(args["local_refinement"])

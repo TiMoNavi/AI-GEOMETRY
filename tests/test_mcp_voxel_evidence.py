@@ -54,6 +54,7 @@ class VoxelEvidenceTests(unittest.TestCase):
             occupied = raw["occupied_representation_bounds_m"]
             self.assertNotEqual(occupied, raw["source_geometry_bounds_m"])
             part = (await invoke(voxel, "list_geometry_parts", {"asset_ref": ref}))["result"]["parts"][0]
+            self.assertEqual(part["projection_grids"], raw["projection_grids"])
             self.assertNotIn("source_geometry_bounds_m", part)
             self.assertEqual(part["occupied_representation_bounds_m"], occupied)
             self.assertNotIn("surface_evidence", part)
@@ -70,7 +71,11 @@ class VoxelEvidenceTests(unittest.TestCase):
             self.assertEqual(full_manifest["parts"][0]["bounds_m"], raw["source_geometry_bounds_m"])
 
             address = {"entity_id": "probe", "part_id": "A002"}
-            location = (await invoke(voxel, "geometry-locate-bounds", address))["result"]
+            location = (await invoke(voxel, "geometry-locate-bounds", {
+                **address, "compare_to": {"branch": state["branch"], "step": state["head"]},
+            }))["result"]
+            self.assertTrue(location["comparison_snapshot"]["same_world_pose"])
+            self.assertTrue(location["comparison_snapshot"]["same_local_geometry"])
             followup = location["placement_measurement"]
             self.assertEqual(followup["selection"], location["selection"])
             self.assertEqual(followup["basis"], "indexed_surface")

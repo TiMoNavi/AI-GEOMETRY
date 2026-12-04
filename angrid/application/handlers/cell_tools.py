@@ -1,10 +1,11 @@
 """Compose geometry queries from immutable, part-local occupancy selections."""
 
-from copy import deepcopy
+import json
 from math import prod
 
 from ...core.errors import WorldError
 from ...core.operation_events import operation_event_buffer
+from ...core.validation import finite_number
 from ...core.world import world_poses
 from ...geometry.assets.adaptive import octree_parts
 from ...geometry.assets.voxel_assets import is_cell_derived_asset
@@ -51,8 +52,16 @@ def _available_parts(store, entity):
     return message + "."
 
 
+def _encode_cell_measurement(cached):
+    # The measurement and its exact ordered events have already consumed the selected cells.
+    walk = cached["walk"]
+    summary = {key: walk[key] for key in
+               ("regions", "node_reads", "visited_nodes", "complete", "stop_reason", "frontier")}
+    return json.dumps({**cached, "walk": summary}, separators=(",", ":"), allow_nan=False).encode("utf-8")
+
+
 class _Selection:
-    def __init__(self, store, lock, world, poses, selection):
+    def __init__(self, store, lock, world, poses, selection, *, material_pages=False):
         if not isinstance(selection, dict) or set(selection) - {"entity_id", "part_id", "regions", "asset_ref"}:
             raise WorldError("expected a part-local cell selection")
         entity_id = selection.get("entity_id")
@@ -65,7 +74,7 @@ class _Selection:
         ref = entity["geometry_ref"]
         if "asset_ref" in selection and selection["asset_ref"] != ref:
             raise WorldError("cell selection belongs to a different geometry asset at this snapshot")
-        asset = store.indexed_asset(ref, lock, part_ids=[part_id])
+        asset = store.indexed_asset(ref, lock, part_ids=[part_id], material_pages=material_pages)
         part_entry = next(octree_parts(asset, part_id), None)
         if part_entry is None:
             message = (f"unknown geometry part_id {part_id!r} for entity_id={entity_id!r}. "
@@ -80,6 +89,7 @@ class _Selection:
         part = asset["parts"][0]
         self.projection_grids = part.get("projection_grids", [])
         self.material_cell_counts = part.get("indexed_material_cell_counts")
+        self.root_volume_summary = part.get("indexed_root_volume")
         self.triangle_count = part.get("triangle_count", 0)
         self.read_surface_faces = asset.read_surface_faces
         self.store = store
@@ -115,7 +125,7 @@ class _Selection:
                                  f"at depth 3. For the complete part use scan_scope={scopes}.")
         if local_box_m is None:
             return depth, self.regions
-        cover = regions_covering_local_box(self.tree, local_box_m, depth)
+        cover = regions_covering_local_box(self.tree, local_box_m, depth, canonical=True)
         if self.regions is None:
             return depth, cover
         return depth, combine_regions(self.regions, cover, max_depth, "intersection")
@@ -143,7 +153,7 @@ class _Selection:
                 "tree": {"origin_m": self.tree["origin_m"], "root_size_m": self.tree["root_size_m"]},
                 "world_pose": {"translation": list(shift), "axes": list(axes)}}
 
-    def operation_trace(self, operation, context, walk, events, atoms):
+    def operation_trace(self, operation, context, walk, events, atoms, *, selected_count=None):
         flush = getattr(events, "flush", None)
         if flush:
             flush()
@@ -156,16 +166,19 @@ class _Selection:
                 "rotation_axes": list(axes), "translation_m": list(shift),
                 "capture_complete": True, "traversal_complete": walk["complete"], "stop_reason": walk["stop_reason"],
                 "visited_nodes": walk["visited_nodes"], "node_reads": walk["node_reads"],
-                "selected_count": len(walk["cells"]), "event_count": len(events), "events": events, "atoms": atoms}
+                "selected_count": len(walk["cells"]) if selected_count is None else selected_count,
+                "event_count": len(events), "events": events, "atoms": atoms}
 
 
 class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandlers, CellOpeningHandlers, CellPriorityHandlers):
-    def _cell_inputs(self, branch, step, *selections):
+    def _cell_inputs(self, branch, step, *selections, material_walk_budget=None):
         branch, step, world, _ = self._snapshot(branch, step)
         poses = world_poses(world)
+        use_pages = type(material_walk_budget) is int and material_walk_budget >= 64
         context = {"branch": branch, "step": step, "world_version": world["version"],
                    "geometry_basis": "stored_octree_cells", "measurement_target": "stored_material_coverage"}
-        return context, [_Selection(self._store, self._lock, world, poses, selection) for selection in selections]
+        return context, [_Selection(self._store, self._lock, world, poses, selection, material_pages=use_pages)
+                         for selection in selections]
 
     def _combine_cells(self, *, left, right, operation, branch=_OMITTED, step=_OMITTED):
         from ...geometry.queries.cell_sets import combine_regions
@@ -185,7 +198,8 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
                       local_box_m=None, scan_scope=_OMITTED, format="cells",
                       branch=_OMITTED, step=_OMITTED, **part_fields):
         from ...geometry.queries.cell_ascii_slice import ascii_cell_slice
-        context, (target,) = self._cell_inputs(branch, step, _part_selection(selection, part_fields))
+        context, (target,) = self._cell_inputs(branch, step, _part_selection(selection, part_fields),
+                                              material_walk_budget=max_nodes)
         if format not in ("cells", "ascii") or (format == "ascii" and slice_m is None):
             raise WorldError("format must be cells or ascii. An ASCII slice requires slice_m in asset-local metres.")
         depth, regions = target.query_region(depth, local_box_m, tool="geometry-select-cells",
@@ -266,7 +280,8 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
         if not finite_number(tolerance_m3) or tolerance_m3 < 0:
             raise WorldError("tolerance_m3 must be a finite nonnegative interval width")
         context, (target,) = self._cell_inputs(branch, step, selection)
-        search = CellVolumeBounds(target.tree, target.read_node, target.regions, tolerance_m3)
+        search = CellVolumeBounds(target.tree, target.read_node, target.regions, tolerance_m3,
+                                  root_summary=target.root_volume_summary)
         context.update(selection={**target.ref, "regions": search.regions}, coordinate_space="asset_local",
                        geometry_version=target.geometry_version, source_volume_status=target.volume_status,
                        source_material_bounds_certified=target.bounds_apply_to_source)
@@ -285,7 +300,8 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
             raise WorldError("a section measurement requires a finite local slice_m")
         if type(max_nodes) is not int or not 1 <= max_nodes <= 65536:
             raise WorldError("max_nodes must be an integer from 1 through 65536 per selection")
-        context, (target,) = self._cell_inputs(branch, step, _part_selection(selection, part_fields))
+        context, (target,) = self._cell_inputs(branch, step, _part_selection(selection, part_fields),
+                                              material_walk_budget=max_nodes)
         depth, regions = target.query_region(depth, local_box_m, tool="geometry-measure-cells",
                                              scope=scan_scope, sliced=measure == "section")
         normalized_regions = normalize_regions(regions, target.tree["max_depth"])
@@ -302,9 +318,7 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
                 stored = self._cell_measurement_cache.get(cache_key)
                 if stored is not None:
                     self._cell_measurement_cache.move_to_end(cache_key)
-            cached = deepcopy(stored) if stored is not None else None
-
-            if cached is None:
+            if stored is None:
                 events = operation_event_buffer({**context, "operation": "geometry-measure-cells",
                     "targets": [target.progress_target()]})
                 walk = target.walk(max_nodes, regions=normalized_regions, stop_depth=depth, events=events,
@@ -314,12 +328,11 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
                     measurement = measure_pruned_section(target.tree, walk, events=events)
                 else:
                     measurement = measure_selection(target.tree, walk, axis=axis, slice_m=slice_m, events=events)
-                cached = {"walk": walk, "measurement": measurement, "events": events,
+                cached = {"walk": walk, "selected_count": len(walk["cells"]), "measurement": measurement, "events": events,
                           "traversal_event_count": boundary}
                 cache_events = len(events)
                 if walk["complete"] and cache_events <= 100000:
-                    stored = deepcopy(cached)
-                    stored["event_count"] = cache_events
+                    stored = {"payload": _encode_cell_measurement(cached), "event_count": cache_events}
                     with self._cell_measurement_cache_lock:
                         previous = self._cell_measurement_cache.pop(cache_key, None)
                         if previous is not None:
@@ -331,6 +344,7 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
                             _, removed = self._cell_measurement_cache.popitem(last=False)
                             self._cell_measurement_cache_events -= removed["event_count"]
             else:
+                cached = json.loads(stored["payload"])
                 reads = current_geometry_reads.get()
                 if reads is not None:
                     reads.cell_measurement_cache_hits += 1
@@ -344,7 +358,8 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
             atoms = [{"label": "遍历选区", "operation": "geometry-select-cells", "start": 0, "count": boundary},
                      {"label": label, "operation": operation, "start": boundary,
                       "count": len(events) - boundary}]
-            trace = target.operation_trace("geometry-measure-cells", context, walk, events, atoms)
+            trace = target.operation_trace("geometry-measure-cells", context, walk, events, atoms,
+                                           selected_count=cached["selected_count"])
             result = {**context, **target.receipt(walk), **measurement, "coordinate_space": "asset_local",
                       "depth": depth, "operation_trace": trace}
             if local_box_m is not None:
@@ -417,7 +432,8 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
         return query
 
     def _measure_cell_clearance(self, *, moving=_OMITTED, fixed=_OMITTED, max_nodes=4096, max_pairs=4096,
-                                continuation_ref=_OMITTED, branch=_OMITTED, step=_OMITTED, metric=_OMITTED):
+                                continuation_ref=_OMITTED, branch=_OMITTED, step=_OMITTED, metric=_OMITTED,
+                                threshold_m=_OMITTED):
         from ...geometry.queries.indexed_clearance import IndexedClearance
 
         for label, value in (("max_nodes", max_nodes), ("max_pairs", max_pairs)):
@@ -426,9 +442,12 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
         name = "geometry-measure-cell-clearance"
         budgets = {"max_nodes": max_nodes, "max_pairs": max_pairs}
         if continuation_ref is not _OMITTED:
-            if moving is not _OMITTED or fixed is not _OMITTED or metric is not _OMITTED:
-                raise WorldError("a continuation uses its original moving and fixed selections and metric")
+            if any(value is not _OMITTED for value in (moving, fixed, metric, threshold_m)):
+                raise WorldError("a continuation uses its original selections, metric and threshold")
             return self._resume_cell_query(name, continuation_ref, branch, step, **budgets)
+        if threshold_m is not _OMITTED and (
+                metric != "indexed_surface" or not finite_number(threshold_m) or threshold_m < 0):
+            raise WorldError("threshold_m requires metric=indexed_surface and a finite non-negative distance")
         context, targets = self._cell_inputs(branch, step, moving, fixed)
         if metric == "indexed_surface":
             from ...geometry.queries.surface_clearance import prepare_surface_clearance
@@ -442,15 +461,32 @@ class CellToolHandlers(CellMotionHandlers, CellEvidenceHandlers, CellAnchorHandl
                       for ref, names in parts.items()}
             _, _, world, _ = self._snapshot(context["branch"], context["step"])
             a, b = (target.ref for target in targets)
-            query_surface = prepare_surface_clearance(world, a["entity_id"], b["entity_id"], part_a_id=a["part_id"],
-                                                      part_b_id=b["part_id"], geometry_assets=assets, indexed_only=True)
+            pair_key = tuple((ref["entity_id"], ref["asset_ref"], ref["part_id"]) for ref in (a, b))
+            poses = tuple(target.pose for target in targets)
+            previous = self._clearance_face_pairs.get(pair_key)
+            seed = previous[1] if previous and previous[0] != poses and threshold_m is not _OMITTED else None
             context.update(measurement_target="unsigned_minimum_surface_to_surface_distance", moving=a, fixed=b)
 
-            def surface_page(max_nodes, max_pairs):
-                measured = query_surface(max_nodes, max_pairs)
-                return {**measured, "coordinate_space": "world", "distance_kind": "indexed_surface"}, bool(measured["remaining_pairs"])
+            def begin():
+                query_surface = prepare_surface_clearance(
+                    world, a["entity_id"], b["entity_id"], part_a_id=a["part_id"], part_b_id=b["part_id"],
+                    geometry_assets=assets, indexed_only=True, initial_faces=seed,
+                    query_options={} if threshold_m is _OMITTED else {"threshold_m": threshold_m})
 
-            return self._cell_query_page(name, context, surface_page, **budgets)
+                def surface_page(max_nodes, max_pairs):
+                    measured = query_surface(max_nodes, max_pairs)
+                    witness = measured["evidence"]
+                    if witness is not None:
+                        with self._lock:
+                            self._clearance_face_pairs[pair_key] = (poses, (witness["face_a"], witness["face_b"]))
+                            self._clearance_face_pairs.move_to_end(pair_key)
+                            if len(self._clearance_face_pairs) > 64:
+                                self._clearance_face_pairs.popitem(last=False)
+                    return {**measured, "coordinate_space": "world", "distance_kind": "indexed_surface"}, bool(measured["remaining_pairs"])
+
+                return self._cell_query_page(name, context, surface_page, **budgets)()
+
+            return begin
         if metric is not _OMITTED and metric != "material":
             raise WorldError("metric must be material or indexed_surface")
         search = IndexedClearance(*targets)

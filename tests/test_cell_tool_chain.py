@@ -151,17 +151,26 @@ class CellToolChainTests(unittest.TestCase):
             self.invoke(session, "instantiate_geometry_asset", base_version=0, asset_ref=plate["asset_ref"],
                         entity_id="plate", translation_m=[0, 0, 0])
             selection = {"entity_id": "plate", "part_id": "plate"}
-            first = self.invoke(session, "geometry-measure-cells", selection=selection, max_nodes=65536)
+            query = {"selection": selection, "max_nodes": 65536}
+            published = []
+            first = session.invoke("geometry-measure-cells", query, progress=published.append)["result"]
             expected_events = deepcopy(first["operation_trace"]["events"])
+            self.assertEqual([event for batch in published for event in batch["batch"]], expected_events)
             first["operation_trace"]["events"][0]["action"] = "caller_mutation"
-            repeated = self.invoke(session, "geometry-measure-cells", selection=selection, max_nodes=65536)
+            published.clear()
+            repeated = session.invoke("geometry-measure-cells", query, progress=published.append)["result"]
 
+            self.assertEqual(published, [])
             self.assertEqual(repeated["volume_interval_m3"], first["volume_interval_m3"])
             self.assertEqual(repeated["projection"], first["projection"])
             self.assertEqual(repeated["traversal"], first["traversal"])
             self.assertEqual(repeated["operation_trace"]["events"], expected_events)
             self.assertEqual(repeated["geometry_reads"]["cell_measurement_cache_hits"], 1)
             self.assertEqual(repeated["geometry_reads"]["indexed_node_lookups"], 0)
+            repeated["operation_trace"]["events"][-1]["volume_total_m3"][0] = -1
+            again = self.invoke(session, "geometry-measure-cells", **query)
+            self.assertEqual(again["operation_trace"]["events"], expected_events)
+            self.assertEqual(again["operation_trace"]["selected_count"], first["operation_trace"]["selected_count"])
 
     def test_section_only_prunes_and_matches_full_measurement(self):
         with closing(Session(read_json(EMPTY_WORLD))) as session:

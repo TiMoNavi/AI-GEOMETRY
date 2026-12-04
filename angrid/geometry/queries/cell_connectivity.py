@@ -26,8 +26,8 @@ def _visit_face_neighbors(addresses, max_depth, max_contacts, on_contact):
     are bounded by the number of input cubes times the tree depth, independently
     of the number of cells on a shared plane.
     """
-    # Plane -> side, depth and two in-plane integer coordinates.
-    planes = defaultdict(dict)
+    # Each plane side has tables only for depths with previously seen faces.
+    planes = {}
     contacts = probes = 0
     for index, (depth, morton) in enumerate(addresses):
         coord = _decode_morton(morton, depth)
@@ -38,18 +38,26 @@ def _visit_face_neighbors(addresses, max_depth, max_contacts, on_contact):
                 offset = (coord[axis] + side) << shift
                 if offset == 0 or offset == 1 << max_depth:
                     continue
-                plane = planes[axis, offset]
-                for ancestor_depth in range(depth, -1, -1):
+                key = (axis, offset)
+                sides = planes.get(key)
+                if sides is None:
+                    sides = planes[key] = ({}, {})
+                # Coarse-first input makes reverse insertion order deepest first.
+                for ancestor_depth, faces in reversed(sides[1 - side].items()):
                     probes += 1
                     delta = depth - ancestor_depth
-                    neighbor = plane.get((1 - side, ancestor_depth, u >> delta, v >> delta))
+                    neighbor = faces.get((u >> delta, v >> delta))
                     if neighbor is not None:
                         if contacts == max_contacts:
                             return False, contacts, probes
                         on_contact(index, neighbor)
                         contacts += 1
                         break
-                plane[side, depth, u, v] = index
+                levels = sides[side]
+                faces = levels.get(depth)
+                if faces is None:
+                    faces = levels[depth] = {}
+                faces[u, v] = index
     return True, contacts, probes
 
 

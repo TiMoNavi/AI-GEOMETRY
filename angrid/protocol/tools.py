@@ -113,6 +113,28 @@ _translation = {"type": "array", "items": {"type": "number"}, "minItems": 3, "ma
 _cell_query_box = {"type": "array", "items": _translation, "minItems": 2, "maxItems": 2,
                    "description": "Asset-local [minimum, maximum] in metres. Intersect the selection with "
                                   "the box rounded outward to cells at the requested depth."}
+_spatial_selection = {
+    "max_nodes": {**_cell_budget, "minimum": 0}, "stop_depth": _integer,
+    "regions": _cell_selection["properties"]["regions"], "local_box_m": _cell_query_box,
+    "slice_axis": {"enum": ["x", "y", "z"]}, "slice_m": {"type": "number"},
+    "position_range_m": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 2},
+    "positions_m": {"type": "array", "items": {"type": "number"}, "minItems": 2, "maxItems": 32},
+    "accepted_states": {"type": "array", "items": {"enum": ["empty", "solid", "boundary", "unknown"]}},
+}
+_spatial_points = {"type": "array", "items": _translation, "maxItems": 8192}
+_spatial_field = {"resolution": {"type": "integer", "minimum": 3, "maximum": 32}}
+_spatial_distance = {**_spatial_field, "points": _spatial_points, "threshold_m": {"type": "number"}}
+_spatial_operations = {
+    "dag-stats": ({}, ()),
+    "select-dag": (_spatial_selection, ()),
+    "select-brick": ({**_spatial_selection, "brick_size": {"enum": [0, 4, 8]}}, ()),
+    "trace-segment": ({"start": _translation, "end": _translation}, ("start", "end")),
+    "material-vdb": ({"coordinates": {"type": "array", "items": {**_translation, "items": _integer}}},
+                     ("coordinates",)),
+    "signed-distance": (_spatial_distance, ("points", "threshold_m")),
+    "dual-contour": (_spatial_field, ()),
+    "rank-points": ({**_spatial_distance, "limit": {**_integer, "maximum": 64}}, ("points", "threshold_m")),
+}
 _cell_members = {"type": "array", "minItems": 1, "maxItems": 16, "items": _cell_selection}
 _cell_sweep = {**_snapshot, "moving": _cell_members, "obstacles": _cell_members, "max_nodes": _cell_budget}
 _cell_pair_budget = {**_cell_budget, "description": "Total cell-pair tests across all moving/obstacle pairs."}
@@ -171,6 +193,16 @@ def _classify_tool_group(name):
     return "legacy"
 
 TOOL_REGISTRY = {
+    "geometry-query-spatial": Tool(
+        "Batch spatial queries against one immutable part. Coordinates are asset-local metres. DAG and brick "
+        "selection return octree cells. Segment traversal returns positive-length material intervals. VDB "
+        "coordinates are finest-grid integer indices. Signed distance and contouring require a closed solid. "
+        "Dual contours approximate the source. Point ranking verifies only its selected candidates.",
+        "_prepare_spatial_queries", "read", {"asset_ref": _entity_id, "part_id": _entity_id,
+        "operations": {"type": "array", "minItems": 1, "items": {"type": "object", "oneOf": [
+            {"properties": {"op": {"const": op}, **fields}, "required": ["op", *required],
+             "additionalProperties": False} for op, (fields, required) in _spatial_operations.items()]}}},
+        ("asset_ref", "part_id", "operations")),
     "motion-check-cell-rotation": Tool(
         "Check a continuous right-hand rotation of a rigid group of voxel selections around a common world pivot "
         "and axis against static obstacles. Zero degrees means the saved orientation. Report proved clear angles, "
@@ -604,7 +636,8 @@ TOOL_REGISTRY = {
          "part_id": {"type": "string", "minLength": 1}},
         ("entity_id", "part_id"), tool_group="geometry"),
     "list_geometry_parts": Tool("Return a paged inventory of stable part IDs, source mesh bounds, occupied "
-                                "box bounds, triangle and voxel counts, and available surface evidence.",
+                                "box bounds, stored projection/support grids (local axis, kind and pitch), "
+                                "triangle and voxel counts, and available surface evidence.",
                                 "_list_geometry_parts", "read",
                                 {"asset_ref": {"type": "string", "minLength": 1},
                                  "offset": {"type": "integer", "minimum": 0, "default": 0},
@@ -614,9 +647,13 @@ TOOL_REGISTRY = {
         "Locate a geometry entity or part for coarse search using stored voxel bounds and its snapshot pose. "
         "Returns conservative local and transformed world AABBs without reading octree nodes, faces or source geometry. "
         "An older asset without a part index returns its entity envelope and a null selection. "
+        "Pass compare_to={branch,step} to check this entity's local geometry and world pose against another "
+        "snapshot in this document before reusing a measurement. Check each operand and its reference frame. "
         "Use these boxes for search. For precision placement measure the surface datum and footprint center "
         "with geometry-locate-cell-anchor, basis=indexed_surface, and remeasure after moving.",
-        "_geometry_locate_bounds", "read", {**_snapshot, "entity_id": _entity_id, "part_id": _entity_id},
+        "_geometry_locate_bounds", "read", {**_snapshot, "entity_id": _entity_id, "part_id": _entity_id,
+        "compare_to": {"type": "object", "properties": _snapshot, "additionalProperties": False,
+                       "required": ["branch", "step"]}},
         ("entity_id",), tool_group="geometry"),
     "query_entity_bounds": Tool("Return source and occupied-box bounds in local and world coordinates. "
                                 "Assemblies aggregate descendant geometry and return null bounds when empty. "
@@ -706,7 +743,7 @@ TOOL_REGISTRY = {
                                                          "minItems": 3, "maxItems": 3}},
                                       ("base_version", "asset_ref", "entity_id", "translation_m")),
     "model-instantiate-geometry-assets": Tool(
-        "Place a batch of shared geometry assets in one atomic history step. Every row places ALL parts of its "
+        "Place one or more shared geometry assets in one atomic history step. Every row places ALL parts of its "
         "asset_ref. To move bodies separately, import their split files or selected part_ids first. Each row sets its origin "
         "and optional right-handed rotation about its own origin. Use this to build repeated assembly members "
         "without separate placement, rotation or parenting calls. The write receipt includes the next revision "
@@ -809,7 +846,7 @@ TOOL_REGISTRY = {
         "Measure two aligned world-axis support planes and the area where their separately projected cell covers overlap. "
         "Only report face contact when both support heights are exactly bounded to the same plane and the "
         "projected inner-area bound is positive. Uses import-time support-plane grids rather than whole-part projections.",
-        "_measure_cell_support_contact", "read", {**_snapshot, "first": _cell_selection, "second": _cell_selection,
+        "_measure_cell_support_contact", "read", {**_snapshot, "first": _whole_part_selection, "second": _whole_part_selection,
         "axis": _axis, "first_side": {"enum": ["min", "max"]}, "second_side": {"enum": ["min", "max"]}},
         ("first", "second", "axis", "first_side", "second_side")),
     "geometry-fit-cell-datum": Tool(
@@ -903,17 +940,20 @@ TOOL_REGISTRY = {
         "continuation_ref and per-page budgets. Returns attainable upper bounds, candidate lower bounds "
         "and local regions requiring finer spatial evidence. For minimum unsigned surface distance, ranking "
         "or a nearest-face witness on open/thin meshes, choose metric=indexed_surface on complete parts. "
-        "This traverses indexed surface candidates and returns triangle IDs, closest points and a distance interval. "
+        "Supply threshold_m to decide whether the gap is at least that distance. A lower bound can prove it "
+        "immediately. A smaller gap is witnessed by source faces and world points. "
         "Use material evidence to classify solid containment or interpenetration.",
         "_measure_cell_clearance", "read", {**_cell_pair_inputs, "max_pairs": {**_cell_budget,
         "description": "Maximum new candidate pairs on this page."},
         "metric": {"enum": ["material", "indexed_surface"], "description": "Defaults to material. Omit on continuation."},
+        "threshold_m": {"type": "number", "minimum": 0,
+                        "description": "Optional inclusive minimum distance for indexed_surface. Omit on continuation."},
         "continuation_ref": {"type": "string"}}, ()),
     "geometry-extrude-cells": Tool(
         "Extrude the union projection of a voxel selection along its local x/y/z axis between two "
         "coordinates in metres. Create an immutable cell asset in the input local frame. "
         "Pass branch and step for the input snapshot; base_version applies to world edits. "
-        "Use instantiate_geometry_asset to place the result. To move an existing planar surface in place, "
+        "Use model-instantiate-geometry-assets to place the result. To move an existing planar surface in place, "
         "inspect it and use geometry-offset-planar-patch.",
         "_extrude_cells", "asset_write", {**_cell_inputs, "axis": _axis, "start_m": {"type": "number"},
         "end_m": {"type": "number"}, "max_output_nodes": _cell_output_budget}, ("selection", "axis", "start_m", "end_m")),
@@ -1015,6 +1055,8 @@ TOOL_REGISTRY = {
                                   {"base_version": _integer, "entity_id": _entity_id, "part_id": _entity_id,
                                    "new_entity_id": _entity_id}, ("base_version", "entity_id", "part_id", "new_entity_id")),
     "geometry-split-part": Tool("Split a closed triangle part by an asset-local plane and cap both sides. "
+                                "The edit receipt's stored_mesh_checks verifies encoded topology, cap area and "
+                                "plane residual, and compares strictly retained source triangles for each kept side. "
                                 "keep_side=both (default) keeps the negative side in the original entity and "
                                 "requires positive_entity_id. For positive or negative, the selected capped half "
                                 "stays in the original entity. Other existing parts move together "
@@ -1059,7 +1101,7 @@ TOOL_REGISTRY = {
         {"base_version": _integer, "entity_id": _entity_id, "binding": BINDING_SCHEMA, "width_m": _length,
          "profile_mode": {"type": "string", "enum": ["source", "circle"]}}, ("base_version", "entity_id")),
     "geometry-create-plate": Tool("Generate an immutable rectangular plate in metres, with thickness along Z. "
-                                  "Pass its asset_ref to instantiate_geometry_asset.",
+                                  "Pass its asset_ref in one row of model-instantiate-geometry-assets.",
                                   "_generate_plate_asset", "asset_write",
                                   {"width_m": {**_length, "default": .125}, "depth_m": {**_length, "default": .125},
                                    "thickness_m": {**_length, "default": .015625},
@@ -1139,6 +1181,7 @@ _OCTREE_USAGE = {
         "history_switch", "create_project", "branch_project",
     }),
     "conditional": frozenset({
+        "geometry-query-spatial",
         "motion-check-translation", "motion-check-rotation", "geometry-analyze-recesses", "geometry-rotate",
         "capture_view", "select_top", "read_geometry_asset", "instantiate_geometry_asset", "resolve_region",
         "model-instantiate-geometry-assets",
@@ -1173,6 +1216,7 @@ TOOL_OCTREE_USAGE = {name: usage for usage, names in _OCTREE_USAGE.items() for n
 # for diagnosis, but should not be the first tools an Agent reaches for during
 # an ordinary measurement task.
 AGENT_DIAGNOSTIC_TOOLS = frozenset({
+    "geometry-query-spatial",
     "resolve_region",
     "read_geometry_asset",
     "analyze_geometry_components",
@@ -1208,6 +1252,10 @@ def _input_schema(name, tool):
     start = _CELL_QUERY_START_FIELDS.get(name)
     if start:
         bound = start + (("max_nodes", "angular_tolerance_deg") if name == "motion-check-cell-rotation" else ())
+        if name == "geometry-measure-cell-clearance":
+            bound += ("metric", "threshold_m")
+            schema["if"] = {"required": ["threshold_m"]}
+            schema["then"] = {"required": ["metric"], "properties": {"metric": {"const": "indexed_surface"}}}
         schema["oneOf"] = [
             {"required": list(start), "not": {"required": ["continuation_ref"]}},
             {"required": ["continuation_ref"], "not": {"anyOf": [{"required": [k]} for k in bound]}},

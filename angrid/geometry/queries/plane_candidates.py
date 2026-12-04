@@ -5,7 +5,7 @@ import math
 
 from ..assets.adaptive import IndexedAsset, octree_parts
 from ..assets.voxel_assets import _decode_morton
-from ...core.rotation import IDENTITY, inverse_axes, rotate_vector, valid_axes
+from ...core.rotation import IDENTITY, inverse_axes, is_lattice_rotation, rotate_vector, valid_axes
 from ...core.errors import WorldError
 from ...core.validation import finite_number
 
@@ -66,7 +66,7 @@ def _radial_box_test(tree, shell, padding):
 
 def plane_face_candidates(asset, part, plane_point_m, plane_normal, *, tolerance_m=1e-9,
                           translation_m=(0, 0, 0), rotation_axes=IDENTITY, record_cut_cells=False,
-                          use_prismatic_profile=False):
+                          use_prismatic_profile=False, use_section_bvh=False):
     """Return sorted face IDs or None when the saved index lacks complete coverage."""
     stats = {"search_method": "direct", "visited_nodes": 0}
     if (part.get("surface_evidence") or {}).get("candidate_coverage") != "conservative":
@@ -113,6 +113,24 @@ def plane_face_candidates(asset, part, plane_point_m, plane_normal, *, tolerance
         if ids is not None:
             return ids, {"search_method": "prismatic_profile", "visited_nodes": 0,
                          "section_coverage_basis": "verified_prismatic_cap_slab_exclusion"}
+    elif (use_section_bvh and not record_cut_cells and isinstance(asset, IndexedAsset)
+          and is_lattice_rotation(rotation_axes) and sum(bool(n) for n in world_normal) == 1
+          and minimum <= guard and minimum + width * norm1 >= -guard):
+        axis = next(i for i, n in enumerate(world_normal) if n)
+        signed_axis = rotation_axes[axis]
+        origin = rotate_vector(rotation_axes, tree["origin_m"])[axis]
+        plane = Fraction(plane_point_m[axis]) - Fraction(translation_m[axis])
+        # Canonicalize the same geometric cut across posed instances and flipped normals.
+        local_plane = (abs(signed_axis), plane if signed_axis > 0 else -plane)
+        bvh = asset.read_section_bvh(part["part_id"], local_plane)
+        if bvh is not None:
+            try:
+                plane_offset = float(Fraction(origin) - plane)
+            except OverflowError as error:
+                raise WorldError("section plane distance exceeds the supported finite metre range") from error
+            ids, tests = bvh.axis_slab_faces(signed_axis, origin, plane_offset, tolerance_m)
+            return ids, {"search_method": "source_bvh_axis", "visited_nodes": 0, "bvh_node_tests": tests,
+                         "section_coverage_basis": "source_bvh_axis_slab"}
     # Moving from a parent projection minimum to a child minimum only adds
     # contributions from high octants on positive axes and low ones on negative axes.
     octant_steps = [sum(abs(n) for axis, n in enumerate(normal)

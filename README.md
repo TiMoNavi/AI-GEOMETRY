@@ -39,6 +39,10 @@
 
 ## 快速上手
 
+当前工作台可打开 v1 工程，以及实验分支生成的 v2 砖页工程。新建体素资产、编辑几何或首次查询旧资产的八叉树索引时，工作台会按需写入 v3 布局。已升级的工程请使用支持 v3 的工作台打开。需要和旧工作台交换工程时，请保留升级前的文件副本。
+
+十题的 25 份 v3 工程可用 `python -B experiments/recursive_space_ab/storage/full_archive_migration.py --output-dir outputs/contest-v3` 重建。工作台提供 `geometry-query-spatial`，可按部件批量查材料、选格、追踪线段或计算距离场。[迁移清单](experiments/recursive_space_ab/storage/full_archive_migration.json) · [空间查询用法与验证范围](experiments/recursive_space_ab/storage/README.md#迁移后的空间查询)
+
 准备 Git、Python 3.12、Node.js 24（含 npm），以及**必填的 Codex 模型 API Key**。请准备好签发该 Key 的服务商提供的 Responses API 基础地址和可用模型 ID。使用 Jev 辅助选择几何区域时，另需 FoxAPI Key。
 
 视频合集、原始录屏和较大的实验数据库使用 Git LFS 保存。要把这些文件一并下载，请先安装 [Git LFS](https://git-lfs.com/)。

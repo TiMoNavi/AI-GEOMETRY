@@ -56,6 +56,13 @@ def test_indexed_cut_parent_faces_cap_and_reopened_siblings(tmp_path):
             ids = [(i, parent) for i, parent in enumerate(labels) if parent is not None and high[parent]]
             retained, parents = np.array(ids).T
             assert len(set(parents)) == len(parents) == high.sum()
+            checks = edit["stored_mesh_checks"]["positive"]
+            assert checks["fully_retained_source_faces"] == len(parents)
+            assert checks["max_retained_vertex_error_m"] == pytest.approx(
+                np.linalg.norm(faces[retained] - original[parents], axis=2).max())
+            assert checks["asset_ref"] == edit["retained_ref"]
+            assert checks["watertight"] and checks["winding_consistent"]
+            assert checks["boundary_edge_count"] == checks["duplicate_face_count"] == checks["nonmanifold_edge_count"] == 0
             np.testing.assert_allclose(faces[retained], original[parents], atol=1e-6, rtol=0)
             mesh = trimesh.load_scene(BytesIO(base64.b64decode(result["content_base64"])),
                                       file_type="glb").to_geometry()
@@ -63,6 +70,8 @@ def test_indexed_cut_parent_faces_cap_and_reopened_siblings(tmp_path):
             area = np.linalg.norm(np.cross(caps[:, 1] - caps[:, 0], caps[:, 2] - caps[:, 0]), axis=1).sum() / 2
             assert np.max(np.abs(caps[:, :, 1] - cut_height)) < 1e-6
             assert area == pytest.approx(2.35357293648, abs=1e-6)
+            assert checks["stored_cap_area_m2"] == pytest.approx(area)
+            assert checks["cap_face_count"] == len(caps)
             assert mesh.volume == pytest.approx(3.53097369016, abs=1e-6)
             assert mesh.is_watertight and mesh.is_winding_consistent
 

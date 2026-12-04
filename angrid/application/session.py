@@ -109,6 +109,8 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
         self._cell_measurement_cache_lock = Lock()
         self._pending_queries = OrderedDict()
         self._pending_cell_queries = OrderedDict()
+        self._clearance_face_pairs = OrderedDict()
+        self._point_distance_bounds = OrderedDict()
         self.session_id = str(uuid4())
         self._store = BranchStore(db_path)
         try:
@@ -147,6 +149,8 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
             self._component_indexes.clear()
             self._pending_queries.clear()
             self._pending_cell_queries.clear()
+            self._clearance_face_pairs.clear()
+            self._point_distance_bounds.clear()
             self._store.close()
 
     @contextmanager
@@ -797,6 +801,36 @@ class Session(MotionHandlers, EntityQueryHandlers, MeasurementHandlers, CellTool
         return self._store.read_octree_node(asset_ref, part_id, depth, morton,
                                             include_surface=include_surface,
                                             surface_offset=surface_offset, surface_limit=surface_limit)
+
+    def _prepare_spatial_queries(self, asset_ref, part_id, operations):
+        from ..geometry.backends import PartQueries
+
+        if not isinstance(operations, list) or not operations:
+            raise WorldError("operations must be a non-empty array")
+        operations = deepcopy(operations)
+        for i, operation in enumerate(operations):
+            if not isinstance(operation, dict) or not isinstance(operation.get("op"), str):
+                raise WorldError(f"operation {i} requires an op name")
+            if "events" in operation:
+                raise WorldError("events is an internal traversal collector")
+        queries = PartQueries.from_store(self._store, asset_ref, part_id)
+        # Capture indexed source faces under the session lock. The CPU-heavy work below
+        # only uses immutable local arrays, even when another caller edits the document.
+        if any(op["op"] in ("signed-distance", "dual-contour", "rank-points") for op in operations):
+            _ = queries.triangles
+
+        def evaluate():
+            results = []
+            for i, operation in enumerate(operations):
+                try:
+                    result = queries.run(operation)
+                except (ValueError, TypeError, KeyError, ArithmeticError, RuntimeError) as exc:
+                    raise WorldError(f"operation {i} ({operation['op']}): {exc}") from exc
+                results.append({"op": operation["op"], "result": result})
+            return {"asset_ref": asset_ref, "part_id": part_id, "coordinate_space": "asset_local",
+                    "operations": results}
+
+        return evaluate
 
     def _prepare_capture(self, *, branch=_OMITTED, step=_OMITTED, views=_OMITTED, layout="separate",
                          entity_id=_OMITTED, part_id=_OMITTED,

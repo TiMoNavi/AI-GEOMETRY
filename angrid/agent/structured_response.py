@@ -15,8 +15,12 @@ class TransientModelError(ValueError):
     """The read-only model request may succeed on a subsequent attempt."""
 
 
-class _TransportTimeout(TransientModelError):
-    pass
+class ModelRequestTimeout(TransientModelError):
+    """The request exceeded a transport or wall-time deadline."""
+
+
+class IncompleteModelResponse(ValueError):
+    """The generated output was incomplete or could not be parsed against its schema."""
 
 
 class _RequestProgress:
@@ -167,10 +171,12 @@ async def request_json(config, payload, timeout_s, parse_response):
                         progress.observe(event)
                     if event.get("type") == "response.completed":
                         return parse_response(event.get("response"))
-                    if event.get("type") in ("error", "response.failed", "response.incomplete"):
+                    if event.get("type") == "response.incomplete":
+                        raise IncompleteModelResponse("评估模型未能生成完整清单")
+                    if event.get("type") in ("error", "response.failed"):
                         raise ValueError("评估模型未能生成完整清单")
     except httpx.TimeoutException:
-        raise _TransportTimeout("评估模型请求超时") from None
+        raise ModelRequestTimeout("评估模型请求超时") from None
     except (httpx.NetworkError, httpx.RemoteProtocolError):
         raise TransientModelError("无法连接评估模型服务") from None
     except httpx.HTTPError:
@@ -221,13 +227,13 @@ def run_request(send, config, payload, timeout_s, cancelled, *, retry_transient=
                 raise InterruptedError("评估已取消") from None
             if isinstance(exc, TimeoutError):
                 trace.emit("timeout", reason="deadline")
-            elif isinstance(exc, _TransportTimeout):
+            elif isinstance(exc, ModelRequestTimeout):
                 trace.emit("timeout", reason="transport")
             else:
                 trace.emit("failed", reason="transient")
             if attempt == attempts:
                 if isinstance(exc, TimeoutError):
-                    raise TransientModelError("模型请求超时") from None
+                    raise ModelRequestTimeout("模型请求超时") from None
                 raise
         except InterruptedError:
             trace.emit("cancelled")

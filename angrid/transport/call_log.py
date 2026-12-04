@@ -84,6 +84,27 @@ def summary(value, *, result_preview=False):
     return visit(value, 0)
 
 
+def _spatial_scopes(operations):
+    """Keep each operation's coverage visible when the shared preview budget runs out."""
+    scopes = {}
+    for index, entry in enumerate(operations[:16]):
+        result = entry["result"]
+        row = {"op": entry["op"]}
+        for key in ("complete", "stop_reason", "visited_nodes", "candidate_count", "threshold_m",
+                    "corner_decisions", "exact_fallbacks", "geometry_basis", "topology_certified",
+                    "grid_pitch_m", "resolution", "unique_nodes", "logical_nodes", "backend", "native_version"):
+            if key in result:
+                row[key] = result[key]
+        for key, label in (("certified", "verified_candidates"), ("results", "tested_points"),
+                           ("states", "material_samples"), ("cells", "selected_cells"), ("frontier", "pending_regions"),
+                           ("intervals", "positive_length_intervals")):
+            if isinstance(result.get(key), list):
+                row[label] = len(result[key])
+        scopes[str(index)] = row
+    return {"operation_scopes": scopes, "operation_count": len(operations),
+            "omitted_operation_scopes": len(operations) - len(scopes)}
+
+
 def cursor(state):
     if state is None:
         return None
@@ -658,7 +679,9 @@ class Call:
         if ok and isinstance(result, dict):
             receipt = result.get("step")
             evidence = receipt.get("geometry_edit", {}) if isinstance(receipt, dict) else result
-            if isinstance(evidence, dict) and evidence.get("search_method") in ("octree", "direct", "mixed"):
+            if isinstance(evidence, dict) and evidence.get("search_method") in (
+                "octree", "direct", "mixed", "source_bvh_axis"
+            ):
                 self.record["search_method"] = evidence["search_method"]
         events = None
         metadata = None
@@ -688,10 +711,19 @@ class Call:
             result_preview["next_face_call"] = summary(continuation)
         else:
             result_preview = summary(tool_result, result_preview=True)
+        if ok and self.record["tool"] == "geometry-query-spatial":
+            result_preview.update(_spatial_scopes(tool_result["operations"]))
         if ok and self.record.get("tool") == "project-save-finding" and isinstance(tool_result, dict):
             # Session validates this bounded list. Keep the links even when a long details table is shortened.
             if isinstance(tool_result.get("evidence_call_ids"), list):
                 result_preview["evidence_call_ids"] = tool_result["evidence_call_ids"]
+        if (ok and self.record.get("tool") == "geometry-split-part" and isinstance(edit, dict)
+                and "stored_mesh_checks" in edit):
+            # The general journal preview can truncate the step's nested face lineage.
+            result_preview["stored_mesh_checks"] = edit["stored_mesh_checks"]
+        if (ok and self.record.get("tool") == "geometry-locate-bounds" and isinstance(tool_result, dict)
+                and "comparison_snapshot" in tool_result):
+            result_preview["comparison_snapshot"] = tool_result["comparison_snapshot"]
         geometry = review_geometry(result)
         if isinstance(result_preview, dict) and geometry:
             result_preview["review_geometry"] = geometry

@@ -5,12 +5,34 @@ from functools import lru_cache
 
 from ..assets.adaptive import Frontier, classify_threshold
 from ..spatial.primitives import _box_extent, _distance_squared, _triangle_pair
+from ..spatial.oriented_box import BoxFrame, occupied_world_bounds
 from ..assets.source_surfaces import source_surface
 from ..assets.source_mesh import load_source_part_mesh
+from ..assets.voxel_assets import _cell_bounds
 from .queries import DEFAULT_MAX_CELLS, MAX_CELLS, distance_interval
 from ...core.errors import WorldError
 from ...core.validation import finite_number
 from ...core.world import geometry_world, require_entity
+
+
+def _coarse_bounds(entity, part_id, assets, root):
+    if not entity.get("geometry_ref"):
+        return root.bounds
+    frame = BoxFrame(entity)
+    envelopes = []
+    for part in assets[entity["geometry_ref"]]["parts"]:
+        if part_id is not None and part["part_id"] != part_id:
+            continue
+        tree = part["octree"]
+        low, high = _cell_bounds(tree, 0, 0)
+        # Some archives round the lattice endpoints differently during rebasing.
+        # Include recorded geometry extrema, then widen before the exact pose.
+        source = part.get("bounds_m", {})
+        box = {"min": tuple(map(min, low, source.get("min", low))),
+               "max": tuple(map(max, high, source.get("max", high)))}
+        envelopes.append(occupied_world_bounds(frame, tree, box))
+    return tuple(tuple(extreme(box[end][axis] for box in envelopes) for axis in range(3))
+                 for end, extreme in enumerate((min, max)))
 
 
 def query_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None, part_b_id=None,
@@ -25,7 +47,7 @@ def query_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None, 
 
 def prepare_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None, part_b_id=None,
                               query_options=None, geometry_assets=None, source_loader=None, _suspend=None,
-                              indexed_only=False):
+                              indexed_only=False, initial_faces=None):
     world = geometry_world(world)
     options = {} if query_options is None else query_options
     if not isinstance(options, dict) or set(options) - {
@@ -59,8 +81,13 @@ def prepare_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None
         return load_source_part_mesh(source_loader(ref), asset, part)
 
     first, second = require_entity(world, entity_a_id), require_entity(world, entity_b_id)
-    a, count_a = source_surface(world, first, part_a_id, assets, load_mesh, indexed_only=indexed_only)
-    b, count_b = source_surface(world, second, part_b_id, assets, load_mesh, indexed_only=indexed_only)
+    def roots(prefer_bvh):
+        return (source_surface(world, entity, part_id, assets, load_mesh, indexed_only=indexed_only,
+                               prefer_bvh=prefer_bvh)
+                for entity, part_id in ((first, part_a_id), (second, part_b_id)))
+
+    precheck = indexed_only and threshold_sq is not None
+    (a, count_a), (b, count_b) = roots(indexed_only and not precheck)
     surface_origins = {ref: assets[ref].get("source", {}).get("format", "source_mesh")
                        for ref in (first.get("geometry_ref"), second.get("geometry_ref")) if ref}
     basis = ("versioned_triangle_surfaces" if "angrid_native" in surface_origins.values() else "source_triangle_surfaces")
@@ -76,17 +103,42 @@ def prepare_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None
     face_pairs = count_a * count_b
     if not face_pairs:
         return lambda max_cells, triangle_budget: {**base, "stop_reason": "incomplete_source_surface_coverage"}
+    bound = _distance_squared(a.bounds, b.bounds)
+    if precheck:
+        bound = _distance_squared(_coarse_bounds(first, part_a_id, assets, a),
+                                  _coarse_bounds(second, part_b_id, assets, b))
+        if bound < threshold_sq:
+            (a, _), (b, _) = roots(True)
+            bound = _distance_squared(a.bounds, b.bounds)
     queue = Frontier()
-    queue.push(_distance_squared(a.bounds, b.bounds), (a, b, 0))
+    queue.push(bound, (a, b, 0))
     seen = set()
     visited = checked = 0
     node_limit = pair_limit = 0
     best = witness = None
 
+    def test_faces(left, face_a, right, face_b):
+        nonlocal best, witness, checked
+        checked += 1
+        key = (left.address["part_id"], face_a, right.address["part_id"], face_b)
+        if key in seen:
+            return
+        seen.add(key)
+        value, p, q = _triangle_pair(left.triangle(face_a), right.triangle(face_b))
+        if best is None or value < best:
+            best = value
+            witness = {"face_a": face_a, "face_b": face_b, "part_a_id": key[0], "part_b_id": key[2],
+                       "points_m": [list(map(float, p)), list(map(float, q))]}
+
     def search(max_cells, triangle_budget=None):
-        nonlocal visited, checked, best, witness, node_limit, pair_limit
+        nonlocal visited, node_limit, pair_limit, initial_faces
         node_limit += max_cells
         pair_limit += triangle_budget or 0
+        if (initial_faces is not None and indexed_only and threshold_sq is not None and
+                queue.lower_bound < threshold_sq and pair_limit > checked and part_a_id and part_b_id):
+            test_faces(a, initial_faces[0], b, initial_faces[1])
+            initial_faces = None
+            base["prior_face_pair_retested"] = True
         while queue:
             bound = queue.lower_bound
             low = min(bound, best) if best is not None else bound
@@ -123,17 +175,8 @@ def prepare_surface_clearance(world, entity_a_id, entity_b_id, *, part_a_id=None
             while offset < total and checked < pair_limit:
                 i, j = divmod(offset, len(right_faces))
                 face_a, face_b = left_faces[i], right_faces[j]
-                key = (left.address["part_id"], face_a, right.address["part_id"], face_b)
                 offset += 1
-                checked += 1
-                if key in seen:
-                    continue
-                seen.add(key)
-                value, p, q = _triangle_pair(left.triangle(face_a), right.triangle(face_b))
-                if best is None or value < best:
-                    best = value
-                    witness = {"face_a": face_a, "face_b": face_b, "part_a_id": key[0], "part_b_id": key[2],
-                               "points_m": [list(map(float, p)), list(map(float, q))]}
+                test_faces(left, face_a, right, face_b)
                 if best == 0 or (threshold_sq is not None and best < threshold_sq):
                     break
             if offset < total:

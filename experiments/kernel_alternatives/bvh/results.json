@@ -1,0 +1,747 @@
+{
+  "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.22631-SP0",
+  "archive_sha256": "813fd27ff38a0d2a446805ba1d2a5d031e3223124ba1d0172eeaf455085635b7",
+  "repeats": 5,
+  "build": {
+    "A001": {
+      "preparation_ms": 226.50920000160113,
+      "faces": 16128,
+      "extra_buffer_bytes": 523208
+    },
+    "A002": {
+      "preparation_ms": 0.29519999225158244,
+      "faces": 12,
+      "extra_buffer_bytes": 440
+    },
+    "sheet": {
+      "preparation_ms": 0.06839999696239829,
+      "faces": 2,
+      "extra_buffer_bytes": 64
+    },
+    "inner": {
+      "preparation_ms": 0.1593000051798299,
+      "faces": 12,
+      "extra_buffer_bytes": 440
+    }
+  },
+  "cases": [
+    {
+      "case": "parallel-planes",
+      "decision": "below",
+      "threshold_m": 0.0029296875,
+      "known_distance_m": 0.001953125,
+      "enclosing_material_overlap": false,
+      "parts": [
+        "sheet",
+        "sheet"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            90.82060000218917,
+            91.75419999519363,
+            126.45769999653567,
+            86.35379999759607,
+            85.76180000090972
+          ],
+          "p50_ms": 90.82060000218917,
+          "p95_ms": 126.45769999653567
+        },
+        "bvh": {
+          "raw_ms": [
+            1.284000012674369,
+            1.8164999928558245,
+            1.2123999913455918,
+            1.2759999954141676,
+            1.1907000007340685
+          ],
+          "p50_ms": 1.2759999954141676,
+          "p95_ms": 1.8164999928558245
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 893,
+          "triangle_pairs_tested": 1,
+          "candidate_pairs_checked": 1,
+          "distance_interval_m": [
+            0.0,
+            0.001953125
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 1,
+            "face_b": 1,
+            "part_a_id": "sheet",
+            "part_b_id": "sheet",
+            "points_m": [
+              [
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.001953125
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "exact_distance",
+          "visited_pairs": 1,
+          "triangle_pairs_tested": 1,
+          "candidate_pairs_checked": 1,
+          "distance_interval_m": [
+            0.001953125,
+            0.001953125
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 0,
+            "face_b": 0,
+            "part_a_id": "sheet",
+            "part_b_id": "sheet",
+            "points_m": [
+              [
+                0.0,
+                2.0,
+                0.0
+              ],
+              [
+                0.0,
+                2.0,
+                0.001953125
+              ]
+            ]
+          }
+        }
+      },
+      "marginal_reuse_count": 1
+    },
+    {
+      "case": "parallel-planes",
+      "decision": "at_least",
+      "threshold_m": 0.0009765625,
+      "known_distance_m": 0.001953125,
+      "enclosing_material_overlap": false,
+      "parts": [
+        "sheet",
+        "sheet"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            98.30690000671893,
+            102.8915000060806,
+            96.58529999433085,
+            142.73360000515822,
+            94.77250000054482
+          ],
+          "p50_ms": 98.30690000671893,
+          "p95_ms": 142.73360000515822
+        },
+        "bvh": {
+          "raw_ms": [
+            0.16060000052675605,
+            0.1945000112755224,
+            0.14799999189563096,
+            0.1858999894466251,
+            0.13819999003317207
+          ],
+          "p50_ms": 0.16060000052675605,
+          "p95_ms": 0.1945000112755224
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "exact_distance",
+          "visited_pairs": 1113,
+          "triangle_pairs_tested": 4,
+          "candidate_pairs_checked": 236,
+          "distance_interval_m": [
+            0.001953125,
+            0.001953125
+          ],
+          "meets_threshold": true,
+          "witness": {
+            "face_a": 1,
+            "face_b": 1,
+            "part_a_id": "sheet",
+            "part_b_id": "sheet",
+            "points_m": [
+              [
+                0.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                0.001953125
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 0,
+          "triangle_pairs_tested": 0,
+          "candidate_pairs_checked": 0,
+          "distance_interval_m": [
+            0.001953125,
+            null
+          ],
+          "meets_threshold": true,
+          "witness": null
+        }
+      },
+      "marginal_reuse_count": 1
+    },
+    {
+      "case": "far-planes",
+      "decision": "below",
+      "threshold_m": 1.0009765625,
+      "known_distance_m": 1,
+      "enclosing_material_overlap": false,
+      "parts": [
+        "sheet",
+        "sheet"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            162.34339999209624,
+            157.48819999862462,
+            157.96250000130385,
+            215.74539999710396,
+            152.05219999188557
+          ],
+          "p50_ms": 157.96250000130385,
+          "p95_ms": 215.74539999710396
+        },
+        "bvh": {
+          "raw_ms": [
+            1.4193999959388748,
+            1.3548999995691702,
+            1.2119000020902604,
+            1.3915000017732382,
+            1.2577000015880913
+          ],
+          "p50_ms": 1.3548999995691702,
+          "p95_ms": 1.4193999959388748
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 1460,
+          "triangle_pairs_tested": 1,
+          "candidate_pairs_checked": 1,
+          "distance_interval_m": [
+            0.7999999999999999,
+            1.0
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 0,
+            "face_b": 0,
+            "part_a_id": "sheet",
+            "part_b_id": "sheet",
+            "points_m": [
+              [
+                0.0,
+                2.0,
+                0.0
+              ],
+              [
+                0.0,
+                2.0,
+                1.0
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "exact_distance",
+          "visited_pairs": 1,
+          "triangle_pairs_tested": 1,
+          "candidate_pairs_checked": 1,
+          "distance_interval_m": [
+            1.0,
+            1.0
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 0,
+            "face_b": 0,
+            "part_a_id": "sheet",
+            "part_b_id": "sheet",
+            "points_m": [
+              [
+                0.0,
+                2.0,
+                0.0
+              ],
+              [
+                0.0,
+                2.0,
+                1.0
+              ]
+            ]
+          }
+        }
+      },
+      "marginal_reuse_count": 1
+    },
+    {
+      "case": "far-planes",
+      "decision": "at_least",
+      "threshold_m": 0.9990234375,
+      "known_distance_m": 1,
+      "enclosing_material_overlap": false,
+      "parts": [
+        "sheet",
+        "sheet"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            159.97530000458937,
+            160.1133999938611,
+            220.36750000552274,
+            159.46559999429155,
+            155.0285000121221
+          ],
+          "p50_ms": 159.97530000458937,
+          "p95_ms": 220.36750000552274
+        },
+        "bvh": {
+          "raw_ms": [
+            0.14099999680183828,
+            0.19379999139346182,
+            0.1917999907163903,
+            0.18849999469239265,
+            0.14050000754650682
+          ],
+          "p50_ms": 0.18849999469239265,
+          "p95_ms": 0.19379999139346182
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "exact_distance",
+          "visited_pairs": 1479,
+          "triangle_pairs_tested": 4,
+          "candidate_pairs_checked": 27,
+          "distance_interval_m": [
+            1.0,
+            1.0
+          ],
+          "meets_threshold": true,
+          "witness": {
+            "face_a": 0,
+            "face_b": 0,
+            "part_a_id": "sheet",
+            "part_b_id": "sheet",
+            "points_m": [
+              [
+                0.0,
+                2.0,
+                0.0
+              ],
+              [
+                0.0,
+                2.0,
+                1.0
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 0,
+          "triangle_pairs_tested": 0,
+          "candidate_pairs_checked": 0,
+          "distance_interval_m": [
+            1.0,
+            null
+          ],
+          "meets_threshold": true,
+          "witness": null
+        }
+      },
+      "marginal_reuse_count": 1
+    },
+    {
+      "case": "curved-near-plane",
+      "decision": "below",
+      "threshold_m": 0.0029296875,
+      "known_distance_m": 0.001953125,
+      "enclosing_material_overlap": false,
+      "parts": [
+        "A002",
+        "A001"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            772.6129000075161,
+            857.7610999927856,
+            825.20900000236,
+            776.5206000040052,
+            1057.5012000044808
+          ],
+          "p50_ms": 825.20900000236,
+          "p95_ms": 1057.5012000044808
+        },
+        "bvh": {
+          "raw_ms": [
+            325.5224000022281,
+            375.3376999957254,
+            390.37209999514744,
+            273.91620000707917,
+            271.7322999960743
+          ],
+          "p50_ms": 325.5224000022281,
+          "p95_ms": 390.37209999514744
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 835,
+          "triangle_pairs_tested": 304,
+          "candidate_pairs_checked": 1640,
+          "distance_interval_m": [
+            0.0,
+            0.001953125
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 2,
+            "face_b": 6136,
+            "part_a_id": "A002",
+            "part_b_id": "A001",
+            "points_m": [
+              [
+                2.5,
+                1.250000722706318,
+                1.25
+              ],
+              [
+                2.501953125,
+                1.250000722706318,
+                1.25
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "exact_distance",
+          "visited_pairs": 180,
+          "triangle_pairs_tested": 139,
+          "candidate_pairs_checked": 139,
+          "distance_interval_m": [
+            0.001953125,
+            0.001953125
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 2,
+            "face_b": 14139,
+            "part_a_id": "A002",
+            "part_b_id": "A001",
+            "points_m": [
+              [
+                2.5,
+                1.250000722706318,
+                1.25
+              ],
+              [
+                2.501953125,
+                1.250000722706318,
+                1.25
+              ]
+            ]
+          }
+        }
+      },
+      "marginal_reuse_count": 1
+    },
+    {
+      "case": "curved-near-plane",
+      "decision": "at_least",
+      "threshold_m": 0.0009765625,
+      "known_distance_m": 0.001953125,
+      "enclosing_material_overlap": false,
+      "parts": [
+        "A002",
+        "A001"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            1875.2111999929184,
+            1758.2661000051303,
+            1709.1961999976775,
+            1893.5651000065263,
+            1870.2258999983314
+          ],
+          "p50_ms": 1870.2258999983314,
+          "p95_ms": 1893.5651000065263
+        },
+        "bvh": {
+          "raw_ms": [
+            0.20939999376423657,
+            0.258100000792183,
+            1.2829999905079603,
+            0.27469999622553587,
+            0.20319999021012336
+          ],
+          "p50_ms": 0.258100000792183,
+          "p95_ms": 1.2829999905079603
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 1063,
+          "triangle_pairs_tested": 562,
+          "candidate_pairs_checked": 4898,
+          "distance_interval_m": [
+            0.001952362060545193,
+            0.001953125
+          ],
+          "meets_threshold": true,
+          "witness": {
+            "face_a": 2,
+            "face_b": 6136,
+            "part_a_id": "A002",
+            "part_b_id": "A001",
+            "points_m": [
+              [
+                2.5,
+                1.250000722706318,
+                1.25
+              ],
+              [
+                2.501953125,
+                1.250000722706318,
+                1.25
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 0,
+          "triangle_pairs_tested": 0,
+          "candidate_pairs_checked": 0,
+          "distance_interval_m": [
+            0.001953125,
+            null
+          ],
+          "meets_threshold": true,
+          "witness": null
+        }
+      },
+      "marginal_reuse_count": 1
+    },
+    {
+      "case": "nested-closed",
+      "decision": "below",
+      "threshold_m": 1.0009765625,
+      "known_distance_m": 1,
+      "enclosing_material_overlap": true,
+      "parts": [
+        "A002",
+        "inner"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            1136.3424000010127,
+            1231.0938000009628,
+            1253.9785999979358,
+            1114.4995000067865,
+            1047.050199995283
+          ],
+          "p50_ms": 1136.3424000010127,
+          "p95_ms": 1253.9785999979358
+        },
+        "bvh": {
+          "raw_ms": [
+            4.455400005099364,
+            4.781800002092496,
+            6.292300007771701,
+            3.222200000891462,
+            2.7322000096319243
+          ],
+          "p50_ms": 4.455400005099364,
+          "p95_ms": 6.292300007771701
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 7229,
+          "triangle_pairs_tested": 1,
+          "candidate_pairs_checked": 1,
+          "distance_interval_m": [
+            0.8499999999999994,
+            1.0
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 1,
+            "face_b": 0,
+            "part_a_id": "A002",
+            "part_b_id": "inner",
+            "points_m": [
+              [
+                1.0,
+                2.5,
+                1.0
+              ],
+              [
+                1.0,
+                1.5,
+                1.0
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 16,
+          "triangle_pairs_tested": 1,
+          "candidate_pairs_checked": 1,
+          "distance_interval_m": [
+            0.0,
+            1.0
+          ],
+          "meets_threshold": false,
+          "witness": {
+            "face_a": 3,
+            "face_b": 4,
+            "part_a_id": "A002",
+            "part_b_id": "inner",
+            "points_m": [
+              [
+                1.0,
+                0.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0
+              ]
+            ]
+          }
+        }
+      },
+      "marginal_reuse_count": 1
+    },
+    {
+      "case": "nested-closed",
+      "decision": "at_least",
+      "threshold_m": 0.9990234375,
+      "known_distance_m": 1,
+      "enclosing_material_overlap": true,
+      "parts": [
+        "A002",
+        "inner"
+      ],
+      "times": {
+        "octree": {
+          "raw_ms": [
+            3199.2200999957277,
+            2997.0075999881374,
+            3163.4754999977304,
+            2950.1915000000736,
+            2209.143400003086
+          ],
+          "p50_ms": 2997.0075999881374,
+          "p95_ms": 3199.2200999957277
+        },
+        "bvh": {
+          "raw_ms": [
+            291.70250000606757,
+            292.15759999351576,
+            304.35839999699965,
+            203.8650000031339,
+            203.87959999789018
+          ],
+          "p50_ms": 291.70250000606757,
+          "p95_ms": 304.35839999699965
+        }
+      },
+      "profiles": {
+        "octree": {
+          "stop_reason": "threshold_decided",
+          "visited_pairs": 25903,
+          "triangle_pairs_tested": 120,
+          "candidate_pairs_checked": 40964,
+          "distance_interval_m": [
+            0.9999999999999997,
+            1.0
+          ],
+          "meets_threshold": true,
+          "witness": {
+            "face_a": 1,
+            "face_b": 0,
+            "part_a_id": "A002",
+            "part_b_id": "inner",
+            "points_m": [
+              [
+                1.0,
+                2.5,
+                1.0
+              ],
+              [
+                1.0,
+                1.5,
+                1.0
+              ]
+            ]
+          }
+        },
+        "bvh": {
+          "stop_reason": "exact_distance",
+          "visited_pairs": 31,
+          "triangle_pairs_tested": 144,
+          "candidate_pairs_checked": 144,
+          "distance_interval_m": [
+            1.0,
+            1.0
+          ],
+          "meets_threshold": true,
+          "witness": {
+            "face_a": 3,
+            "face_b": 4,
+            "part_a_id": "A002",
+            "part_b_id": "inner",
+            "points_m": [
+              [
+                1.0,
+                0.0,
+                1.0
+              ],
+              [
+                1.0,
+                1.0,
+                1.0
+              ]
+            ]
+          }
+        }
+      },
+      "marginal_reuse_count": 1
+    }
+  ]
+}

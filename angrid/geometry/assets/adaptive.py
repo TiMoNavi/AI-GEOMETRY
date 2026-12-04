@@ -45,10 +45,19 @@ def classify_threshold(lower, upper, threshold):
 class IndexedAsset(dict):
     """Immutable asset headers and a point lookup into the project's SQLite index."""
 
-    def __init__(self, metadata, read_node, read_surface_faces=None):
+    def __init__(self, metadata, read_node, read_surface_faces=None, read_surface_bvh=None, read_section_bvh=None):
         super().__init__(metadata)
         self.read_node = read_node
         self._surface_reader = read_surface_faces
+        self._bvh_reader = read_surface_bvh
+        self._section_bvh_reader = read_section_bvh
+
+    def read_section_bvh(self, part_id, plane_key):
+        return self._section_bvh_reader(part_id, plane_key) if self._section_bvh_reader else None
+
+    def read_surface_bvh(self, part_id):
+        """Return an optional local index over the same source face IDs."""
+        return self._bvh_reader(part_id) if self._bvh_reader is not None else None
 
     def read_surface_faces(self, part_id, face_ids=None):
         if self._surface_reader is None:

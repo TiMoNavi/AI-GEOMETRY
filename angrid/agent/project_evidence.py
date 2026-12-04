@@ -205,7 +205,9 @@ def collect_project_evidence(documents, calls, document_id, trace_ids, *, worksp
                     fork_sources[child] = {"document_id": doc_id, "branch": source["branch"], "step": source["step"]}
                 if isinstance(child, str) and child not in visited:
                     pending.append(child)
-            for position in (result, row.get("after"), row.get("before"), row.get("args")):
+            comparison = (result.get("comparison_snapshot") if ok and tool == "geometry-locate-bounds"
+                          and isinstance(result, dict) else None)
+            for position in (result, comparison, row.get("after"), row.get("before"), row.get("args")):
                 if isinstance(position, dict):
                     step = position.get("head", position.get("step"))
                     if isinstance(position.get("branch"), str) and type(step) is int:
@@ -311,13 +313,18 @@ def _cited_calls(claim, records):
             elif int(start) in actual:
                 cited.add(actual[int(start)])
     linked = set()
-    for ref in cited:
+    pending = list(cited)
+    seen = set(cited)
+    while pending:
+        ref = pending.pop()
         rec = records[ref]
-        if rec["kind"] == "solver_note" and isinstance(rec.get("result"), dict):
+        if rec["kind"] == "solver_note" and rec.get("status") == "ok" and isinstance(rec.get("result"), dict):
             for call_id in rec["result"].get("evidence_call_ids", []):
                 key = f"call:{call_id}"
-                if isinstance(call_id, (int, str)) and key in records:
+                if isinstance(call_id, (int, str)) and key in records and key not in seen:
+                    seen.add(key)
                     linked.add(key)
+                    pending.append(key)
     return cited, linked
 
 

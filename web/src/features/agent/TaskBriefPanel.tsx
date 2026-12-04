@@ -8,7 +8,9 @@ const sections: [keyof TaskBrief, string][] = [
   ["tasks", "任务"], ["constraints", "限制"], ["inputs", "已有输入"], ["unknowns", "待确认"],
   ["steps", "建议步骤"], ["deliverables", "交付物"],
 ];
-const segmentNames: Record<string, string> = { scope: "任务与交付", materials: "约束与材料", steps: "执行步骤" };
+const segmentNames: Record<string, string> = {
+  compact: "完整规划", scope: "任务与交付", materials: "约束与材料", steps: "执行步骤",
+};
 const requestStates: Record<string, string> = { completed: "完成", timeout: "超时", failed: "失败", cancelled: "已停止" };
 const changedModels: Record<string, string> = {
   absent_from_current_snapshot: "当前快照中已移除", geometry_changed: "几何已修改",
@@ -89,6 +91,7 @@ export function TaskBriefPanel({ record, error, submitting, submit, start, canSt
   const progress = record.planning_progress;
   const completed = progress?.completed_segments.length ?? 0;
   const latest = progress?.requests.at(-1);
+  const segmentCount = latest?.context.segment === "compact" ? 1 : 3;
   const segmentName = segmentNames[latest?.context.segment ?? ""];
   const phase = latest?.first_output_ms != null ? `已接收 ${latest.output_chars} 字符`
     : latest?.headers_ms != null ? "等待正文" : "等待响应";
@@ -104,7 +107,7 @@ export function TaskBriefPanel({ record, error, submitting, submit, start, canSt
         return change ? `${model.name}（${change}）` : model.name;
       }).join("、")}</>}</p>}
     {record.status === "running" && <ThinkingLoader
-      phases={[segmentName ? `${segmentName} · ${phase} · 已保存 ${completed}/3 段` : scene ? "正在生成拆题清单" : "正在准备工程模型与规划快照"]}
+      phases={[segmentName ? `${segmentName} · ${phase} · 已保存 ${completed}/${segmentCount} 段` : scene ? "正在生成拆题清单" : "正在准备工程模型与规划快照"]}
       phase={0} variant="plain" size="sm"/>}
     {record.status === "failed" && <>
       <p role="alert">拆题失败 · {record.error || "未生成清单"}</p>
@@ -113,7 +116,7 @@ export function TaskBriefPanel({ record, error, submitting, submit, start, canSt
     </>}
     {error && <p className="agent-chat-error" role="alert">{error}</p>}
     {shown && (record.status === "ready" || completed > 0) && <details open={!hasConversation}>
-      <summary>{record.status === "ready" ? "查看任务与交付要求" : `已保存 ${completed}/3 段规划`}</summary>
+      <summary>{record.status === "ready" ? "查看任务与交付要求" : `已保存 ${completed}/${segmentCount} 段规划`}</summary>
       <BriefSections brief={shown}/>
     </details>}
     {progress && progress.requests.length > 0 && <details>

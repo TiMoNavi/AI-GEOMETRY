@@ -1,5 +1,49 @@
 """Volume evidence shared by import reports and queries on stored part headers."""
 
+import heapq
+
+
+MAX_VOLUME_PAGE_NODES = 65_536
+
+
+def keep_uncertain_leaf(examples, units, depth, morton, state):
+    item = (units, -depth, -morton, state)
+    if len(examples) < 8:
+        heapq.heappush(examples, item)
+    elif item > examples[0]:
+        heapq.heapreplace(examples, item)
+
+
+def root_volume_summary(tree):
+    """Summarize all logical leaves, including implicit siblings with unknown occupancy."""
+    max_depth = tree["max_depth"]
+    implicit_unknown = tree["default_leaf_state"] == "unknown"
+    solid = uncertain = count = 0
+    examples = []
+    for node in tree["nodes"]:
+        depth = node["depth"]
+        units = 1 << (3 * (max_depth - depth))
+        state = node.get("state")
+        if state == "solid":
+            solid += units
+        elif state in ("boundary", "unknown"):
+            uncertain += units
+            count += 1
+            keep_uncertain_leaf(examples, units, depth, node["morton"], state)
+        elif implicit_unknown and "child_mask" in node:
+            missing = 255 ^ node["child_mask"]
+            child_units = units // 8
+            count += missing.bit_count()
+            uncertain += missing.bit_count() * child_units
+            while missing:
+                bit = missing & -missing
+                child = node["morton"] * 8 + bit.bit_length() - 1
+                keep_uncertain_leaf(examples, child_units, depth + 1, child, "unknown")
+                missing ^= bit
+    return {"node_count": len(tree["nodes"]), "solid_units": solid, "uncertain_units": uncertain,
+            "uncertain_leaf_count": count,
+            "largest_leaves": [[-d, -m, state] for _, d, m, state in sorted(examples, reverse=True)]}
+
 
 def material_cell_counts(tree):
     """Count finest-level cell volumes from the logical leaves, including locally refined trees."""

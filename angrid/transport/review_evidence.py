@@ -189,6 +189,31 @@ def evidence_text(tool, result, receipt):
         return {}
     elif receipt.get("outcome") == "unavailable":
         basis.append("历史摘要未保留足以复核的完整结果字段")
+    elif (tool == "geometry-measure-cell-clearance" and result.get("distance_kind") == "indexed_surface"
+          and finite(result.get("threshold_m"))):
+        threshold = result["threshold_m"]
+        decision = result.get("meets_threshold")
+        if decision is True:
+            summary = f"表面净距 ≥ {threshold} m"
+        elif decision is False:
+            summary = f"表面净距 < {threshold} m"
+        else:
+            summary = f"表面净距是否达到 {threshold} m 待判定"
+        interval = result.get("distance_interval_m")
+        if isinstance(interval, (tuple, list)) and len(interval) == 2:
+            for label, value in zip(("距离下界", "距离上界"), interval):
+                if finite(value):
+                    basis.append(f"{label} {value} m")
+        witness = result.get("evidence")
+        if isinstance(witness, dict):
+            for side in ("a", "b"):
+                entity, part = result.get(f"entity_{side}_id"), witness.get(f"part_{side}_id")
+                face = witness.get(f"face_{side}")
+                if identifier(entity) and identifier(part) and type(face) is int:
+                    basis.append(f"见证 {entity}/{part} 面 {face}")
+        return {"result_summary": summary,
+                **({"evidence_summary": " · ".join(basis)} if basis else {}),
+                **({"outcome": "unresolved"} if type(decision) is not bool else {})}
     elif tool == "query_entity_relation":
         terms = {"disjoint": "分离", "touching": "接触", "overlap": "重叠", "overlapping": "重叠",
                  "a_within_b": "A 在 B 内", "b_within_a": "B 在 A 内", "undetermined": "未确定",

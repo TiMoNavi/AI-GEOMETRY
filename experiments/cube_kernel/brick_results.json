@@ -1,0 +1,95 @@
+{
+  "scope": "One fixed-width uint32 little-endian directory entry per Morton brick. Tags 0..3 denote empty, solid, boundary, unknown; other entries index packed mixed bricks. Mixed bricks carry 2 bits per finest cell. Counts are actual buffer lengths. Excludes source faces, geometry header, object overhead and any multi-level bounds. Adaptive topology includes child masks and internal material summaries useful for pruning.",
+  "parts": {
+    "A002": {
+      "asset": "sha256:e5477be374c3b4b2ba10b4f1f4215463f0a902adbcb0bfe57f20c83e047707b2",
+      "root_depth": 5,
+      "finest_cells": 32768,
+      "dense_2bit_bytes": 8192,
+      "adaptive_topology_with_pruning_summaries_bytes": 55932,
+      "4": {
+        "directory_bytes": 2048,
+        "directory_entries": 512,
+        "uniform_blocks_by_state": {
+          "solid": 125,
+          "empty": 169
+        },
+        "mixed_blocks": 218,
+        "mixed_material_bytes": 3488,
+        "total_bytes": 5536,
+        "verified_cell_labels": 32768
+      },
+      "8": {
+        "directory_bytes": 256,
+        "directory_entries": 64,
+        "uniform_blocks_by_state": {
+          "solid": 8
+        },
+        "mixed_blocks": 56,
+        "mixed_material_bytes": 7168,
+        "total_bytes": 7424,
+        "verified_cell_labels": 32768
+      }
+    },
+    "A001": {
+      "asset": "sha256:e2349eaec7e8b86e3314f6bdd1017df7786986643839806e5c2b42105573a410",
+      "root_depth": 5,
+      "finest_cells": 32768,
+      "dense_2bit_bytes": 8192,
+      "adaptive_topology_with_pruning_summaries_bytes": 21978,
+      "4": {
+        "directory_bytes": 2048,
+        "directory_entries": 512,
+        "uniform_blocks_by_state": {
+          "empty": 368,
+          "solid": 20
+        },
+        "mixed_blocks": 124,
+        "mixed_material_bytes": 1984,
+        "total_bytes": 4032,
+        "verified_cell_labels": 32768
+      },
+      "8": {
+        "directory_bytes": 256,
+        "directory_entries": 64,
+        "uniform_blocks_by_state": {
+          "solid": 1,
+          "empty": 37
+        },
+        "mixed_blocks": 26,
+        "mixed_material_bytes": 3328,
+        "total_bytes": 3584,
+        "verified_cell_labels": 32768
+      }
+    },
+    "surface": {
+      "asset": "sha256:c9cdb4cbd85821a782b088c032ee79ed4a80c6e265f8814ece1c3721c0ee2854",
+      "root_depth": 6,
+      "finest_cells": 262144,
+      "dense_2bit_bytes": 65536,
+      "adaptive_topology_with_pruning_summaries_bytes": 96240,
+      "4": {
+        "directory_bytes": 16384,
+        "directory_entries": 4096,
+        "uniform_blocks_by_state": {
+          "unknown": 3616
+        },
+        "mixed_blocks": 480,
+        "mixed_material_bytes": 7680,
+        "total_bytes": 24064,
+        "verified_cell_labels": 262144
+      },
+      "8": {
+        "directory_bytes": 2048,
+        "directory_entries": 512,
+        "uniform_blocks_by_state": {
+          "unknown": 416
+        },
+        "mixed_blocks": 96,
+        "mixed_material_bytes": 12288,
+        "total_bytes": 14336,
+        "verified_cell_labels": 262144
+      }
+    }
+  }
+}

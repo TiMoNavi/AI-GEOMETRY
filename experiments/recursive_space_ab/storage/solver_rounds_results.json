@@ -1,0 +1,1114 @@
+{
+  "fixture": {
+    "task": "检查工程中试件 specimen 的 plate 部件。沿部件局部米制坐标线段，从 (-0.5, 0.4375, 0.4375) 到 (1.5, 0.4375, 0.4375)，按起点到终点方向列出根域内连续的材料状态区间和距离。说明首次可能材料和首次确定实心各从哪里开始，取得本工程可追溯的测量依据。",
+    "constraints": "仅观察给定部件，不改变模型。区间可合并相邻同状态的格，距离从给定起点沿程度量。",
+    "brief": {
+      "steps": [
+        "确认资产与部件，在局部坐标按顺序读取给定线段的格材料，列出区间并解释两种首次命中。"
+      ]
+    },
+    "expected_intervals_m": [
+      [
+        "boundary",
+        0.5,
+        0.625
+      ],
+      [
+        "solid",
+        0.625,
+        1.375
+      ],
+      [
+        "boundary",
+        1.375,
+        1.5
+      ]
+    ],
+    "model": "gpt-6.2-astra",
+    "reasoning": "high",
+    "profile": "voxel",
+    "input_source": "local 1m native plate on 0.125m grid, head=1; fresh document and thread; real managed AgentRuntime.send; reviewer skipped"
+  },
+  "method": "Original published smoke from its rollout plus one frozen stock replay. Both candidates use the same task, constraints, steps, solver entry, native asset and model configuration. Each request is a distinct provider response ID. Input includes cached input. Wall times include model, server and CLI startup, not fixture creation. Original and replay use different document IDs. The first candidate overlapped in wall time with the repeated baseline; provider load and prefix cache are uncontrolled. Each answer and decoded tool intervals were reviewed independently against the fixture.",
+  "arms": {
+    "original": {
+      "requests": [
+        {
+          "actions": [
+            [
+              "ALL_TOOLS",
+              "call_tool"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20946,
+            "cached_input_tokens": 10624,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 92,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21038
+          }
+        },
+        {
+          "actions": [
+            [
+              "ALL_TOOLS"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21129,
+            "cached_input_tokens": 16512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 25,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21154
+          }
+        },
+        {
+          "actions": [
+            [
+              "search_tools",
+              "history_read",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21928,
+            "cached_input_tokens": 16512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 64,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21992
+          }
+        },
+        {
+          "actions": [
+            [
+              "describe_tool",
+              "history_read",
+              "state_read",
+              "geometry-query-spatial",
+              "project-save-finding"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 23835,
+            "cached_input_tokens": 16512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 62,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 23897
+          }
+        },
+        {
+          "actions": [
+            [
+              "call_tool",
+              "history_read"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 26139,
+            "cached_input_tokens": 19328,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 90,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 26229
+          }
+        },
+        {
+          "actions": [
+            [
+              "history_read",
+              "state_read"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 26462,
+            "cached_input_tokens": 21632,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 76,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 26538
+          }
+        },
+        {
+          "actions": [
+            [
+              "state_read",
+              "geometry-query-spatial",
+              "trace-segment"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 27295,
+            "cached_input_tokens": 22016,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 147,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 27442
+          }
+        },
+        {
+          "actions": [
+            [
+              "geometry-query-spatial",
+              "project-save-finding"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 28188,
+            "cached_input_tokens": 22784,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 398,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 28586
+          }
+        },
+        {
+          "actions": [
+            [
+              "message"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 29325,
+            "cached_input_tokens": 23680,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 432,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 29757
+          }
+        }
+      ],
+      "request_count": 9,
+      "usage": {
+        "input_tokens": 225247,
+        "cached_input_tokens": 169600,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1386,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 226633
+      },
+      "answer": "沿 `specimen/plate` 的局部 +X 方向，从给定起点计距，**首次可能有材料在 0.500 m 处**，对应局部点 `(0, 0.4375, 0.4375) m`；**首次确定实心在 0.625 m 处**，对应局部点 `(0.125, 0.4375, 0.4375) m`。\n\n| 根域内状态（按行进顺序） | 局部 x 区间（m） | 距给定起点的沿程（m） | 段长（m） |\n|---|---:|---:|---:|\n| 边界格，可能有材料 | 0.000 至 0.125 | 0.500 至 0.625 | 0.125 |\n| 实心格，确定有材料 | 0.125 至 0.875 | 0.625 至 1.375 | 0.750 |\n| 边界格，可能有材料 | 0.875 至 1.000 | 1.375 至 1.500 | 0.125 |\n\n工程快照为 `main` 分支、步骤 `1`、世界版本 `1`。`state_read` 回执 `2` 确认该部件根域为局部 `[0,1]³ m`，最细格宽为 `0.125 m`。`geometry-query-spatial` 的 `trace-segment` 回执 `3` 依次读到一个边界格、四个连续实心格和一个边界格，覆盖根域内全部 `1.000 m`。两端边界格内的精确表面交点仍未确定。\n\n测量基准、逐格记录和合并区间已保存为工程事实 `specimen-plate-ordered-x-trace`，保存回执为 `4`。",
+      "trace_in_rollout": {
+        "intervals_m": [
+          [
+            "boundary",
+            0.5,
+            0.625
+          ],
+          [
+            "solid",
+            0.625,
+            1.375
+          ],
+          [
+            "boundary",
+            1.375,
+            1.5
+          ]
+        ],
+        "first_distances_m": [
+          0.5,
+          0.625
+        ],
+        "matches_plate": true
+      },
+      "wall_seconds": 62.563,
+      "turn_ms": 61234,
+      "calls": [
+        {
+          "id": 1,
+          "tool": "history_read",
+          "status": "ok",
+          "spatial_ops": []
+        },
+        {
+          "id": 2,
+          "tool": "state_read",
+          "status": "ok",
+          "spatial_ops": []
+        },
+        {
+          "id": 3,
+          "tool": "geometry-query-spatial",
+          "status": "ok",
+          "spatial_ops": [
+            "trace-segment"
+          ]
+        },
+        {
+          "id": 4,
+          "tool": "project-save-finding",
+          "status": "ok",
+          "spatial_ops": []
+        }
+      ],
+      "workbench_token_usage": null,
+      "workbench_usage_samples": 0,
+      "mcp_unavailable_seconds_from_rollout_start": [],
+      "first_observed_mcp_available_seconds_from_rollout_start": 10.27
+    },
+    "repeat": {
+      "requests": [
+        {
+          "actions": [
+            [
+              "ALL_TOOLS"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20946,
+            "cached_input_tokens": 10624,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 80,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21026
+          }
+        },
+        {
+          "actions": [
+            [
+              "ALL_TOOLS"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21050,
+            "cached_input_tokens": 16512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 21,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21071
+          }
+        },
+        {
+          "actions": [
+            [
+              "ALL_TOOLS"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21205,
+            "cached_input_tokens": 16512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 25,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21230
+          }
+        },
+        {
+          "actions": [
+            [
+              "search_tools",
+              "history_read",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 22004,
+            "cached_input_tokens": 16512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 60,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 22064
+          }
+        },
+        {
+          "actions": [
+            [
+              "describe_tool",
+              "history_read",
+              "state_read",
+              "geometry-query-spatial",
+              "project-save-finding"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 23421,
+            "cached_input_tokens": 16512,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 71,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 23492
+          }
+        },
+        {
+          "actions": [
+            [
+              "call_tool",
+              "state_read"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 25360,
+            "cached_input_tokens": 18944,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 98,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 25458
+          }
+        },
+        {
+          "actions": [
+            [
+              "state_read",
+              "geometry-query-spatial",
+              "trace-segment"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 26214,
+            "cached_input_tokens": 20864,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 132,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 26346
+          }
+        },
+        {
+          "actions": [
+            [
+              "state_read",
+              "geometry-query-spatial",
+              "project-save-finding"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 27090,
+            "cached_input_tokens": 21760,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 369,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 27459
+          }
+        },
+        {
+          "actions": [
+            [
+              "message"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 28165,
+            "cached_input_tokens": 22656,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 442,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 28607
+          }
+        }
+      ],
+      "request_count": 9,
+      "usage": {
+        "input_tokens": 215455,
+        "cached_input_tokens": 160896,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 1298,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 216753
+      },
+      "answer": "沿 `specimen/plate` 的局部 \\(+X\\) 方向，**首次可能遇到材料**是在距给定起点 **0.500 m** 处（局部 \\(x=0\\)），此处进入第一个边界格。**首次确定实心**是在距起点 **0.625 m** 处（局部 \\(x=0.125\\)），此处进入第一个实心格。全程 \\(y=z=0.4375\\ \\mathrm m\\)。\n\n| 根域内材料状态（按穿越顺序） | 局部 x 区间（m） | 距给定起点的沿程区间（m） | 段长（m） |\n|---|---:|---:|---:|\n| 边界格，可能有材料 | 0.000 至 0.125 | 0.500 至 0.625 | 0.125 |\n| 实心，连续 4 格 | 0.125 至 0.875 | 0.625 至 1.375 | 0.750 |\n| 边界格，可能有材料 | 0.875 至 1.000 | 1.375 至 1.500 | 0.125 |\n\n三段连续覆盖根域内的 **1.000 m**。两端边界格均已达到该部件的最细格宽 **0.125 m**，格证据无法确定材料表面在线段上的精确交点。\n\n工程快照为 `main` 分支第 `1` 步，世界版本 `1`。`state_read` 回执 `1` 核实了部件、根域和格宽。`geometry-query-spatial` 的 `trace-segment` 回执 `2` 给出了全部 6 个格的有序穿越区间。测量基准和逐格记录已保存为工程事实 `specimen-plate-ordered-segment`，保存回执 `3`。",
+      "trace_in_rollout": {
+        "intervals_m": [
+          [
+            "boundary",
+            0.5,
+            0.625
+          ],
+          [
+            "solid",
+            0.625,
+            1.375
+          ],
+          [
+            "boundary",
+            1.375,
+            1.5
+          ]
+        ],
+        "first_distances_m": [
+          0.5,
+          0.625
+        ],
+        "matches_plate": true
+      },
+      "wall_seconds": 62.89,
+      "turn_ms": 62188,
+      "asset_ref": "sha256:b23b3aa7085babba4c869120c343998626837e0b281e4801fcd50543e3320a83",
+      "thread_id": "01a23d55-d03b-7453-8f17-61a034c8bf42",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "calls": [
+        {
+          "tool": "state_read",
+          "status": "ok",
+          "id": 1
+        },
+        {
+          "tool": "geometry-query-spatial",
+          "status": "ok",
+          "id": 2
+        },
+        {
+          "tool": "project-save-finding",
+          "status": "ok",
+          "id": 3
+        }
+      ],
+      "workbench_token_usage": null,
+      "workbench_usage_samples": 0,
+      "implementation_sha256": {
+        "angrid\\agent\\config.py": "9d5bda1f92853f5cd04915546c5465484b3a1a1fa0d7fe756a87ed53096a50ab",
+        "angrid\\agent\\runtime.py": "ac740b0422ab53bcdf1462c9a48d7e7af573e5ce7f5b9451fbd639db813c5f6e",
+        "angrid\\transport\\mcp.py": "8484e7312d29bb8528030aeb9561d51b38c71bc632615677c5d9d4f608bbe9c1"
+      },
+      "mcp_unavailable_seconds_from_rollout_start": [],
+      "first_observed_mcp_available_seconds_from_rollout_start": 13.179
+    },
+    "candidate_1": {
+      "requests": [
+        {
+          "actions": [
+            [
+              "search_tools",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20105,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 89,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 20194
+          },
+          "bridge_error": "AnGrid MCP function unavailable at first call"
+        },
+        {
+          "actions": [
+            [
+              "ALL_TOOLS"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20247,
+            "cached_input_tokens": 13824,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 21,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 20268
+          }
+        },
+        {
+          "actions": [
+            [
+              "ALL_TOOLS"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20403,
+            "cached_input_tokens": 13824,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 25,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 20428
+          }
+        },
+        {
+          "actions": [
+            [
+              "search_tools",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21258,
+            "cached_input_tokens": 16000,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 38,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21296
+          }
+        },
+        {
+          "actions": [
+            [
+              "call_tool",
+              "geometry-query-spatial",
+              "trace-segment"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21650,
+            "cached_input_tokens": 16768,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 130,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21780
+          }
+        },
+        {
+          "actions": [
+            [
+              "message"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 22769,
+            "cached_input_tokens": 17152,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 416,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 23185
+          }
+        }
+      ],
+      "request_count": 6,
+      "usage": {
+        "input_tokens": 126432,
+        "cached_input_tokens": 77568,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 719,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 127151
+      },
+      "answer": "沿 `specimen` 的 `plate` 部件局部 +x 方向测量，**首次可能有材料**从距起点 **0.500 m** 的 `(0, 0.4375, 0.4375) m` 开始，此处进入第一个边界格。**首次确定实心**从距起点 **0.625 m** 的 `(0.125, 0.4375, 0.4375) m` 开始，此处进入第一个实心格。\n\n| 根域内材料状态（按行进顺序） | 局部 x 起止（m） | 距给定起点的沿程起止（m） | 段长（m） |\n|---|---:|---:|---:|\n| 边界格，可能有材料 | 0 至 0.125 | 0.500 至 0.625 | 0.125 |\n| 确定实心，连续 4 格 | 0.125 至 0.875 | 0.625 至 1.375 | 0.750 |\n| 边界格，可能有材料 | 0.875 至 1.000 | 1.375 至 1.500 | 0.125 |\n\n只读测量回执为 `geometry-query-spatial / trace-segment`，`execution_id=1`，对应工程快照 `main` 分支第 `1` 步（`revision=2`，`world_version=1`）。回执给出的首次可能材料和首次实心的入格参数分别为 `t=1/4` 和 `t=5/16`。整条线段长 2 m，故距起点的沿程为 `2t` 米。边界格的入口仅定位到体素格，格内的精确曲面交点未测定。",
+      "trace_in_rollout": {
+        "intervals_m": [
+          [
+            "boundary",
+            0.5,
+            0.625
+          ],
+          [
+            "solid",
+            0.625,
+            1.375
+          ],
+          [
+            "boundary",
+            1.375,
+            1.5
+          ]
+        ],
+        "first_distances_m": [
+          0.5,
+          0.625
+        ],
+        "matches_plate": true
+      },
+      "wall_seconds": 42.906,
+      "turn_ms": 42234,
+      "asset_ref": "sha256:b23b3aa7085babba4c869120c343998626837e0b281e4801fcd50543e3320a83",
+      "thread_id": "01a23d56-2c1d-7f21-8306-8cd109855d06",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "calls": [
+        {
+          "tool": "geometry-query-spatial",
+          "status": "ok",
+          "id": 1
+        }
+      ],
+      "workbench_token_usage": {
+        "input_tokens": 126432,
+        "cached_input_tokens": 77568,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 719,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 127151,
+        "source": "rollout_response_usage",
+        "by_model": {
+          "gpt-6.2-astra": {
+            "input_tokens": 126432,
+            "cached_input_tokens": 77568,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 719,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 127151
+          }
+        }
+      },
+      "workbench_usage_samples": 6,
+      "implementation_sha256": {
+        "angrid\\agent\\config.py": "9d5bda1f92853f5cd04915546c5465484b3a1a1fa0d7fe756a87ed53096a50ab",
+        "angrid\\agent\\runtime.py": "d98aa1e55a9c7fb483a322f8963fa7770913b1b581652ca7f8d5cf61020fae7d",
+        "angrid\\transport\\mcp.py": "b657b1e9c8515dd0c70eec6c2d88f739c43c4a2e7134fe1887230c823218211e"
+      },
+      "mcp_unavailable_seconds_from_rollout_start": [
+        6.404
+      ],
+      "first_observed_mcp_available_seconds_from_rollout_start": 14.423
+    },
+    "candidate_2": {
+      "requests": [
+        {
+          "actions": [
+            [
+              "search_tools",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20115,
+            "cached_input_tokens": 10624,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 101,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 20216
+          },
+          "bridge_error": "AnGrid MCP function unavailable at first call"
+        },
+        {
+          "actions": [
+            [
+              "ALL_TOOLS"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20337,
+            "cached_input_tokens": 13824,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 25,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 20362
+          }
+        },
+        {
+          "actions": [
+            [
+              "search_tools",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21192,
+            "cached_input_tokens": 15872,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 38,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21230
+          }
+        },
+        {
+          "actions": [
+            [
+              "call_tool",
+              "geometry-query-spatial",
+              "trace-segment"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21584,
+            "cached_input_tokens": 16768,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 132,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21716
+          }
+        },
+        {
+          "actions": [
+            [
+              "message"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 22705,
+            "cached_input_tokens": 17152,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 477,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 23182
+          }
+        }
+      ],
+      "request_count": 5,
+      "usage": {
+        "input_tokens": 105933,
+        "cached_input_tokens": 74240,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 773,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 106706
+      },
+      "answer": "沿 `specimen` 的 `plate` 部件局部 \\(+x\\) 方向，从题给起点量起，**首次可能有材料**位于 **0.500 m** 处，对应局部坐标 `(0, 0.4375, 0.4375)`；**首次确定实心**位于 **0.625 m** 处，对应 `(0.125, 0.4375, 0.4375)`。\n\n根域内共穿过 6 个体素。按起点到终点的顺序，合并相邻同状态格后得到 3 段。表中沿程距离均从题给起点计算。\n\n| 材料状态 | 局部 x 进入至离开（m） | 沿程距离进入至离开（m） | 段长（m） |\n|---|---:|---:|---:|\n| 边界格，可能有材料 | 0 至 0.125 | 0.500 至 0.625 | 0.125 |\n| 实心格，连续 4 格 | 0.125 至 0.875 | 0.625 至 1.375 | 0.750 |\n| 边界格，可能有材料 | 0.875 至 1.000 | 1.375 至 1.500 | 0.125 |\n\n**测量依据**：工程 `aee82af3b36e43beb25cae67ecde2e91`，分支 `main`，步骤 `1`，`revision=2`，`world_version=1`。只读查询 `geometry-query-spatial` 的 `trace-segment` 回执为 `execution_id=1`。回执给出 `first_possible` 的进入参数为 \\(t=1/4\\)，`first_solid` 为 \\(t=5/16\\)。全线段长 2 m，沿程距离为 \\(2t\\) m。\n\n边界格入口只给出体素尺度上的最早可能位置。实际表面与线段的精确交点在本次测量中未确定。",
+      "trace_in_rollout": {
+        "intervals_m": [
+          [
+            "boundary",
+            0.5,
+            0.625
+          ],
+          [
+            "solid",
+            0.625,
+            1.375
+          ],
+          [
+            "boundary",
+            1.375,
+            1.5
+          ]
+        ],
+        "first_distances_m": [
+          0.5,
+          0.625
+        ],
+        "matches_plate": true
+      },
+      "wall_seconds": 35.562,
+      "turn_ms": 34703,
+      "asset_ref": "sha256:b23b3aa7085babba4c869120c343998626837e0b281e4801fcd50543e3320a83",
+      "thread_id": "01a23d57-1147-77a2-92c1-6b16b9943cc2",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "calls": [
+        {
+          "tool": "geometry-query-spatial",
+          "status": "ok",
+          "id": 1
+        }
+      ],
+      "workbench_token_usage": {
+        "input_tokens": 105933,
+        "cached_input_tokens": 74240,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 773,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 106706,
+        "source": "rollout_response_usage",
+        "by_model": {
+          "gpt-6.2-astra": {
+            "input_tokens": 105933,
+            "cached_input_tokens": 74240,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 773,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 106706
+          }
+        }
+      },
+      "workbench_usage_samples": 5,
+      "implementation_sha256": {
+        "angrid\\agent\\config.py": "9d5bda1f92853f5cd04915546c5465484b3a1a1fa0d7fe756a87ed53096a50ab",
+        "angrid\\agent\\runtime.py": "c7618db6b37ca5aea2c4a20c3f1ce680e2d9e87e7efa5ac80f6cb018824a898c",
+        "angrid\\transport\\mcp.py": "b657b1e9c8515dd0c70eec6c2d88f739c43c4a2e7134fe1887230c823218211e"
+      },
+      "mcp_unavailable_seconds_from_rollout_start": [
+        6.854
+      ],
+      "first_observed_mcp_available_seconds_from_rollout_start": 10.264
+    },
+    "required_1": {
+      "requests": [
+        {
+          "actions": [
+            [
+              "search_tools",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20167,
+            "cached_input_tokens": 10624,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 96,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 20263
+          }
+        },
+        {
+          "actions": [
+            [
+              "describe_tool",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21984,
+            "cached_input_tokens": 5504,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 45,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 22029
+          }
+        },
+        {
+          "actions": [
+            [
+              "call_tool",
+              "geometry-query-spatial",
+              "trace-segment"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 23170,
+            "cached_input_tokens": 17536,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 209,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 23379
+          }
+        },
+        {
+          "actions": [
+            [
+              "message"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 24126,
+            "cached_input_tokens": 18688,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 448,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 24574
+          }
+        }
+      ],
+      "request_count": 4,
+      "usage": {
+        "input_tokens": 89447,
+        "cached_input_tokens": 52352,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 798,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 90245
+      },
+      "answer": "沿 `specimen/plate` 的局部 \\(+x\\) 方向，**首次可能材料**从距起点 **0.500 m** 的 `(0, 0.4375, 0.4375)` 开始，对应首个边界格的入口。**首次确定实心**从距起点 **0.625 m** 的 `(0.125, 0.4375, 0.4375)` 开始，对应首个实心格的入口。\n\n线段从局部 \\(x=-0.5\\) m 出发，沿程距离为 \\(s=x+0.5\\) m。根域内共穿过 6 个格，合并相邻同状态格后得到 3 段。\n\n| 材料状态 | 局部 x 入口 → 出口（m） | 距起点 s 入口 → 出口（m） | 段长（m） |\n|---|---:|---:|---:|\n| 边界 `boundary` | 0 → 0.125 | 0.500 → 0.625 | 0.125 |\n| 确定实心 `solid`（连续 4 格） | 0.125 → 0.875 | 0.625 → 1.375 | 0.750 |\n| 边界 `boundary` | 0.875 → 1.000 | 1.375 → 1.500 | 0.125 |\n\n只读测量回执为 `geometry-query-spatial` 的 `trace-segment`，`execution_id=1`。工程快照为 `main` 分支第 `1` 步，`revision=2`，`world_version=1`。回执给出的 `first_possible` 和 `first_solid` 分别位于整段参数 \\(t=1/4\\) 和 \\(t=5/16\\)。边界格仅能定位可能材料所在的区间，格内真实表面的精确交点未测定。",
+      "trace_in_rollout": {
+        "intervals_m": [
+          [
+            "boundary",
+            0.5,
+            0.625
+          ],
+          [
+            "solid",
+            0.625,
+            1.375
+          ],
+          [
+            "boundary",
+            1.375,
+            1.5
+          ]
+        ],
+        "first_distances_m": [
+          0.5,
+          0.625
+        ],
+        "matches_plate": true
+      },
+      "mcp_unavailable_seconds_from_rollout_start": [],
+      "first_observed_mcp_available_seconds_from_rollout_start": 6.708,
+      "wall_seconds": 40.641,
+      "turn_ms": 40062,
+      "asset_ref": "sha256:b23b3aa7085babba4c869120c343998626837e0b281e4801fcd50543e3320a83",
+      "thread_id": "01a23d5b-5d79-7a13-b838-0250a4bb49b3",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "calls": [
+        {
+          "tool": "geometry-query-spatial",
+          "status": "ok",
+          "id": 1
+        }
+      ],
+      "workbench_token_usage": {
+        "input_tokens": 89447,
+        "cached_input_tokens": 52352,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 798,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 90245,
+        "source": "rollout_response_usage",
+        "by_model": {
+          "gpt-6.2-astra": {
+            "input_tokens": 89447,
+            "cached_input_tokens": 52352,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 798,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 90245
+          }
+        }
+      },
+      "workbench_usage_samples": 4,
+      "implementation_sha256": {
+        "angrid\\agent\\config.py": "67fd20f4b609e7bc9c2895907b082dd46d0d3cc079642e05475a7f837896be0e",
+        "angrid\\agent\\runtime.py": "c7618db6b37ca5aea2c4a20c3f1ce680e2d9e87e7efa5ac80f6cb018824a898c",
+        "angrid\\transport\\mcp.py": "b657b1e9c8515dd0c70eec6c2d88f739c43c4a2e7134fe1887230c823218211e"
+      }
+    },
+    "required_2": {
+      "requests": [
+        {
+          "actions": [
+            [
+              "search_tools",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 20169,
+            "cached_input_tokens": 10624,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 91,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 20260
+          }
+        },
+        {
+          "actions": [
+            [
+              "describe_tool",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21761,
+            "cached_input_tokens": 13824,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 41,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21802
+          }
+        },
+        {
+          "actions": [
+            [
+              "describe_tool",
+              "geometry-query-spatial"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 21843,
+            "cached_input_tokens": 17280,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 45,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 21888
+          }
+        },
+        {
+          "actions": [
+            [
+              "call_tool",
+              "geometry-query-spatial",
+              "trace-segment"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 23029,
+            "cached_input_tokens": 0,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 210,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 23239
+          }
+        },
+        {
+          "actions": [
+            [
+              "message"
+            ]
+          ],
+          "usage": {
+            "input_tokens": 23981,
+            "cached_input_tokens": 18560,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 471,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 24452
+          }
+        }
+      ],
+      "request_count": 5,
+      "usage": {
+        "input_tokens": 110783,
+        "cached_input_tokens": 60288,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 858,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 111641
+      },
+      "answer": "从给定起点沿局部 \\(+x\\) 方向，**首次可能有材料**始于沿程 **0.500 m**，对应局部点 \\((0,\\ 0.4375,\\ 0.4375)\\) m。**首次确定实心**始于沿程 **0.625 m**，对应局部点 \\((0.125,\\ 0.4375,\\ 0.4375)\\) m。\n\n沿程从 \\(x=-0.5\\) m 起算。根域内共穿过 6 个格，将中间 4 个连续实心格合并后得到以下区间。\n\n| 材料状态 | 局部 \\(x\\) 进入 → 离开（m） | 距起点沿程 进入 → 离开（m） | 段长（m） |\n|---|---:|---:|---:|\n| 边界格 `boundary`，可能有材料 | 0.000 → 0.125 | 0.500 → 0.625 | 0.125 |\n| 实心格 `solid`，确定有材料 | 0.125 → 0.875 | 0.625 → 1.375 | 0.750 |\n| 边界格 `boundary`，可能有材料 | 0.875 → 1.000 | 1.375 → 1.500 | 0.125 |\n\n只读测量回执为 `geometry-query-spatial` 的 `trace-segment`，`execution_id=1`，对象为 `specimen/plate`，快照为 `main` 分支第 1 步（`revision=2`，`world_version=1`）。回执记录 `first_possible` 在 \\(t=1/4\\) 进入边界格，`first_solid` 在 \\(t=5/16\\) 进入实心格。全线长 2 m，故沿程为 \\(2t\\) m。边界格只给出可能有材料的范围，格内真实表面的精确交点无法由本次体素测量确定。",
+      "trace_in_rollout": {
+        "intervals_m": [
+          [
+            "boundary",
+            0.5,
+            0.625
+          ],
+          [
+            "solid",
+            0.625,
+            1.375
+          ],
+          [
+            "boundary",
+            1.375,
+            1.5
+          ]
+        ],
+        "first_distances_m": [
+          0.5,
+          0.625
+        ],
+        "matches_plate": true
+      },
+      "mcp_unavailable_seconds_from_rollout_start": [],
+      "first_observed_mcp_available_seconds_from_rollout_start": 7.201,
+      "wall_seconds": 45.672,
+      "turn_ms": 44969,
+      "asset_ref": "sha256:b23b3aa7085babba4c869120c343998626837e0b281e4801fcd50543e3320a83",
+      "thread_id": "01a23d5c-6202-7b72-aca8-f65e10bfbab9",
+      "model": "gpt-6.2-astra",
+      "effort": "high",
+      "calls": [
+        {
+          "tool": "geometry-query-spatial",
+          "status": "ok",
+          "id": 1
+        }
+      ],
+      "workbench_token_usage": {
+        "input_tokens": 110783,
+        "cached_input_tokens": 60288,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 858,
+        "reasoning_output_tokens": 0,
+        "total_tokens": 111641,
+        "source": "rollout_response_usage",
+        "by_model": {
+          "gpt-6.2-astra": {
+            "input_tokens": 110783,
+            "cached_input_tokens": 60288,
+            "cache_write_input_tokens": 0,
+            "output_tokens": 858,
+            "reasoning_output_tokens": 0,
+            "total_tokens": 111641
+          }
+        }
+      },
+      "workbench_usage_samples": 5,
+      "implementation_sha256": {
+        "angrid\\agent\\config.py": "67fd20f4b609e7bc9c2895907b082dd46d0d3cc079642e05475a7f837896be0e",
+        "angrid\\agent\\runtime.py": "c7618db6b37ca5aea2c4a20c3f1ce680e2d9e87e7efa5ac80f6cb018824a898c",
+        "angrid\\transport\\mcp.py": "b657b1e9c8515dd0c70eec6c2d88f739c43c4a2e7134fe1887230c823218211e"
+      }
+    }
+  },
+  "readiness_notes": {
+    "configuration": "Managed solver requires AnGrid MCP startup before starting the turn. Intermediate candidates use optional startup. first_observed_mcp_available_seconds_from_rollout_start is an upper bound from the first usable listing or successful adapter call, not the actual server-ready instant.",
+    "excluded_required_attempts": [
+      {
+        "reason": "Benchmark saw non-completed turn with null turn error, then raised before recording job status. Scratch was auto-removed. Root cause unknown; no time, token count or geometry result included for this attempt."
+      }
+    ],
+    "successful_required_runs": 2
+  }
+}

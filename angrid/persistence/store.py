@@ -1,5 +1,7 @@
 """SQLite storage for branch-local steps, shared history prefixes and replay checkpoints."""
 
+from collections import OrderedDict
+from concurrent.futures import Future
 from contextlib import closing, contextmanager
 from base64 import b64decode, b64encode
 from bisect import bisect_right
@@ -10,8 +12,9 @@ import sqlite3
 from threading import RLock
 
 from ..geometry.assets.adaptive import IndexedAsset
-from ..geometry.assets.volume import material_cell_counts
+from ..geometry.assets.volume import MAX_VOLUME_PAGE_NODES, material_cell_counts, root_volume_summary
 from ..geometry.assets.boundary_blocks import decode_page, encode_boundary_blocks, expand_boundary_blocks, page_node
+from ..geometry.assets.brick_pages import brick_layout, brick_node, decode_brick_page, reserved_brick_roots
 from ..geometry.assets.planar_blocks import block_node, encode_tree, expand_tree
 from ..geometry.queries.geometry_inspection import inventory_header, inventory_page_header, part_inventory
 from .records import apply_step, step_changed, step_summary
@@ -25,6 +28,16 @@ from ..core.world import validate_world
 
 CHECKPOINT_INTERVAL = 32
 APPLICATION_ID = 0x41475244  # AGRD
+BRICK_DB_VERSION = 3  # Version 2 used full brick pages, version 3 also permits specialized block indexes.
+# Bound cold preparation work and the number of packed trees kept per open store.
+SURFACE_BVH_MAX_FACES = 65_536
+SECTION_BVH_MAX_BUILD_FACES = 2048
+SURFACE_BVH_CACHE_PARTS = 8
+# At a fixed depth, 64 aligned Morton keys cover a 4 x 4 x 4 block.
+MATERIAL_PAGE_SIZE = 64
+# Long face lists can retain many Python integers for a single admission.
+SURFACE_LEAF_MAX_JSON_BYTES = 128
+SURFACE_LEAF_CACHE_SIZE = 128
 
 SCHEMA = """
 CREATE TABLE branches (
@@ -57,8 +70,16 @@ def _dump(value):
     return json.dumps(value, separators=(",", ":"), allow_nan=False)
 
 
+def _decode_surface_leaf(part, state, encoded):
+    # The part key scopes the face IDs. Addresses stay in the ordinary node cache.
+    return state, tuple(json.loads(encoded))
+
+
 def _encode_part_tree(part):
-    tree = encode_tree(part["octree"])
+    tree = part["octree"]
+    if "planar_blocks" in tree or "boundary_blocks" in tree:
+        return tree  # Keep the block choices recorded by the original writer.
+    tree = encode_tree(tree)
     if "radial_bounds" in part:
         return encode_boundary_blocks(tree)
     return tree
@@ -68,6 +89,16 @@ def _encode_asset(manifest):
     if manifest.get("kind") != "voxel_octree":
         return manifest
     return {**manifest, "parts": [{**part, "octree": _encode_part_tree(part)} for part in manifest["parts"]]}
+
+
+def _logical_asset(asset):
+    if asset.get("kind") != "voxel_octree":
+        return asset
+    parts = [{**p, "octree": expand_tree(expand_boundary_blocks(p["octree"]))} for p in asset["parts"]]
+    reads = current_geometry_reads.get()
+    if reads is not None:
+        reads.manifest_node_records_loaded += sum(len(p["octree"]["nodes"]) for p in parts)
+    return {**asset, "parts": parts}
 
 
 def _record_geometry(record):
@@ -83,8 +114,13 @@ class BranchStore:
 
     def __init__(self, path=None):
         self._cached_node = lru_cache(maxsize=32768)(self._indexed_node)
+        self._surface_leaf = lru_cache(maxsize=SURFACE_LEAF_CACHE_SIZE)(_decode_surface_leaf)
+        self._material_pages = OrderedDict()
         self._block_ranges = lru_cache(maxsize=32)(self._read_block_ranges)
         self._block_profile = lru_cache(maxsize=256)(self._read_block_profile)
+        self._brick_page = lru_cache(maxsize=256)(self._read_brick_page)
+        self._surface_bvhs = OrderedDict()
+        self._first_section_planes = OrderedDict()
         self._index_lock = RLock()
         try:
             self.db = sqlite3.connect(":memory:" if path is None else path, isolation_level=None,
@@ -106,7 +142,7 @@ class BranchStore:
                             self.db.execute(statement)
                     self.db.execute(f"PRAGMA application_id={APPLICATION_ID}")
                     self.db.execute("PRAGMA user_version=1")
-                elif (application, version) != (APPLICATION_ID, 1):
+                elif application != APPLICATION_ID or version not in (1, 2, BRICK_DB_VERSION):
                     raise WorldError("unsupported AnGrid database format")
                 else:
                     self.db.execute("CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY, manifest TEXT NOT NULL)")
@@ -138,6 +174,12 @@ class BranchStore:
                     PRIMARY KEY(part, depth, morton)) WITHOUT ROWID""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS octree_query_assets (
                     asset_ref TEXT PRIMARY KEY REFERENCES assets(id) ON DELETE CASCADE, metadata TEXT NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_brick_layouts (
+                    part INTEGER PRIMARY KEY REFERENCES octree_parts(id) ON DELETE CASCADE,
+                    version INTEGER NOT NULL CHECK(version=1), root_depth INTEGER NOT NULL)""")
+                self.db.execute("""CREATE TABLE IF NOT EXISTS octree_brick_pages (
+                    part INTEGER NOT NULL REFERENCES octree_parts(id) ON DELETE CASCADE,
+                    morton INTEGER NOT NULL, payload BLOB NOT NULL, PRIMARY KEY(part,morton)) WITHOUT ROWID""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS octree_query_parts (
                     part INTEGER PRIMARY KEY REFERENCES octree_parts(id) ON DELETE CASCADE, metadata TEXT NOT NULL)""")
                 self.db.execute("""CREATE TABLE IF NOT EXISTS surface_face_sets (
@@ -184,8 +226,13 @@ class BranchStore:
 
     def _clear_geometry_cache(self):
         self._cached_node.cache_clear()
+        self._surface_leaf.cache_clear()
+        self._material_pages.clear()
         self._block_ranges.cache_clear()
         self._block_profile.cache_clear()
+        self._brick_page.cache_clear()
+        self._surface_bvhs.clear()
+        self._first_section_planes.clear()
 
     def close(self):
         self._clear_geometry_cache()
@@ -382,6 +429,8 @@ class BranchStore:
             data = (triangles[part["part_id"]] for part in pending)
         for part, faces in zip(pending, data, strict=True):
             write_faces(self.db, indexed[part["part_id"]][0], part["triangle_count"], faces)
+            self._surface_bvhs.pop((manifest["asset_ref"], part["part_id"]), None)
+            self._first_section_planes.pop((manifest["asset_ref"], part["part_id"]), None)
         return True
 
     def ensure_surface_face_index(self, asset_ref):
@@ -412,40 +461,55 @@ class BranchStore:
                 raise SurfaceIndexUnavailable(f"no indexed geometry for part: {part_id}")
             return read_faces(self.db, row[0], json.loads(row[1]).get("triangle_count", 0), face_ids)
 
-    def _index_octree(self, manifest, physical=None):
-        if physical is None:
-            physical = _encode_asset(manifest)
+    def _index_octree(self, manifest, physical):
         for part in physical["parts"]:
             tree = part["octree"]
             header = {key: tree[key] for key in ("origin_m", "max_depth", "root_size_m", "default_leaf_state")}
             cursor = self.db.execute("INSERT INTO octree_parts(asset_ref,part_id,tree) VALUES (?,?,?)",
                                      (manifest["asset_ref"], part["part_id"], _dump(header)))
-            # Legacy index repairs can recreate part rows in a database previously
-            # opened without foreign keys. A reused row ID must have a fresh block index.
-            self.db.execute("DELETE FROM octree_planar_blocks WHERE part=?", (cursor.lastrowid,))
-            self.db.executemany("INSERT INTO octree_planar_blocks VALUES (?,?,?,?)", (
-                (cursor.lastrowid, block["depth"], block["morton"], _dump(block))
-                for block in tree.get("planar_blocks", ())
-            ))
-            self.db.execute("DELETE FROM octree_boundary_blocks WHERE part=?", (cursor.lastrowid,))
-            self.db.executemany("INSERT INTO octree_boundary_blocks VALUES (?,?,?,?)", (
-                (cursor.lastrowid, block["depth"], block["morton"], _dump(block))
-                for block in tree.get("boundary_blocks", ())
-            ))
-            reads = current_geometry_reads.get()
-            if reads is not None:
-                reads.stored_octree_node_rows += len(tree["nodes"])
-                reads.stored_planar_blocks += len(tree.get("planar_blocks", ()))
-                reads.stored_boundary_blocks += len(tree.get("boundary_blocks", ()))
-            self.db.executemany("INSERT INTO octree_nodes VALUES (?,?,?,?,?)", (
-                (cursor.lastrowid, node["depth"], node["morton"], node.get("state"), node.get("child_mask"))
-                for node in tree["nodes"]
-            ))
-            self.db.executemany("INSERT INTO octree_surface_refs VALUES (?,?,?,?)", (
-                (cursor.lastrowid, node["depth"], node["morton"], _dump(node["surface_refs"]))
-                for node in tree["nodes"] if "surface_refs" in node
-            ))
+            self._write_part_nodes(cursor.lastrowid, tree)
         self._index_query_metadata(manifest)
+
+    def _write_part_nodes(self, part, tree):
+        cut, rows, pages = brick_layout(tree)
+        # An interrupted legacy repair can leave rows for a subsequently reused part id.
+        for table in ("octree_nodes", "octree_surface_refs", "octree_brick_pages", "octree_brick_layouts",
+                      "octree_planar_blocks", "octree_boundary_blocks"):
+            self.db.execute(f"DELETE FROM {table} WHERE part=?", (part,))
+        for field in ("planar_blocks", "boundary_blocks"):
+            self.db.executemany(f"INSERT INTO octree_{field} VALUES (?,?,?,?)", (
+                (part, b["depth"], b["morton"], _dump(b)) for b in tree.get(field, ())))
+        self.db.executemany("INSERT INTO octree_nodes VALUES (?,?,?,?,?)", (
+            (part, n["depth"], n["morton"], n.get("state"), n.get("child_mask")) for n in rows))
+        self.db.executemany("INSERT INTO octree_surface_refs VALUES (?,?,?,?)", (
+            (part, n["depth"], n["morton"], _dump(n["surface_refs"])) for n in rows if "surface_refs" in n))
+        written = self.db.executemany("INSERT INTO octree_brick_pages VALUES (?,?,?)", (
+            (part, code, payload) for _, code, payload in pages))
+        self.db.execute("INSERT INTO octree_brick_layouts VALUES (?,1,?)", (part, cut))
+        self.db.execute(f"PRAGMA user_version={BRICK_DB_VERSION}")
+        reads = current_geometry_reads.get()
+        if reads is not None:
+            reads.stored_octree_node_rows += len(rows)
+            reads.stored_brick_pages += written.rowcount
+            reads.stored_planar_blocks += len(tree.get("planar_blocks", ()))
+            reads.stored_boundary_blocks += len(tree.get("boundary_blocks", ()))
+
+    def _ensure_brick_layouts(self, asset_ref):
+        with self._index_lock:
+            pending = dict(self.db.execute("""SELECT p.part_id,p.id FROM octree_parts p
+                LEFT JOIN octree_brick_layouts b ON b.part=p.id WHERE p.asset_ref=? AND b.part IS NULL""",
+                                           (asset_ref,)))
+            if not pending:
+                return
+            with self._index_savepoint():
+                # Rebuild derived indexes from the immutable manifest, including virtual block nodes.
+                physical = self._stored_asset(asset_ref)
+                manifest = _logical_asset(physical)
+                for part in physical["parts"]:
+                    if part["part_id"] in pending:
+                        self._write_part_nodes(pending[part["part_id"]], _encode_part_tree(part))
+                self._index_query_metadata(manifest)
+                self._clear_geometry_cache()
 
     def _index_query_metadata(self, manifest):
         # Compute evidence coverage once, when the complete manifest is already in memory.
@@ -471,6 +535,8 @@ class BranchStore:
             counts = material_cell_counts(tree)
             if counts is not None:
                 summary["indexed_material_cell_counts"] = counts
+            if len(tree["nodes"]) <= MAX_VOLUME_PAGE_NODES:
+                summary["indexed_root_volume"] = root_volume_summary(tree)
             self.db.execute("INSERT OR REPLACE INTO octree_query_parts VALUES (?,?)",
                             (ids[part["part_id"]], _dump(summary)))
         self.db.execute("INSERT OR REPLACE INTO octree_query_assets VALUES (?,?)",
@@ -493,10 +559,22 @@ class BranchStore:
                     row = self.db.execute("SELECT json_extract(metadata, '$.inventory') FROM octree_query_assets "
                                           "WHERE asset_ref=?", (asset_ref,)).fetchone()
         header = inventory_page_header(json.loads(row[0]), offset, limit)
-        rows = self.db.execute("""SELECT json_extract(q.metadata, '$.inventory')
+        # Older databases cached the inventory without grid descriptors. Project just the
+        # descriptors from the stored part header without loading its cell blocks in Python.
+        rows = self.db.execute("""SELECT json_extract(q.metadata, '$.inventory'),
+            CASE WHEN json_type(q.metadata, '$.inventory.projection_grids') IS NULL THEN
+                (SELECT json_group_array(json_object('axis', json_extract(g.value,'$.axis'),
+                    'kind', json_extract(g.value,'$.kind'), 'pitch_m', json_extract(g.value,'$.pitch_m')))
+                 FROM json_each(q.metadata, '$.projection_grids') AS g) END
             FROM octree_parts p JOIN octree_query_parts q ON q.part=p.id
             WHERE p.asset_ref=? ORDER BY p.id LIMIT ? OFFSET ?""", (asset_ref, limit, offset))
-        return {**header, "parts": [json.loads(item[0]) for item in rows]}
+        parts = []
+        for inventory, legacy_grids in rows:
+            part = json.loads(inventory)
+            if legacy_grids is not None:
+                part["projection_grids"] = json.loads(legacy_grids)
+            parts.append(part)
+        return {**header, "parts": parts}
 
     def part_location_box(self, asset_ref, part_id, entity_bounds):
         """Locate a part using only small persisted index headers and its instance envelope."""
@@ -526,12 +604,29 @@ class BranchStore:
         reads = current_geometry_reads.get()
         if reads is not None:
             reads.planar_block_directory_db_reads += 1
-        rows = self.db.execute("""SELECT depth,morton,0 FROM octree_planar_blocks WHERE part=?
+        rows = self.db.execute("""SELECT root_depth,NULL,NULL FROM octree_brick_layouts WHERE part=?
+                                  UNION ALL SELECT depth,morton,0 FROM octree_planar_blocks WHERE part=?
                                   UNION ALL SELECT depth,morton,1 FROM octree_boundary_blocks WHERE part=?""",
-                               (part, part))
-        ranges = sorted((code << (3 * (MAX_OCTREE_DEPTH - depth)), depth, code, boundary)
-                        for depth, code, boundary in rows)
-        return [item[0] for item in ranges], ranges
+                               (part, part, part))
+        ranges = []
+        cut = -1
+        for depth, code, boundary in rows:
+            if code is None:
+                cut = depth
+            else:
+                ranges.append((code << (3 * (MAX_OCTREE_DEPTH - depth)), depth, code, boundary))
+        ranges.sort()
+        reserved = reserved_brick_roots(cut, ((d, m) for _, d, m, _ in ranges)) if cut >= 0 else set()
+        return [item[0] for item in ranges], ranges, cut, reserved
+
+    def _read_brick_page(self, part, morton):
+        row = self.db.execute("SELECT payload FROM octree_brick_pages WHERE part=? AND morton=?",
+                              (part, morton)).fetchone()
+        reads = current_geometry_reads.get()
+        if reads is not None:
+            reads.indexed_node_db_reads += 1
+            reads.brick_page_reads += 1
+        return decode_brick_page(row[0]) if row else None
 
     def _read_block_profile(self, part, depth, morton, boundary):
         reads = current_geometry_reads.get()
@@ -547,11 +642,46 @@ class BranchStore:
                               (part, depth, morton)).fetchone()
         return json.loads(row[0])
 
-    def _indexed_node(self, part, depth, morton, include_surface):
+    def _read_material_page(self, part, depth, start):
+        slots = [None] * MATERIAL_PAGE_SIZE
+        rows = self.db.execute("""SELECT morton,state,child_mask FROM octree_nodes
+            WHERE part=? AND depth=? AND morton>=? AND morton<?""",
+                               (part, depth, start, start + MATERIAL_PAGE_SIZE))
+        count = 0
+        for key, state, mask in rows:
+            slots[key - start] = mask if state is None else state
+            count += 1
+        reads = current_geometry_reads.get()
+        if reads is not None:
+            reads.indexed_node_db_reads += 1
+            reads.material_page_reads += 1
+            reads.material_page_rows += count
+        return tuple(slots)
+
+    def _local_material_page(self, part, depth, morton):
+        start = morton - morton % MATERIAL_PAGE_SIZE
+        key = (part, depth, start)
+        with self._index_lock:
+            entry = self._material_pages.get(key)
+            if entry is None:
+                # A lone address in a sparse query only needs the point lookup below.
+                self._material_pages[key] = morton
+                if len(self._material_pages) > 512:
+                    self._material_pages.popitem(last=False)
+                return None
+            self._material_pages.move_to_end(key)
+            if isinstance(entry, int):
+                if entry == morton:
+                    return None
+                entry = self._read_material_page(part, depth, start)
+                self._material_pages[key] = entry
+            return entry
+
+    def _indexed_node(self, part, depth, morton, include_surface, material_pages=False):
         # Only immutable, committed assets are queried. Include the lookup mode in the
         # cache key so an occupancy-only read never needs the triangle reference list.
         reads = current_geometry_reads.get()
-        starts, ranges = self._block_ranges(part)
+        starts, ranges, cut, reserved = self._block_ranges(part)
         if starts:
             pos = bisect_right(starts, morton << (3 * (MAX_OCTREE_DEPTH - depth))) - 1
             if pos >= 0:
@@ -568,6 +698,24 @@ class BranchStore:
                         if reads is not None:
                             reads.planar_block_node_reads += 1
                         return {k: v for k, v in node.items() if k not in ("depth", "morton")} if node else None
+        if 0 <= cut < depth:
+            levels = depth - cut
+            root = morton >> (3 * levels)
+            if root not in reserved:
+                if reads is not None:
+                    reads.brick_node_lookups += 1
+                page = self._brick_page(part, root)
+                node = brick_node(page, levels, morton, include_surface) if page is not None else None
+                if node and "surface_refs" in node:
+                    return node["state"], tuple(node["surface_refs"])
+                return node
+        if material_pages and not include_surface and depth:
+            page = self._local_material_page(part, depth, morton)
+            if page is not None:
+                value = page[morton % MATERIAL_PAGE_SIZE]
+                if value is None:
+                    return None
+                return {"child_mask": value} if isinstance(value, int) else {"state": value}
         if reads is not None:
             reads.indexed_node_db_reads += 1
         if include_surface:
@@ -582,38 +730,49 @@ class BranchStore:
                                   (part, depth, morton)).fetchone()
         if row is None:
             return None
+        if row[2] is not None and len(row[2]) <= SURFACE_LEAF_MAX_JSON_BYTES and row[0] is not None:
+            return self._surface_leaf(part, row[0], row[2])
         result = {"state": row[0]} if row[0] is not None else {"child_mask": row[1]}
         if row[2] is not None:
             result["surface_refs"] = json.loads(row[2])
         return result
 
-    def indexed_asset(self, asset_ref, lock, *, part_ids=None, include_surface=False):
+    def _node_for_reader(self, part, depth, morton, include_surface):
+        node = self._cached_node(part, depth, morton, include_surface)
+        if isinstance(node, tuple):
+            state, refs = node
+            return {"state": state, "surface_refs": list(refs)}
+        return node
+
+    def indexed_asset(self, asset_ref, lock, *, part_ids=None, include_surface=False, material_pages=False):
         """Capture immutable headers. Deferred workers lock only for indexed I/O."""
         self._ensure_octree_index(asset_ref)
-        row = self.db.execute("SELECT metadata FROM octree_query_assets WHERE asset_ref=?",
-                              (asset_ref,)).fetchone()
-        if row is None:
-            # Older databases already have an octree index but lack the query header.
-            self._index_query_metadata(self.get_asset(asset_ref))
-            row = self.db.execute("SELECT metadata FROM octree_query_assets WHERE asset_ref=?",
-                                  (asset_ref,)).fetchone()
-        sql = ("SELECT p.part_id,p.id,q.metadata FROM octree_parts p JOIN octree_query_parts q "
+        self._ensure_brick_layouts(asset_ref)
+        asset_sql = "SELECT metadata FROM octree_query_assets WHERE asset_ref=?"
+        row = self.db.execute(asset_sql, (asset_ref,)).fetchone()
+        sql = ("SELECT p.part_id,p.id,q.metadata FROM octree_parts p LEFT JOIN octree_query_parts q "
                "ON p.id=q.part WHERE p.asset_ref=?")
         params = [asset_ref]
         if part_ids is not None:
             names = sorted(set(part_ids))
             sql += " AND p.part_id IN (" + ",".join("?" for _ in names) + ")"
             params.extend(names)
+        def part_headers():
+            return [(name, key, json.loads(raw) if raw is not None else {})
+                    for name, key, raw in self.db.execute(sql + " ORDER BY p.id", params)]
+
+        headers = part_headers()
+        if row is None or any("indexed_unknown_leaf_count" not in h for _, _, h in headers):
+            # Historical query summaries can be missing. Physical rows no longer cover all logical leaves.
+            with self._index_savepoint():
+                self._index_query_metadata(self.get_asset(asset_ref))
+            headers = part_headers()
+            row = self.db.execute(asset_sql, (asset_ref,)).fetchone()
         metadata = json.loads(row[0])
         metadata["parts"] = []
         ids = {}
-        for name, part_key, header in self.db.execute(sql + " ORDER BY p.id", params):
+        for name, part_key, part in headers:
             ids[name] = part_key
-            part = json.loads(header)
-            if "indexed_unknown_leaf_count" not in part:
-                part["indexed_unknown_leaf_count"] = self.db.execute(
-                    "SELECT COUNT(*) FROM octree_nodes WHERE part=? AND state='unknown'", (part_key,)
-                ).fetchone()[0]
             metadata["parts"].append(part)
 
         def read_node(part_id, depth, morton):
@@ -621,7 +780,9 @@ class BranchStore:
                 reads = current_geometry_reads.get()
                 if reads is not None:
                     reads.indexed_node_lookups += 1
-                return self._cached_node(ids[part_id], depth, morton, include_surface)
+                if material_pages and not include_surface:
+                    return self._cached_node(ids[part_id], depth, morton, False, True)
+                return self._node_for_reader(ids[part_id], depth, morton, include_surface)
 
         counts = {part["part_id"]: part.get("triangle_count", 0) for part in metadata["parts"]}
 
@@ -631,7 +792,69 @@ class BranchStore:
             with lock, self._index_lock:
                 return read_faces(self.db, ids[part_id], counts[part_id], face_ids)
 
-        return IndexedAsset(metadata, read_node, read_surface_faces)
+        def read_surface_bvh(part_id):
+            return self._surface_bvh(asset_ref, part_id, ids[part_id], counts[part_id], lock)
+
+        def read_section_bvh(part_id, plane_key):
+            return self._surface_bvh(asset_ref, part_id, ids[part_id], counts[part_id], lock, section_plane=plane_key)
+
+        return IndexedAsset(metadata, read_node, read_surface_faces, read_surface_bvh, read_section_bvh)
+
+    def _surface_bvh(self, asset_ref, part_id, part_key, face_count, lock, *, section_plane=None):
+        from ..geometry.assets.surface_bvh import SurfaceBVH
+
+        if not 0 < face_count <= SURFACE_BVH_MAX_FACES:
+            return None
+        key = (asset_ref, part_id)
+        reads = current_geometry_reads.get()
+        with lock, self._index_lock:
+            cached = self._surface_bvhs.get(key)
+            if cached is not None:
+                if section_plane is not None and not cached.done():
+                    return None
+                self._surface_bvhs.move_to_end(key)
+                if reads is not None:
+                    reads.surface_bvh_cache_hits += 1
+            else:
+                if section_plane is not None:
+                    if face_count > SECTION_BVH_MAX_BUILD_FACES:
+                        return None
+                    first = self._first_section_planes.get(key)
+                    if first is None:
+                        self._first_section_planes[key] = section_plane
+                        if len(self._first_section_planes) > SURFACE_BVH_CACHE_PARTS:
+                            self._first_section_planes.popitem(last=False)
+                        return None
+                    if section_plane == first:
+                        return None
+                # Legacy projects can still prove separation from octree bounds alone.
+                if self.db.execute("SELECT 1 FROM surface_face_sets WHERE part=?", (part_key,)).fetchone() is None:
+                    return None
+                if len(self._surface_bvhs) >= SURFACE_BVH_CACHE_PARTS:
+                    oldest = next((k for k, value in self._surface_bvhs.items() if value.done()), None)
+                    if oldest is None:
+                        # Active builds remain shareable. This part can still use its octree.
+                        return None
+                    del self._surface_bvhs[oldest]
+                triangles = read_faces(self.db, part_key, face_count, None)
+                pending = Future()
+                self._surface_bvhs[key] = pending
+                self._first_section_planes.pop(key, None)
+        # Preparing local bounds or waiting on another query must not hold the session lock.
+        if cached is not None:
+            return cached.result()
+        try:
+            tree = SurfaceBVH(triangles)
+        except BaseException as exc:
+            pending.set_exception(exc)
+            with self._index_lock:
+                if self._surface_bvhs.get(key) is pending:
+                    del self._surface_bvhs[key]
+            raise
+        pending.set_result(tree)
+        if reads is not None:
+            reads.surface_bvh_builds += 1
+        return tree
 
     def _ensure_octree_index(self, asset_ref):
         if not isinstance(asset_ref, str) or not asset_ref:
@@ -640,16 +863,11 @@ class BranchStore:
             return
         # Databases saved before the node index keep the original manifests. Build the
         # index on the first local read. The savepoint also works inside an editing call.
-        manifest = validate_voxel_asset(self.get_asset(asset_ref))
-        self._clear_geometry_cache()
-        self.db.execute("SAVEPOINT build_octree_index")
-        try:
-            self._index_octree(manifest)
-        except BaseException:
-            self.db.execute("ROLLBACK TO build_octree_index")
-            raise
-        finally:
-            self.db.execute("RELEASE build_octree_index")
+        with self._index_savepoint():
+            physical = self._stored_asset(asset_ref)
+            manifest = validate_voxel_asset(_logical_asset(physical))
+            self._clear_geometry_cache()
+            self._index_octree(manifest, _encode_asset(physical))
 
     def region_parts(self, asset_ref, part_id=None):
         self._ensure_octree_index(asset_ref)
@@ -677,6 +895,7 @@ class BranchStore:
         if type(surface_limit) is not int or not 1 <= surface_limit <= MAX_SURFACE_PAGE_SIZE:
             raise WorldError(f"surface_limit must be between 1 and {MAX_SURFACE_PAGE_SIZE}")
         self._ensure_octree_index(asset_ref)
+        self._ensure_brick_layouts(asset_ref)
         row = self.db.execute("SELECT id,tree FROM octree_parts WHERE asset_ref=? AND part_id=?",
                               (asset_ref, part_id)).fetchone()
         if row is None:
@@ -687,7 +906,7 @@ class BranchStore:
             reads = current_geometry_reads.get()
             if reads is not None:
                 reads.indexed_node_lookups += 1
-            return self._cached_node(part, *address, include_surface)
+            return self._node_for_reader(part, *address, include_surface)
 
         result = resolve_octree_address(asset_ref, part_id, json.loads(raw), lookup, depth, morton)
         refs = result["node"].get("surface_refs")
@@ -700,20 +919,16 @@ class BranchStore:
             )
         return result
 
-    def get_asset(self, asset_ref):
+    def _stored_asset(self, asset_ref):
         if not isinstance(asset_ref, str) or not asset_ref:
             raise WorldError("asset_ref must be a non-empty string")
         row = self.db.execute("SELECT manifest FROM assets WHERE id=?", (asset_ref,)).fetchone()
         if row is None:
             raise WorldError(f"unknown asset_ref: {asset_ref}")
-        asset = json.loads(row[0])
-        reads = current_geometry_reads.get()
-        if asset.get("kind") == "voxel_octree":
-            for part in asset["parts"]:
-                part["octree"] = expand_tree(expand_boundary_blocks(part["octree"]))
-                if reads is not None:
-                    reads.manifest_node_records_loaded += len(part["octree"]["nodes"])
-        return asset
+        return json.loads(row[0])
+
+    def get_asset(self, asset_ref):
+        return _logical_asset(self._stored_asset(asset_ref))
 
     def put_geometry_blob(self, blob_ref, body):
         self.db.execute("INSERT OR IGNORE INTO geometry_blobs VALUES (?,?)", (blob_ref, sqlite3.Binary(body)))

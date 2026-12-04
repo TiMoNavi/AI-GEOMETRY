@@ -32,7 +32,14 @@ class GeometryInspectionTests(unittest.TestCase):
         with patch.object(session._store, "get_asset", side_effect=AssertionError("manifest read")), \
              patch.object(session._store, "_ensure_octree_index", side_effect=AssertionError("index build")):
             before = call("geometry-locate-bounds", entity_id="plate", part_id="plate", branch="main", step=1)
-            after = call("geometry-locate-bounds", entity_id="plate", part_id="plate")
+            after = call("geometry-locate-bounds", entity_id="plate", part_id="plate",
+                         compare_to={"branch": "main", "step": 1})
+            comparison = after["comparison_snapshot"]
+            self.assertTrue(comparison["same_local_geometry"])
+            self.assertFalse(comparison["same_world_pose"])
+            self.assertEqual(comparison["rotation_axes"], before["rotation_axes"])
+            missing = call("geometry-locate-bounds", entity_id="plate", compare_to={"branch": "main", "step": 0})
+            self.assertFalse(missing["comparison_snapshot"]["exists"])
             self.assertEqual(before["local_bounds_m"], after["local_bounds_m"])
             self.assertEqual(before["world_bounds_m"], {"min": [1, 2, 3], "max": [3, 3, 3.2]})
             self.assertAlmostEqual(after["world_bounds_m"]["min"][0], 1 - 2**-.5)
@@ -76,6 +83,7 @@ class GeometryInspectionTests(unittest.TestCase):
         self.addCleanup(session.close)
         imported = session.invoke("import_model", {
             "source_path": str(MODEL), "voxel_size_m": .25, "part_ids": ["A002", "B001"],
+            "projection_grids": [{"part_id": "A002", "axis": "z", "kind": "lower_support", "pitch_m": .25}],
         }, expected_revision=0)
         self.assertEqual(imported["status"], "ok", imported)
         asset_ref = imported["result"]["asset_ref"]
@@ -92,6 +100,10 @@ class GeometryInspectionTests(unittest.TestCase):
 
         page = first_page()
         self.assertEqual(page["parts"], inventory["parts"][:1])
+        self.assertEqual(page["parts"][0]["projection_grids"], [{"axis": "z", "kind": "lower_support", "pitch_m": .25}])
+        session._store.db.execute("UPDATE octree_query_parts SET metadata=json_remove(metadata,'$.inventory.projection_grids')")
+        with patch.object(session._store, "get_asset", side_effect=AssertionError("manifest read")):
+            self.assertEqual(first_page()["parts"], page["parts"])
         self.assertEqual(page["geometry_reads"]["manifest_node_records_loaded"], 0)
         session._store.db.execute("UPDATE octree_query_assets SET metadata=json_remove(metadata, '$.inventory')")
         self.assertGreater(first_page()["geometry_reads"]["manifest_node_records_loaded"], 0)

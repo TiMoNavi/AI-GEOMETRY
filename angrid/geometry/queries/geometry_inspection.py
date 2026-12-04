@@ -84,6 +84,8 @@ def part_inventory(asset, part):
             **({"prismatic_profile_summary": profile_summary(part["prismatic_profile"])}
                if "prismatic_profile" in part else {}),
             "source_mesh": part.get("source_mesh"),
+            "projection_grids": [{key: grid[key] for key in ("axis", "kind", "pitch_m")}
+                                 for grid in part.get("projection_grids", [])],
             "source_geometry_bounds_m": None if is_cell_derived_asset(asset) else deepcopy(part.get("bounds_m")),
             "occupied_representation_bounds_m": _part_occupied_bounds(part),
             "triangle_count": part.get("triangle_count"), "occupied_voxel_count": tree["occupied_cells"],

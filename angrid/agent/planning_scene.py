@@ -129,6 +129,29 @@ def _scene(session, store, models):
                             "Part bounds identify the source geometry or occupied-cell envelope used."}
 
 
+def solver_start_snapshot(session, store, planned):
+    """Bind a turn to the current cursor, reusing the planner inventory only at the same snapshot."""
+    cursor = {"branch": session.branch, "step": session.head, "world_version": session.world["version"]}
+    current = {**cursor, "session_id": session.session_id, "revision": session.revision}
+    if isinstance(planned, dict) and all(planned.get(k) == v for k, v in cursor.items()) and "entities" in planned:
+        return {**current, "inventory": "planning_scene"}
+    entities = session.world["entities"]
+    instances = []
+    assets = {}
+    parts_left = _PART_LIMIT
+    for entity in entities[:_ENTITY_LIMIT]:
+        row = {"entity_id": entity["id"]}
+        if ref := entity.get("geometry_ref"):
+            row["asset_ref"] = ref
+            if ref not in assets:
+                header = store.inventory_page(ref, 0, max(1, parts_left))
+                names = [p["part_id"] for p in header["parts"][:parts_left]]
+                assets[ref] = {"part_ids": names, "parts_omitted": header["part_count"] - len(names)}
+                parts_left -= len(names)
+        instances.append(row)
+    return {**current, "entities": instances, "assets": assets, "entities_omitted": len(entities) - len(instances)}
+
+
 def prepare_planning_scene(documents, doc_id, models, settings):
     """Materialize project-owned attachments once and summarize the current posed entities."""
     inputs = []

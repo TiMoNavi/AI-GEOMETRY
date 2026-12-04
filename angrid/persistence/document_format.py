@@ -2,16 +2,20 @@
 
 from contextlib import closing
 from hashlib import sha256
+from itertools import zip_longest
 import json
 import re
 import sqlite3
 
+from ..geometry.assets.boundary_blocks import expand_boundary_blocks
+from ..geometry.assets.brick_pages import brick_layout
+from ..geometry.assets.planar_blocks import expand_tree
 from ..geometry.assets.voxel_assets import validate_voxel_asset
-from ..geometry.assets.volume import material_cell_counts
+from ..geometry.assets.volume import material_cell_counts, root_volume_summary
 from ..geometry.queries.geometry_inspection import _part_occupied_bounds
 from .records import apply_step
 from .project_data import detach_workspace_state
-from .store import APPLICATION_ID, CHECKPOINT_INTERVAL, _encode_part_tree
+from .store import APPLICATION_ID, BRICK_DB_VERSION, CHECKPOINT_INTERVAL, _encode_part_tree
 from ..core.errors import WorldError
 
 
@@ -49,11 +53,112 @@ def file_schema(db):
         "SELECT name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%'")}
 
 
+def _compare_index_rows(actual, expected):
+    if any(a != b for a, b in zip_longest(actual, expected)):
+        raise WorldError("stored brick layout or node index differs from its manifest")
+
+
+def _check_node_rows(db, key, nodes):
+    nodes = sorted(nodes, key=lambda n: (n["depth"], n["morton"]))
+    rows = db.execute("SELECT depth,morton,state,child_mask FROM octree_nodes WHERE part=? ORDER BY depth,morton",
+                      (key,))
+    _compare_index_rows(rows, ((n["depth"], n["morton"], n.get("state"), n.get("child_mask")) for n in nodes))
+    refs = db.execute("SELECT depth,morton,face_ids FROM octree_surface_refs WHERE part=? ORDER BY depth,morton",
+                      (key,))
+    _compare_index_rows(((d, m, json.dumps(json.loads(body))) for d, m, body in refs),
+                        ((n["depth"], n["morton"], json.dumps(n["surface_refs"])) for n in nodes if "surface_refs" in n))
+
+
+def _check_brick_part(db, key, root_depth, tree):
+    depth, nodes, pages = brick_layout(tree)
+    if depth != root_depth:
+        raise WorldError("invalid brick index root depth")
+    rows = db.execute("SELECT morton,payload FROM octree_brick_pages WHERE part=? ORDER BY morton", (key,))
+    _compare_index_rows(rows, ((morton, body) for _, morton, body in pages))
+    _check_node_rows(db, key, nodes)
+
+
+def _has_blocks(db, key, tables):
+    return any(db.execute(f"SELECT 1 FROM {table} WHERE part=? LIMIT 1", (key,)).fetchone() for table in tables)
+
+
+def _check_block_rows(db, key, field, blocks):
+    rows = db.execute(f"SELECT depth,morton,body FROM octree_{field} WHERE part=? ORDER BY depth,morton", (key,))
+    kind = field.removesuffix("_blocks")
+    for block in sorted(blocks, key=lambda b: (b["depth"], b["morton"])):
+        row = rows.fetchone()
+        if row is None or row[:2] != (block["depth"], block["morton"]):
+            raise WorldError(f"{kind} block index differs from its asset")
+        try:
+            parsed = json.loads(row[2])
+        except (TypeError, ValueError, RecursionError) as exc:
+            raise WorldError(f"invalid {kind} block index body") from exc
+        if json.dumps(parsed, sort_keys=True) != json.dumps(block, sort_keys=True):
+            raise WorldError(f"{kind} block index differs from its asset")
+    if rows.fetchone() is not None:
+        raise WorldError(f"{kind} block index contains extra blocks")
+
+
+def _validate_brick_indexes(db, version, present):
+    brick_tables = ("octree_brick_layouts", "octree_brick_pages")
+    if version == 1:
+        if any(name in present and db.execute(f"SELECT 1 FROM {name} LIMIT 1").fetchone() for name in brick_tables):
+            raise WorldError("stored brick layout requires a newer database version")
+        return
+    if not set((*brick_tables, "octree_parts", "octree_nodes", "octree_surface_refs")) <= present.keys():
+        raise WorldError("missing brick index tables")
+    if db.execute("""SELECT 1 FROM octree_brick_pages b LEFT JOIN octree_brick_layouts l USING(part)
+                     WHERE l.part IS NULL LIMIT 1""").fetchone():
+        raise WorldError("brick pages have no layout")
+
+    block_tables = [t for t in ("octree_planar_blocks", "octree_boundary_blocks") if t in present]
+    for ref, raw in db.execute("""SELECT id,manifest FROM assets
+                                  WHERE EXISTS (SELECT 1 FROM octree_parts WHERE asset_ref=assets.id)"""):
+        manifest = json.loads(raw)
+        physical = {p["part_id"]: p["octree"] for p in manifest["parts"]}
+        for part in manifest["parts"]:
+            part["octree"] = expand_tree(expand_boundary_blocks(part["octree"]))
+        validate_voxel_asset(manifest)
+        if manifest["asset_ref"] != ref:
+            raise WorldError("brick index references the wrong asset")
+        parts = {p["part_id"]: p for p in manifest["parts"]}
+        indexed = db.execute("""SELECT p.part_id,p.id,p.tree,l.version,l.root_depth FROM octree_parts p
+            LEFT JOIN octree_brick_layouts l ON l.part=p.id WHERE p.asset_ref=?""", (ref,))
+        for name, key, header, layout, root_depth in indexed:
+            if name not in parts:
+                raise WorldError("brick index refers to an unknown part")
+            part = parts.pop(name)
+            tree = part["octree"]
+            expected = {k: tree[k] for k in ("origin_m", "max_depth", "root_size_m", "default_leaf_state")}
+            if json.dumps(json.loads(header), sort_keys=True) != json.dumps(expected, sort_keys=True):
+                raise WorldError("stored octree root differs from its manifest")
+            if _has_blocks(db, key, block_tables):
+                if version == 2 and layout is not None:
+                    raise WorldError("hybrid brick and block indexes require database version 3")
+                stored = physical[name]
+                # A pre-index archive may retain a logical manifest after its first compact index was built.
+                tree = (stored if "planar_blocks" in stored or "boundary_blocks" in stored
+                        else _encode_part_tree(part))
+                for field in ("planar_blocks", "boundary_blocks"):
+                    if "octree_" + field in block_tables:
+                        _check_block_rows(db, key, field, tree.get(field, ()))
+                    elif tree.get(field):
+                        raise WorldError(f"missing octree_{field} table")
+            if layout is None:
+                _check_node_rows(db, key, tree["nodes"])
+            elif layout == 1:
+                _check_brick_part(db, key, root_depth, tree)
+            else:
+                raise WorldError("invalid brick layout version")
+        if parts:
+            raise WorldError("incomplete octree part index")
+
+
 def validate_file(path, expected_schema):
     """Inspect a closed uploaded snapshot before allowing it to become an editable database."""
     with closing(open_readonly(path)) as db:
-        if (db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID or
-                db.execute("PRAGMA user_version").fetchone()[0] != 1):
+        version = db.execute("PRAGMA user_version").fetchone()[0]
+        if db.execute("PRAGMA application_id").fetchone()[0] != APPLICATION_ID or version not in (1, 2, BRICK_DB_VERSION):
             raise WorldError("expected a native AnGrid document")
         present = file_schema(db)
         required = {"branches", "session", "steps", "checkpoints", "attempts", "receipts", "assets",
@@ -72,6 +177,7 @@ def validate_file(path, expected_schema):
                 raise WorldError("unsupported AnGrid document version")
         if db.execute("PRAGMA quick_check").fetchone() != ("ok",) or db.execute("PRAGMA foreign_key_check").fetchone():
             raise WorldError("damaged AnGrid document")
+        _validate_brick_indexes(db, version, present)
         active = db.execute("SELECT branch,revision FROM session WHERE singleton=1").fetchone()
         branch_rows = db.execute("SELECT name,parent,fork,head,tip,metadata FROM branches").fetchall()
         branches = {name: (parent, fork, head, tip) for name, parent, fork, head, tip, _ in branch_rows}
@@ -190,35 +296,35 @@ def validate_block_indexes(store, checked, kind):
                 raise WorldError(f"{kind} block asset hash differs from its manifest")
         keys = dict(store.db.execute("SELECT part_id,id FROM octree_parts WHERE asset_ref=?", (ref,)))
         parts = {part["part_id"]: part for part in physical["parts"]}
-        if keys.keys() - parts.keys():
-            raise WorldError(f"{kind} block index refers to an unknown part")
+        if not keys:
+            # Pre-index archives need only their verified manifest; first access rebuilds the whole asset.
+            continue
+        if keys.keys() != parts.keys():
+            raise WorldError(f"incomplete or unknown part in {kind} block index")
         for name, part in parts.items():
             tree = part["octree"]
             part_key = keys.get(name)
-            rows = store.db.execute(f"SELECT depth,morton,body FROM {table} WHERE part=? "
-                                    "ORDER BY depth,morton", (part_key,))
-            row = rows.fetchone()
             blocks = tree.get(field)
-            if blocks is None:
-                if row is None:
+            has_rows = _has_blocks(store.db, part_key, (table,))
+            if not has_rows and not blocks:
+                continue
+            if not has_rows:
+                # Experimental v2 migrations kept the compact manifest but replaced *all*
+                # virtual blocks with complete bricks. Reconstruct those pages before trusting them.
+                layout = store.db.execute("SELECT root_depth FROM octree_brick_layouts WHERE part=?",
+                                          (part_key,)).fetchone()
+                if layout and not _has_blocks(store.db, part_key, ("octree_planar_blocks", "octree_boundary_blocks")):
+                    try:
+                        _check_brick_part(store.db, part_key, layout[0], expand_tree(expand_boundary_blocks(tree)))
+                    except WorldError as exc:
+                        raise WorldError(f"{kind} block index differs from its asset") from exc
                     continue
+            if blocks is None:
                 # Rebuilding a pre-index document may use a compact derived index
                 # while its original canonical manifest still contains logical nodes.
                 canonical = next(p for p in store.get_asset(ref)["parts"] if p["part_id"] == name)
                 blocks = _encode_part_tree(canonical).get(field, [])
-            for block in sorted(blocks, key=lambda b: (b["depth"], b["morton"])):
-                if row is None or row[:2] != (block["depth"], block["morton"]):
-                    raise WorldError(f"{kind} block index differs from its asset")
-                try:
-                    parsed = json.loads(row[2])
-                except (TypeError, ValueError, RecursionError) as exc:
-                    raise WorldError(f"invalid {kind} block index body") from exc
-                # Compare canonical JSON so false, 0 and 0.0 remain distinct.
-                if json.dumps(parsed, sort_keys=True) != json.dumps(block, sort_keys=True):
-                    raise WorldError(f"{kind} block index differs from its asset")
-                row = rows.fetchone()
-            if row is not None:
-                raise WorldError(f"{kind} block index contains extra blocks")
+            _check_block_rows(store.db, part_key, field, blocks)
 
 
 def validate_surface_face_indexes(store):
@@ -288,6 +394,11 @@ def check_entity_asset(store, entity, reference, checked):
             part = parts[name]
             tree = part["octree"]
             counts = header.get("indexed_material_cell_counts")
+            if "indexed_root_volume" in header:
+                # JSON distinguishes booleans and rounded floats from exact dyadic integer counts.
+                if json.dumps(header["indexed_root_volume"], sort_keys=True) != json.dumps(
+                        root_volume_summary(tree), sort_keys=True):
+                    raise WorldError("indexed root volume summary differs from the stored octree")
             if counts is not None and (not isinstance(counts, dict) or any(type(v) is not int for v in counts.values())
                                        or counts != material_cell_counts(tree)):
                 raise WorldError("indexed material cell counts differ from the stored octree")

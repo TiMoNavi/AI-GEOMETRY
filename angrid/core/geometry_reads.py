@@ -15,6 +15,11 @@ class GeometryReads:
     source_mesh_faces_loaded: int = 0
     indexed_node_lookups: int = 0
     indexed_node_db_reads: int = 0
+    brick_node_lookups: int = 0
+    brick_page_reads: int = 0
+    stored_brick_pages: int = 0
+    material_page_reads: int = 0
+    material_page_rows: int = 0
     stored_octree_node_rows: int = 0
     stored_planar_blocks: int = 0
     planar_block_node_reads: int = 0
@@ -30,6 +35,8 @@ class GeometryReads:
     component_index_cache_hit: bool | None = None
     indexed_surface_face_reads: int = 0
     indexed_surface_face_bytes: int = 0
+    surface_bvh_builds: int = 0
+    surface_bvh_cache_hits: int = 0
     manifest_node_records_loaded: int = 0
     source_fallbacks: list = field(default_factory=list)
     surface_area_cache_hit: bool | None = None
@@ -37,6 +44,14 @@ class GeometryReads:
 
     def receipt(self, result, args):
         counters = asdict(self)
+        if not self.stored_brick_pages:
+            del counters["stored_brick_pages"]
+        if not (self.brick_node_lookups or self.brick_page_reads):
+            del counters["brick_node_lookups"], counters["brick_page_reads"]
+        if not self.material_page_reads:
+            del counters["material_page_reads"], counters["material_page_rows"]
+        if result.get("distance_kind") != "indexed_surface" and not (self.surface_bvh_builds or self.surface_bvh_cache_hits):
+            del counters["surface_bvh_builds"], counters["surface_bvh_cache_hits"]
         # Keep algorithm counters as reported. A resumed search can report
         # cumulative kernel work, while the store counters cover this call only.
         work = {}

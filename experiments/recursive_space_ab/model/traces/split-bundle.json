@@ -1,0 +1,870 @@
+{
+  "scene": "split",
+  "arm": "bundle",
+  "model": "gpt-6.2-astra",
+  "effort": "high",
+  "started_utc": "2026-12-02T19:29:39.121717+00:00",
+  "prompt": "你负责评估房间中的三个已摆放好的椅子候选 P1、P2、P3。只评估候选及选优，无需生成新几何或提出修正位置。\n距左墙内侧、地板前边界的目标坐标（m）依次为 (0.70,1.62)、(1.60,1.62)、(1.20,2.40)。长度测量容差 0.001 m。\n每个房间至少一件家具；整椅形状朝向保持，完整占地均在地板内，所有脚底与地板接触，椅子不得穿墙。完整投影边缘至每个门洞底边的最短平面距离至少 1 m，等号满足。报告全部候选的六组约束，包括已失败候选其余约束的结果。在合格候选中选择相对原位平移最短者，均不合格时返回 null。\n请通过工具取得每个结论的原始测量，使用工具返回的证据 id。可在同一轮发出任意多个独立读请求。用 JSON 通信，每轮选择 read 或 submit。两种操作例：\n{\"op\":\"read\",\"requests\":[\"P1\"]}  每个请求传一个候选，返回其六项约束。\n{\"op\":\"submit\",\"winner\":\"P...\",\"rows\":[{\"candidate\":\"P...\",\"valid\":true,\"door_m\":[0.0],\"checks\":{\"identity\":{\"ok\":true,\"id\":\"...\"},\"placement\":{\"ok\":true,\"id\":\"...\"},\"footprint\":{\"ok\":true,\"id\":\"...\"},\"walls\":{\"ok\":true,\"id\":\"...\"},\"doors\":{\"ok\":true,\"id\":\"...\"},\"supports\":{\"ok\":true,\"id\":\"...\"}}}]}\nchecks 六项分别为家具身份与姿态、目标位置、完整占地、穿墙、门距和逐脚支撑。door_m 必须列出每扇门的实测距离，单位 m。先读证据，再一次提交三个候选的完整结果。",
+  "responses": [
+    {
+      "id": "resp_060747bed3c6aa3a016b1071aa4d1c87d1bf3cb2eb5ddcd326",
+      "usage": {
+        "input_tokens": 486,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 24,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 510,
+        "attribution": {
+          "items": {
+            "msg_060747bed3c6aa3a016b1071aa4d9487d1a114e06d47be28e6": {
+              "input_tokens": 464,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 464,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_060747bed3c6aa3a016b1071ad8f9c87d1b93fee592a72ba0d": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 24,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 24
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 20,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "text": "{\"op\":\"read\",\"requests\":[\"P1\",\"P2\",\"P3\"]}",
+      "elapsed_s": 8.560497700003907,
+      "tool_return": [
+        {
+          "candidate": "P1",
+          "constraint": "identity",
+          "id": "971008a7d409",
+          "measurement": {
+            "furniture_count": 1,
+            "node_names": [
+              "body",
+              "foot_1",
+              "foot_2",
+              "foot_3",
+              "foot_4"
+            ],
+            "source_and_instance_mesh_sha256": "d48f88fe6030421df99de8e9a9e03b6c772b4cccd8b1ef37aaed7c58f0a14794",
+            "face_count": 176,
+            "rotation_from_source": [
+              [
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        },
+        {
+          "candidate": "P1",
+          "constraint": "placement",
+          "id": "2b233cddfe9b",
+          "measurement": {
+            "requested_from_left_front_m": [
+              0.7,
+              1.62
+            ],
+            "measured_from_left_front_m": [
+              0.7000000000000002,
+              1.62
+            ],
+            "translation_xy_m": [
+              1.9073486345888568e-07,
+              -4.76837147544984e-09
+            ],
+            "travel_m": 1.9079445879062537e-07
+          }
+        },
+        {
+          "candidate": "P1",
+          "constraint": "footprint",
+          "id": "824ab15ba964",
+          "measurement": {
+            "projected_area_m2": 0.23000001907348633,
+            "outside_floor_m2": 0.0,
+            "floor_covers_entire_projection": true
+          }
+        },
+        {
+          "candidate": "P1",
+          "constraint": "walls",
+          "id": "0fdf6ffc62be",
+          "measurement": {
+            "C002": {
+              "xy_projection_clearance_lower_bound_m": 0.46999998092651385
+            },
+            "C003": {
+              "xy_projection_clearance_lower_bound_m": 2.1299998807907103
+            },
+            "C004": {
+              "xy_projection_clearance_lower_bound_m": 3.8699996948242186
+            }
+          }
+        },
+        {
+          "candidate": "P1",
+          "constraint": "doors",
+          "id": "805bc19b1c44",
+          "measurement": {
+            "C002/opening-1": {
+              "door_bottom_xy_m": [
+                [
+                  4.599999904632568,
+                  -1.5499999523162842
+                ],
+                [
+                  4.599999904632568,
+                  -0.5499999523162842
+                ]
+              ],
+              "nearest_chair_door_xy_m": [
+                [
+                  5.069999885559082,
+                  -0.6299999999999999
+                ],
+                [
+                  4.599999904632568,
+                  -0.6299999999999999
+                ]
+              ],
+              "distance_m": 0.46999998092651385
+            }
+          }
+        },
+        {
+          "candidate": "P1",
+          "constraint": "supports",
+          "id": "838f2bdea45c",
+          "measurement": [
+            {
+              "bottom_triangles": [
+                [
+                  "foot_1",
+                  8
+                ],
+                [
+                  "foot_1",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249876737684644,
+              "contact_with_floor_m2": 0.0030249876737684644,
+              "center_xy_m": [
+                5.119999837875366,
+                -0.5699999976158141
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_2",
+                  8
+                ],
+                [
+                  "foot_2",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249876737684644,
+              "contact_with_floor_m2": 0.0030249876737684644,
+              "center_xy_m": [
+                5.479999971389771,
+                -0.5699999976158141
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_3",
+                  8
+                ],
+                [
+                  "foot_3",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249909520136953,
+              "contact_with_floor_m2": 0.0030249909520136953,
+              "center_xy_m": [
+                5.119999837875366,
+                -0.19000000238418568
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_4",
+                  9
+                ],
+                [
+                  "foot_4",
+                  10
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249909520136953,
+              "contact_with_floor_m2": 0.0030249909520136953,
+              "center_xy_m": [
+                5.479999971389771,
+                -0.19000000238418568
+              ]
+            }
+          ]
+        },
+        {
+          "candidate": "P2",
+          "constraint": "identity",
+          "id": "2fd6254dd0c7",
+          "measurement": {
+            "furniture_count": 1,
+            "node_names": [
+              "body",
+              "foot_1",
+              "foot_2",
+              "foot_3",
+              "foot_4"
+            ],
+            "source_and_instance_mesh_sha256": "d48f88fe6030421df99de8e9a9e03b6c772b4cccd8b1ef37aaed7c58f0a14794",
+            "face_count": 176,
+            "rotation_from_source": [
+              [
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        },
+        {
+          "candidate": "P2",
+          "constraint": "placement",
+          "id": "226c08f4d5fa",
+          "measurement": {
+            "requested_from_left_front_m": [
+              1.6,
+              1.62
+            ],
+            "measured_from_left_front_m": [
+              1.5999999999999996,
+              1.62
+            ],
+            "translation_xy_m": [
+              0.9000001907348629,
+              -4.76837147544984e-09
+            ],
+            "travel_m": 0.9000001907348629
+          }
+        },
+        {
+          "candidate": "P2",
+          "constraint": "footprint",
+          "id": "450a4e807871",
+          "measurement": {
+            "projected_area_m2": 0.23000001907348633,
+            "outside_floor_m2": 0.0,
+            "floor_covers_entire_projection": true
+          }
+        },
+        {
+          "candidate": "P2",
+          "constraint": "walls",
+          "id": "7acb3b31c91f",
+          "measurement": {
+            "C002": {
+              "xy_projection_clearance_lower_bound_m": 1.3699999809265133
+            },
+            "C003": {
+              "xy_projection_clearance_lower_bound_m": 2.1299998807907103
+            },
+            "C004": {
+              "xy_projection_clearance_lower_bound_m": 2.969999694824219
+            }
+          }
+        },
+        {
+          "candidate": "P2",
+          "constraint": "doors",
+          "id": "7ca442ecd96f",
+          "measurement": {
+            "C002/opening-1": {
+              "door_bottom_xy_m": [
+                [
+                  4.599999904632568,
+                  -1.5499999523162842
+                ],
+                [
+                  4.599999904632568,
+                  -0.5499999523162842
+                ]
+              ],
+              "nearest_chair_door_xy_m": [
+                [
+                  5.969999885559082,
+                  -0.6299999999999999
+                ],
+                [
+                  4.599999904632568,
+                  -0.6299999999999999
+                ]
+              ],
+              "distance_m": 1.3699999809265133
+            }
+          }
+        },
+        {
+          "candidate": "P2",
+          "constraint": "supports",
+          "id": "7c5313e3f066",
+          "measurement": [
+            {
+              "bottom_triangles": [
+                [
+                  "foot_1",
+                  8
+                ],
+                [
+                  "foot_1",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249876737684644,
+              "contact_with_floor_m2": 0.0030249876737684644,
+              "center_xy_m": [
+                6.019999837875365,
+                -0.5699999976158141
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_2",
+                  8
+                ],
+                [
+                  "foot_2",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249876737684644,
+              "contact_with_floor_m2": 0.0030249876737684644,
+              "center_xy_m": [
+                6.379999971389769,
+                -0.5699999976158141
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_3",
+                  8
+                ],
+                [
+                  "foot_3",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249909520136953,
+              "contact_with_floor_m2": 0.0030249909520136953,
+              "center_xy_m": [
+                6.019999837875365,
+                -0.19000000238418568
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_4",
+                  9
+                ],
+                [
+                  "foot_4",
+                  10
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249909520136953,
+              "contact_with_floor_m2": 0.0030249909520136953,
+              "center_xy_m": [
+                6.379999971389769,
+                -0.19000000238418568
+              ]
+            }
+          ]
+        },
+        {
+          "candidate": "P3",
+          "constraint": "identity",
+          "id": "450acc9ea17b",
+          "measurement": {
+            "furniture_count": 1,
+            "node_names": [
+              "body",
+              "foot_1",
+              "foot_2",
+              "foot_3",
+              "foot_4"
+            ],
+            "source_and_instance_mesh_sha256": "d48f88fe6030421df99de8e9a9e03b6c772b4cccd8b1ef37aaed7c58f0a14794",
+            "face_count": 176,
+            "rotation_from_source": [
+              [
+                1.0,
+                0.0,
+                0.0
+              ],
+              [
+                0.0,
+                1.0,
+                0.0
+              ],
+              [
+                0.0,
+                0.0,
+                1.0
+              ]
+            ]
+          }
+        },
+        {
+          "candidate": "P3",
+          "constraint": "placement",
+          "id": "48c76c2cc895",
+          "measurement": {
+            "requested_from_left_front_m": [
+              1.2,
+              2.4
+            ],
+            "measured_from_left_front_m": [
+              1.2000000000000002,
+              2.4
+            ],
+            "translation_xy_m": [
+              0.5000001907348635,
+              0.7799999952316283
+            ],
+            "travel_m": 0.926498884670802
+          }
+        },
+        {
+          "candidate": "P3",
+          "constraint": "footprint",
+          "id": "771c8e906fe0",
+          "measurement": {
+            "projected_area_m2": 0.23000001907348633,
+            "outside_floor_m2": 0.0,
+            "floor_covers_entire_projection": true
+          }
+        },
+        {
+          "candidate": "P3",
+          "constraint": "walls",
+          "id": "214c3550c4b2",
+          "measurement": {
+            "C002": {
+              "xy_projection_clearance_lower_bound_m": 0.9699999809265138
+            },
+            "C003": {
+              "xy_projection_clearance_lower_bound_m": 1.3499998807907103
+            },
+            "C004": {
+              "xy_projection_clearance_lower_bound_m": 3.3699996948242186
+            }
+          }
+        },
+        {
+          "candidate": "P3",
+          "constraint": "doors",
+          "id": "d364f9d3cee5",
+          "measurement": {
+            "C002/opening-1": {
+              "door_bottom_xy_m": [
+                [
+                  4.599999904632568,
+                  -1.5499999523162842
+                ],
+                [
+                  4.599999904632568,
+                  -0.5499999523162842
+                ]
+              ],
+              "nearest_chair_door_xy_m": [
+                [
+                  5.569999885559082,
+                  0.1499999999999999
+                ],
+                [
+                  4.599999904632568,
+                  -0.5499999523162842
+                ]
+              ],
+              "distance_m": 1.196202280653334
+            }
+          }
+        },
+        {
+          "candidate": "P3",
+          "constraint": "supports",
+          "id": "46f505987da4",
+          "measurement": [
+            {
+              "bottom_triangles": [
+                [
+                  "foot_1",
+                  8
+                ],
+                [
+                  "foot_1",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249876737684644,
+              "contact_with_floor_m2": 0.0030249876737684644,
+              "center_xy_m": [
+                5.619999837875366,
+                0.2100000023841857
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_2",
+                  8
+                ],
+                [
+                  "foot_2",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249876737684644,
+              "contact_with_floor_m2": 0.0030249876737684644,
+              "center_xy_m": [
+                5.979999971389771,
+                0.2100000023841857
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_3",
+                  8
+                ],
+                [
+                  "foot_3",
+                  9
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249909520136953,
+              "contact_with_floor_m2": 0.0030249909520136953,
+              "center_xy_m": [
+                5.619999837875366,
+                0.5899999976158141
+              ]
+            },
+            {
+              "bottom_triangles": [
+                [
+                  "foot_4",
+                  9
+                ],
+                [
+                  "foot_4",
+                  10
+                ]
+              ],
+              "gap_m": 0.0,
+              "pad_area_m2": 0.0030249909520136953,
+              "contact_with_floor_m2": 0.0030249909520136953,
+              "center_xy_m": [
+                5.979999971389771,
+                0.5899999976158141
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "resp_002ce46ce0bf3a6b016b1071b18b8487d1a44c977ba267a8e2",
+      "usage": {
+        "input_tokens": 3043,
+        "input_tokens_details": {
+          "cached_tokens": 0,
+          "cache_write_tokens": 0,
+          "cache_write_tokens_details": {
+            "ttl_30m_tokens": 0,
+            "ttl_12h_tokens": 0
+          }
+        },
+        "output_tokens": 532,
+        "output_tokens_details": {
+          "reasoning_tokens": 0
+        },
+        "total_tokens": 3575,
+        "attribution": {
+          "items": {
+            "msg_002ce46ce0bf3a6b016b1071b18c0087d18cb6d19a649f9241": {
+              "input_tokens": 464,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 464,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_002ce46ce0bf3a6b016b1071b18c0087d18deb949f6a463903": {
+              "input_tokens": 2534,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 2534,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_002ce46ce0bf3a6b016b1071b18c0087d191a29c6113571607": {
+              "input_tokens": 23,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0,
+              "content": [
+                {
+                  "input_tokens": 23,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 0
+                }
+              ]
+            },
+            "msg_002ce46ce0bf3a6b016b1071b38f2c87d1801ef0b2fb0574e2": {
+              "input_tokens": 2,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 532,
+              "content": [
+                {
+                  "input_tokens": 2,
+                  "cached_tokens": 0,
+                  "cache_write_tokens": 0,
+                  "output_tokens": 532
+                }
+              ]
+            }
+          },
+          "request_fields": {
+            "instructions": {
+              "input_tokens": 20,
+              "cached_tokens": 0,
+              "cache_write_tokens": 0,
+              "output_tokens": 0
+            }
+          }
+        }
+      },
+      "text": "{\n  \"op\": \"submit\",\n  \"winner\": \"P2\",\n  \"rows\": [\n    {\n      \"candidate\": \"P1\",\n      \"valid\": false,\n      \"door_m\": [0.46999998092651385],\n      \"checks\": {\n        \"identity\": {\"ok\": true, \"id\": \"971008a7d409\"},\n        \"placement\": {\"ok\": true, \"id\": \"2b233cddfe9b\"},\n        \"footprint\": {\"ok\": true, \"id\": \"824ab15ba964\"},\n        \"walls\": {\"ok\": true, \"id\": \"0fdf6ffc62be\"},\n        \"doors\": {\"ok\": false, \"id\": \"805bc19b1c44\"},\n        \"supports\": {\"ok\": true, \"id\": \"838f2bdea45c\"}\n      }\n    },\n    {\n      \"candidate\": \"P2\",\n      \"valid\": true,\n      \"door_m\": [1.3699999809265133],\n      \"checks\": {\n        \"identity\": {\"ok\": true, \"id\": \"2fd6254dd0c7\"},\n        \"placement\": {\"ok\": true, \"id\": \"226c08f4d5fa\"},\n        \"footprint\": {\"ok\": true, \"id\": \"450a4e807871\"},\n        \"walls\": {\"ok\": true, \"id\": \"7acb3b31c91f\"},\n        \"doors\": {\"ok\": true, \"id\": \"7ca442ecd96f\"},\n        \"supports\": {\"ok\": true, \"id\": \"7c5313e3f066\"}\n      }\n    },\n    {\n      \"candidate\": \"P3\",\n      \"valid\": true,\n      \"door_m\": [1.196202280653334],\n      \"checks\": {\n        \"identity\": {\"ok\": true, \"id\": \"450acc9ea17b\"},\n        \"placement\": {\"ok\": true, \"id\": \"48c76c2cc895\"},\n        \"footprint\": {\"ok\": true, \"id\": \"771c8e906fe0\"},\n        \"walls\": {\"ok\": true, \"id\": \"214c3550c4b2\"},\n        \"doors\": {\"ok\": true, \"id\": \"d364f9d3cee5\"},\n        \"supports\": {\"ok\": true, \"id\": \"46f505987da4\"}\n      }\n    }\n  ]\n}",
+      "elapsed_s": 15.798274200002197
+    }
+  ],
+  "tool_calls": 3,
+  "invalid_calls": 0,
+  "first_evidence_s": 8.56079449999379,
+  "received_ids": [
+    "971008a7d409",
+    "2b233cddfe9b",
+    "824ab15ba964",
+    "0fdf6ffc62be",
+    "805bc19b1c44",
+    "838f2bdea45c",
+    "2fd6254dd0c7",
+    "226c08f4d5fa",
+    "450a4e807871",
+    "7acb3b31c91f",
+    "7ca442ecd96f",
+    "7c5313e3f066",
+    "450acc9ea17b",
+    "48c76c2cc895",
+    "771c8e906fe0",
+    "214c3550c4b2",
+    "d364f9d3cee5",
+    "46f505987da4"
+  ],
+  "final": {
+    "op": "submit",
+    "winner": "P2",
+    "rows": [
+      {
+        "candidate": "P1",
+        "valid": false,
+        "door_m": [
+          0.46999998092651385
+        ],
+        "checks": {
+          "identity": {
+            "ok": true,
+            "id": "971008a7d409"
+          },
+          "placement": {
+            "ok": true,
+            "id": "2b233cddfe9b"
+          },
+          "footprint": {
+            "ok": true,
+            "id": "824ab15ba964"
+          },
+          "walls": {
+            "ok": true,
+            "id": "0fdf6ffc62be"
+          },
+          "doors": {
+            "ok": false,
+            "id": "805bc19b1c44"
+          },
+          "supports": {
+            "ok": true,
+            "id": "838f2bdea45c"
+          }
+        }
+      },
+      {
+        "candidate": "P2",
+        "valid": true,
+        "door_m": [
+          1.3699999809265133
+        ],
+        "checks": {
+          "identity": {
+            "ok": true,
+            "id": "2fd6254dd0c7"
+          },
+          "placement": {
+            "ok": true,
+            "id": "226c08f4d5fa"
+          },
+          "footprint": {
+            "ok": true,
+            "id": "450a4e807871"
+          },
+          "walls": {
+            "ok": true,
+            "id": "7acb3b31c91f"
+          },
+          "doors": {
+            "ok": true,
+            "id": "7ca442ecd96f"
+          },
+          "supports": {
+            "ok": true,
+            "id": "7c5313e3f066"
+          }
+        }
+      },
+      {
+        "candidate": "P3",
+        "valid": true,
+        "door_m": [
+          1.196202280653334
+        ],
+        "checks": {
+          "identity": {
+            "ok": true,
+            "id": "450acc9ea17b"
+          },
+          "placement": {
+            "ok": true,
+            "id": "48c76c2cc895"
+          },
+          "footprint": {
+            "ok": true,
+            "id": "771c8e906fe0"
+          },
+          "walls": {
+            "ok": true,
+            "id": "214c3550c4b2"
+          },
+          "doors": {
+            "ok": true,
+            "id": "d364f9d3cee5"
+          },
+          "supports": {
+            "ok": true,
+            "id": "46f505987da4"
+          }
+        }
+      }
+    ]
+  },
+  "elapsed_s": 24.359325199999148
+}

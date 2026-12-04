@@ -1,5 +1,9 @@
 """Check that ordinary task language finds observations and motion queries."""
 
+import asyncio
+from importlib.util import find_spec
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 
 from angrid.protocol.tool_discovery import search_tools
@@ -100,6 +104,55 @@ class IntentDiscoveryTests(unittest.TestCase):
         self.assertNotIn("geometry-observe-cells", ordinary)
         self.assertEqual(diagnostic[0]["name"], "geometry-observe-cells")
         self.assertEqual(diagnostic[0]["agent_visibility"], "diagnostic")
+
+    @unittest.skipUnless(find_spec("mcp"), "requires the optional MCP SDK")
+    def test_task_brief_spatial_suboperation_lookup_obeys_the_connected_profile(self):
+        from tests.test_documents import serve
+        from tests.test_mcp import mcp_client
+
+        async def check(url):
+            for profile in ("voxel", "full"):
+                async with mcp_client(url, profile=profile, task_brief=True) as client:
+                    for diag in (False, True):
+                        for query, voxel_support in (
+                            ("geometry-query-spatial", True), ("material-vdb", True), ("HDDA", True),
+                            ("select-brick", True), ("线段材料区间", True), ("signed-distance", False),
+                            ("有符号距离场", False), ("对偶轮廓重建", False), ("rank-points", False),
+                        ):
+                            with self.subTest(profile=profile, diag=diag, query=query):
+                                reply = await client.call_tool("search_tools", {
+                                    "query": query, "include_diagnostics": diag})
+                                names = [item["name"] for item in reply.structuredContent["tools"]]
+                                expected = diag and (voxel_support or profile == "full")
+                                self.assertEqual(names, ["geometry-query-spatial"] if expected else [])
+                                if expected:
+                                    signature = reply.structuredContent["tools"][0]["call_signature"]
+                                    self.assertEqual(set(signature["required"]), {"asset_ref", "part_id", "operations"})
+                                    ops = signature["operations_by_op"]
+                                    if query == "geometry-query-spatial":
+                                        self.assertEqual("signed-distance" in ops, profile == "full")
+                                        self.assertEqual(ops["trace-segment"], ["start", "end"])
+                                    elif query == "HDDA":
+                                        self.assertEqual(set(ops), {"trace-segment"})
+                                        self.assertEqual(ops["trace-segment"]["required"]["start"]["minItems"], 3)
+
+        with TemporaryDirectory() as directory, serve(Path(directory) / "project.db") as server:
+            asyncio.run(check(f"http://127.0.0.1:{server.server_port}"))
+
+    def test_task_brief_compact_signatures_respect_complex_schemas_and_write_envelopes(self):
+        def exact(query):
+            return search_tools(self.catalog, query, literal_only=True)[0]
+
+        signature = exact("project-save-finding")["call_signature"]
+        self.assertEqual(set(signature["required"]), {"id", "title", "summary"})
+        self.assertEqual(signature["required_envelope"], ["expected_revision"])
+        self.assertIn("evidence_call_ids", signature["optional"])
+        self.assertNotIn("call_signature", exact("geometry-select-cells"))  # Alternative inputs use describe_tool.
+        self.assertNotIn("call_signature", exact("projection"))  # Fuzzy search stays compact.
+        self.assertNotIn("call_signature", search_tools(self.catalog, "project-save-finding")[0])
+        incomplete = {"name": "geometry-query-spatial", "inputSchema": {"properties": {}}}
+        result, = search_tools([incomplete], incomplete["name"], include_diagnostics=True, literal_only=True)
+        self.assertNotIn("call_signature", result)
 
     def test_exact_missing_tool_in_older_catalog_does_not_substitute_a_neighbor(self):
         old_names = {"geometry-read-cell-surface", "geometry-measure-section"}

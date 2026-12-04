@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from angrid.agent.planning_scene import prepare_planning_scene
+from angrid.agent.planning_scene import prepare_planning_scene, solver_start_snapshot
 from angrid.agent.project_evidence import collect_project_evidence
 from angrid.agent.verifier import _supports
 from angrid.application.documents import Documents
@@ -52,6 +52,24 @@ def test_two_uploads_at_file_pose_and_replanning_at_user_pose(documents):
     assert moved["step"] == first["step"] + 1
     assert moved["entities"][0]["world_translation_m"][0] == pytest.approx(-5.5)
     assert moved["entities"] == prepare_planning_scene(documents, "default", [], DEFAULT_PROJECT_SETTINGS)["entities"]
+
+
+def test_solver_start_binds_live_cursor_and_refreshes_stale_or_absent_inventory(documents):
+    cube = FIXED_INPUT_MODEL_ROOT / "A-cube.glb"
+    scene = prepare_planning_scene(documents, "default", [(cube.name, cube)], DEFAULT_PROJECT_SETTINGS)
+    with documents.use("default") as session, session.locked_store() as store:
+        current = solver_start_snapshot(session, store, scene)
+        assert current["inventory"] == "planning_scene"
+        assert current["session_id"] == session.session_id
+        assert current["revision"] == session.revision
+        ref = scene["entities"][0]["asset_ref"]
+        for other in (None, {**scene, "branch": "another"}):
+            refreshed = solver_start_snapshot(session, store, other)
+            assert refreshed["entities"] == [{"entity_id": scene["entities"][0]["id"], "asset_ref": ref}]
+            assert refreshed["assets"][ref] == {"part_ids": ["A002"], "parts_omitted": 0}
+        assert session.invoke("history_undo", {}, expected_revision=session.revision)["status"] == "ok"
+        after_undo = solver_start_snapshot(session, store, scene)
+        assert (after_undo["step"], after_undo["entities"], after_undo["assets"]) == (0, [], {})
 
 
 def test_existing_instance_keeps_pose_and_absent_upload_stays_undone(documents):

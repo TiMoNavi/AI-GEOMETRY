@@ -140,6 +140,7 @@ class CellEvidenceChainTests(unittest.TestCase):
     def test_open_checks_material_volume_and_separation_metadata(self):
         store = self.session._store
         for path, value in (("$.indexed_material_cell_counts.solid", -1),
+                            ("$.indexed_root_volume.largest_leaves[0][1]", -1),
                             ("$.inventory.occupied_representation_bounds_m.max[0]", -1)):
             with self.subTest(path=path), self.assertRaisesRegex(WorldError, "stored octree"), store.atomic():
                 store.db.execute("UPDATE octree_query_parts SET metadata=json_set(metadata, ?, ?)", (path, value))
